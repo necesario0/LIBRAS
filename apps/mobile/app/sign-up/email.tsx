@@ -3,6 +3,8 @@ import { useEffect, useRef, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import type { ScrollViewInstance } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { BackButton } from "../../src/account/BackButton";
+import { useGoBack } from "../../src/hooks/useGoBack";
 import { useScreenTop } from "../../src/hooks/useScreenTop";
 import { SIGN_UP_MESSAGES, emailSchema, isUmakEmail, requiresUmakEmail } from "@libras/shared";
 import { api } from "../../src/api";
@@ -10,7 +12,6 @@ import { ApiError } from "../../src/api/client";
 import { BookIllustration } from "../../src/components/BookIllustration";
 import { Button } from "../../src/components/Button";
 import { CheckIcon } from "../../src/components/icons";
-import { ConsentText } from "../../src/components/ConsentText";
 import { KeyboardAvoiding } from "../../src/components/KeyboardAvoiding";
 import { useKeyboardVisible } from "../../src/components/OnboardingScreen";
 import { StepProgress } from "../../src/components/StepProgress";
@@ -33,6 +34,7 @@ const EARLIER_STEP = {
  */
 export default function EmailScreen() {
   const router = useRouter();
+  const back = useGoBack();
   const insets = useSafeAreaInsets();
   const screenTop = useScreenTop();
   const keyboardVisible = useKeyboardVisible();
@@ -84,20 +86,22 @@ export default function EmailScreen() {
     <KeyboardAvoiding style={styles.screen}>
       <ScrollView
         ref={scroll}
-        contentContainerStyle={[styles.content, { paddingTop: screenTop + 18 }]}
+        contentContainerStyle={[styles.content, { paddingTop: screenTop + spacing.xs }]}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
+        <View style={styles.topRow}>
+          <BackButton onPress={back} testID="email-back" />
+        </View>
         <View>
-          <BookIllustration width={192} height={117} />
+          <BookIllustration width={133} height={90} />
         </View>
         <Text style={styles.title} accessibilityRole="header">
-          Almost finished, just a little more
+          {"Almost finished,\njust a little more"}
         </Text>
         <View style={styles.form}>
           <TextField
-            label="Enter email"
-            labelSize={fontSize.body}
+            label="Email"
             required
             placeholder="Enter your email"
             value={draft.email}
@@ -122,7 +126,7 @@ export default function EmailScreen() {
           />
           <Button
             label="Continue"
-            radius={radii.formButton}
+            radius={radii.pill}
             onPress={() => void onContinue()}
             loading={sending}
             testID="email-continue"
@@ -130,11 +134,10 @@ export default function EmailScreen() {
         </View>
       </ScrollView>
       {keyboardVisible ? null : (
-        <View style={[styles.footer, { paddingBottom: insets.bottom + 25 }]}>
+        <View style={[styles.footer, { paddingBottom: insets.bottom + spacing.lg }]}>
           <View style={styles.progress}>
             <StepProgress step={4} />
           </View>
-          <ConsentText />
         </View>
       )}
     </KeyboardAvoiding>
@@ -180,16 +183,19 @@ function TermsCheckbox({ checked, onToggle, error }: { checked: boolean; onToggl
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.white },
   content: { flexGrow: 1, alignItems: "center", paddingBottom: spacing.lg },
+  topRow: { alignSelf: "stretch", paddingHorizontal: spacing.home, marginBottom: spacing.xs },
   title: {
-    fontFamily: fontFamily.regular,
-    fontSize: fontSize.display,
+    fontFamily: fontFamily.medium,
+    fontSize: fontSize.title,
+    lineHeight: lineHeightFor(fontSize.title),
+    letterSpacing: -0.5,
     color: colors.black,
     textAlign: "center",
     width: 347,
     maxWidth: "100%",
     marginTop: spacing.sm,
   },
-  form: { alignSelf: "stretch", paddingHorizontal: 22, marginTop: 38, gap: spacing.xl },
+  form: { alignSelf: "stretch", paddingHorizontal: spacing.screen, marginTop: spacing.xl, gap: spacing.lg },
   termsGroup: { gap: spacing.xs + 1 },
   terms: { flexDirection: "row", alignItems: "center", gap: spacing.md },
   box: {
@@ -206,6 +212,6 @@ const styles = StyleSheet.create({
   boxChecked: { backgroundColor: colors.primary, borderColor: colors.primary },
   termsText: { flex: 1, fontFamily: fontFamily.regular, fontSize: fontSize.small, lineHeight: lineHeightFor(fontSize.small), color: colors.textMuted },
   termsLink: { color: colors.black, textDecorationLine: "underline" },
-  footer: { gap: spacing.xl + spacing.sm },
-  progress: { marginHorizontal: 37 },
+  footer: { paddingTop: spacing.md },
+  progress: { marginHorizontal: spacing.screen },
 });

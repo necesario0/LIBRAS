@@ -2,19 +2,19 @@ import { useEffect, useRef } from "react";
 import type { ReactNode } from "react";
 import { Animated, KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { colors, fontFamily, fontSize, radii } from "../theme/tokens";
+import { colors, fontFamily, fontSize, lineHeightFor, radii, spacing } from "../theme/tokens";
 
 /**
  * A bottom sheet over a dimmed screen, in the approved Tier 3 preview's style:
- * a grabber, a heading with an optional action at its right (such as Reset),
- * then the content, which scrolls when it is taller than the sheet may grow
- * (86% of the screen). It rises when it opens; the scrim and Android back close
- * it. The content brings its own closing button.
+ * a pinned grabber and heading (with an optional action at its right, such as
+ * Reset), scrollable content (capped at 86% of the screen), and an optional
+ * pinned footer so primary actions stay reachable without scrolling.
  */
 export function BottomSheet({
   visible,
   title,
   headAction,
+  footer,
   onClose,
   closeLabel,
   testID,
@@ -24,6 +24,8 @@ export function BottomSheet({
   title: string;
   /** Drawn at the right of the heading. */
   headAction?: ReactNode;
+  /** Pinned below the scrollable content so actions stay visible at all text sizes. */
+  footer?: ReactNode;
   onClose: () => void;
   /** What a screen reader says for the scrim, which closes the sheet: "Close filters". */
   closeLabel: string;
@@ -46,8 +48,8 @@ export function BottomSheet({
     <Modal visible={visible} transparent animationType="fade" statusBarTranslucent navigationBarTranslucent onRequestClose={onClose}>
       <KeyboardAvoidingView behavior="padding" style={styles.root}>
         <Pressable accessibilityLabel={closeLabel} onPress={onClose} style={styles.scrim} testID={`${testID}-scrim`} />
-        <Animated.View style={[styles.sheet, { paddingBottom: insets.bottom + 30, transform: [{ translateY }] }]} accessibilityViewIsModal testID={testID}>
-          <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
+        <Animated.View style={[styles.sheet, { transform: [{ translateY }] }]} accessibilityViewIsModal testID={testID}>
+          <View style={styles.header}>
             <View style={styles.grab} />
             <View style={styles.head}>
               <Text style={styles.title} accessibilityRole="header" testID={`${testID}-title`}>
@@ -55,8 +57,17 @@ export function BottomSheet({
               </Text>
               {headAction}
             </View>
+          </View>
+          <ScrollView
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={[styles.content, footer === undefined && { paddingBottom: insets.bottom + 30 }]}
+          >
             {children}
           </ScrollView>
+          {footer === undefined ? null : (
+            <View style={[styles.footer, { paddingBottom: insets.bottom + spacing.lg }]}>{footer}</View>
+          )}
         </Animated.View>
       </KeyboardAvoidingView>
     </Modal>
@@ -71,9 +82,24 @@ const styles = StyleSheet.create({
     backgroundColor: colors.white,
     borderTopLeftRadius: radii.sheet,
     borderTopRightRadius: radii.sheet,
+    overflow: "hidden",
   },
-  content: { paddingTop: 10, paddingHorizontal: 22 },
+  header: { paddingTop: 10, paddingHorizontal: 22, paddingBottom: spacing.sm },
+  content: { paddingHorizontal: 22, paddingBottom: spacing.md },
+  footer: {
+    paddingTop: spacing.md,
+    paddingHorizontal: 22,
+    borderTopWidth: 1,
+    borderTopColor: colors.surface,
+    backgroundColor: colors.white,
+  },
   grab: { alignSelf: "center", width: 44, height: 5, borderRadius: radii.grabber, backgroundColor: colors.grabber, marginBottom: 14 },
   head: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  title: { fontFamily: fontFamily.semiBold, fontSize: fontSize.name, lineHeight: 28, letterSpacing: -0.8, color: colors.black },
+  title: {
+    fontFamily: fontFamily.semiBold,
+    fontSize: fontSize.name,
+    lineHeight: lineHeightFor(fontSize.name),
+    letterSpacing: -0.8,
+    color: colors.black,
+  },
 });
