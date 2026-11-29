@@ -237,8 +237,8 @@ export type {
 } from "./loans.ts";
 export { SAVED_BOOK_MESSAGES } from "./saved-books.ts";
 export type { MySavedBooksResponse, SaveBookResponse, SavedBook } from "./saved-books.ts";
-export { myBooksAttention, myBooksStartSegment } from "./my-books.ts";
-export type { CirculationSegment, MyBooksAttention, MyBooksSegment } from "./my-books.ts";
+export { circulationStrips, myBooksAttention, myBooksStartSegment } from "./my-books.ts";
+export type { CirculationSegment, CirculationStrip, MyBooksAttention, MyBooksSegment } from "./my-books.ts";
 export { FINE_MESSAGES, FINE_OUTCOMES, SETTLE_AT_RETURN_MINUTES, formatPesos, settleFineRequestSchema } from "./fines.ts";
 export type { FineOutcome, FineSettlement, LoanFine, SettleFineRequest, SettleFineResponse } from "./fines.ts";
 export { readEventStream } from "./event-stream.ts";

@@ -1,6 +1,8 @@
 import type { Hold } from "./holds.ts";
-import { hasExactDueTime, isCurrentLoan, libraryDaysBetween } from "./loans.ts";
+import { LIBRARY_UTC_OFFSET_HOURS } from "./library-hours.ts";
+import { formatLibraryTime, hasExactDueTime, isCurrentLoan, isLoanOverdue, libraryDaysBetween } from "./loans.ts";
 import type { Loan } from "./loans.ts";
+import { counted } from "./plural.ts";
 
 /**
  * My Books: the app's tab for the Member's Loans and Holds (and Saved books). These rules decide what it opens on and when its tab shows a dot.
@@ -37,4 +39,58 @@ export function myBooksAttention({ loans, holds, now }: { loans: readonly Loan[]
 export function myBooksStartSegment(holds: readonly Hold[], options?: { inLibraryOnly?: boolean }): CirculationSegment {
   if (options?.inLibraryOnly) return "loans";
   return holds.some((hold) => hold.status === "ready") ? "holds" : "loans";
+}
+
+/** One line of the circulation strip on Home: what needs the Member soon, and the segment of My Books it leads to. */
+export interface CirculationStrip {
+  segment: CirculationSegment;
+  text: string;
+}
+
+const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
+
+/** "Thu 5:00 PM", or "5:00 PM today" when `iso` falls on the library day of `now`. */
+function deadlineWords(iso: string, now: Date): string {
+  if (libraryDaysBetween(now.toISOString(), iso) === 0) return `${formatLibraryTime(iso)} today`;
+  const weekday = WEEKDAYS[new Date(Date.parse(iso) + LIBRARY_UTC_OFFSET_HOURS * 3_600_000).getUTCDay()];
+  return `${weekday} ${formatLibraryTime(iso)}`;
+}
+
+/**
+ * The circulation strip on Home, read from the Loans and Holds the API already
+ * sent: first the Holds ready for pickup, with the earliest end of a Pickup
+ * Window ("1 hold ready for pickup - by Thu 5:00 PM"); then the current Loans
+ * due today or tomorrow by the library's calendar ("1 book due tomorrow",
+ * "1 book due today by 7:00 PM" for a same-day in-library Loan). Overdue Loans
+ * are left out: the Good standing notice already names them.
+ */
+export function circulationStrips({ loans, holds, now }: { loans: readonly Loan[]; holds: readonly Hold[]; now: Date }): CirculationStrip[] {
+  const strips: CirculationStrip[] = [];
+
+  const pickupEnds = holds
+    .filter((hold) => hold.status === "ready" && hold.pickupEndsAt !== null)
+    .map((hold) => hold.pickupEndsAt as string)
+    .sort((a, b) => Date.parse(a) - Date.parse(b));
+  const firstEnd = pickupEnds[0];
+  if (firstEnd !== undefined) {
+    strips.push({ segment: "holds", text: `${counted(pickupEnds.length, "hold")} ready for pickup - by ${deadlineWords(firstEnd, now)}` });
+  }
+
+  const today = now.toISOString();
+  const dueSoon = loans.filter((loan) => isCurrentLoan(loan) && !loan.overdue && !isLoanOverdue(new Date(loan.dueAt), now));
+  const dueToday = dueSoon.filter((loan) => libraryDaysBetween(today, loan.dueAt) === 0);
+  const dueTomorrow = dueSoon.filter((loan) => libraryDaysBetween(today, loan.dueAt) === 1);
+  if (dueToday.length > 0) {
+    const closing = dueToday
+      .filter((loan) => hasExactDueTime(loan.dueAt))
+      .map((loan) => loan.dueAt)
+      .sort((a, b) => Date.parse(a) - Date.parse(b))[0];
+    const by = closing === undefined ? "" : ` by ${formatLibraryTime(closing)}`;
+    const more = dueTomorrow.length > 0 ? `, ${dueTomorrow.length} tomorrow` : "";
+    strips.push({ segment: "loans", text: `${counted(dueToday.length, "book")} due today${by}${more}` });
+  } else if (dueTomorrow.length > 0) {
+    strips.push({ segment: "loans", text: `${counted(dueTomorrow.length, "book")} due tomorrow` });
+  }
+
+  return strips;
 }
