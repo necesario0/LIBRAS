@@ -22,6 +22,8 @@ interface LoanRowProps {
   onRenew: (loan: Loan) => Promise<void>;
   /** Opens the Loan's Book page. */
   onOpenBook: (bookId: string) => void;
+  /** Opens the calendar app on the Loan's due date (Add to calendar). Offered on a current Loan that is not overdue. */
+  onAddToCalendar: (loan: Loan) => void;
 }
 
 /**
@@ -33,15 +35,20 @@ interface LoanRowProps {
  * gives; one that cannot be renewed says why in its place. The app holds no
  * Renewal rules: it shows what the Loans list says.
  *
- * Tapping the Book (cover, text and pill) opens its Book page; Renew and its
- * confirmation sit below, outside that tap.
+ * A current Loan that is not overdue also has Add to calendar, which opens the
+ * phone's calendar app on its due date.
+ *
+ * Tapping the Book (cover, text and pill) opens its Book page; Renew, its
+ * confirmation and Add to calendar sit below, outside that tap.
  */
-export function LoanRow({ loan, onRenew, onOpenBook }: LoanRowProps) {
+export function LoanRow({ loan, onRenew, onOpenBook, onAddToCalendar }: LoanRowProps) {
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | undefined>(undefined);
   const pill = pillOf(loan);
   const renewal = loan.renewal;
+  const current = loan.returnedAt === null;
+  const calendar = current && !loan.overdue;
 
   const renew = async () => {
     setBusy(true);
@@ -92,11 +99,13 @@ export function LoanRow({ loan, onRenew, onOpenBook }: LoanRowProps) {
         </Text>
       )}
 
-      {renewal === null ? null : !renewal.renewable ? (
+      {renewal !== null && !renewal.renewable ? (
         <Text style={styles.reason} testID="loan-renew-reason">
           {RENEWAL_REASONS[renewal.reason]}
         </Text>
-      ) : confirming ? (
+      ) : null}
+
+      {!current ? null : renewal?.renewable === true && confirming ? (
         <RowConfirmation
           question={
             <>
@@ -113,18 +122,21 @@ export function LoanRow({ loan, onRenew, onOpenBook }: LoanRowProps) {
           testID="loan-renew-confirmation"
           questionTestID="loan-renew-question"
         />
-      ) : (
+      ) : renewal?.renewable === true || calendar ? (
         <RowActions>
-          <RowAction
-            label="Renew"
-            onPress={() => {
-              setFailure(undefined);
-              setConfirming(true);
-            }}
-            testID="loan-renew"
-          />
+          {renewal?.renewable === true ? (
+            <RowAction
+              label="Renew"
+              onPress={() => {
+                setFailure(undefined);
+                setConfirming(true);
+              }}
+              testID="loan-renew"
+            />
+          ) : null}
+          {calendar ? <RowAction label="Add to calendar" onPress={() => onAddToCalendar(loan)} testID="loan-calendar" /> : null}
         </RowActions>
-      )}
+      ) : null}
     </View>
   );
 }

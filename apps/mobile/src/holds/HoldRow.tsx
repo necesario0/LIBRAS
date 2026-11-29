@@ -25,6 +25,8 @@ interface HoldRowProps {
   onShowDigitalId: () => void;
   /** Opens the Hold's Book page. */
   onOpenBook: (bookId: string) => void;
+  /** Opens the calendar app on the end of a ready Hold's Pickup Window (Add to calendar). */
+  onAddToCalendar: (hold: Hold) => void;
 }
 
 /**
@@ -34,12 +36,13 @@ interface HoldRowProps {
  * the place can move back. A ready Hold says that a Copy is set aside and when the Pickup Window ends, in
  * the library's time. A waiting or ready Hold has a Cancel button that asks once
  * more: a waiting Hold leaves the queue, a ready one gives its Copy up. A
- * ready Hold also has Show my Digital ID, the way to pick it up.
+ * ready Hold also has Show my Digital ID, the way to pick it up, and Add to
+ * calendar, which opens the phone's calendar app on the end of its Pickup Window.
  *
  * Tapping the Book (cover, text and pill) opens its Book page; the buttons sit
  * below, outside that tap.
  */
-export function HoldRow({ hold, onCancel, onShowDigitalId, onOpenBook }: HoldRowProps) {
+export function HoldRow({ hold, onCancel, onShowDigitalId, onOpenBook, onAddToCalendar }: HoldRowProps) {
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | undefined>(undefined);
@@ -114,6 +117,9 @@ export function HoldRow({ hold, onCancel, onShowDigitalId, onOpenBook }: HoldRow
       ) : (
         <RowActions>
           {hold.status === "ready" ? <RowAction label="Show my Digital ID" fill onPress={onShowDigitalId} testID="hold-digital-id" /> : null}
+          {hold.status === "ready" && hold.pickupEndsAt !== null ? (
+            <RowAction label="Add to calendar" onPress={() => onAddToCalendar(hold)} testID="hold-calendar" />
+          ) : null}
           <RowAction label="Cancel hold" onPress={() => setConfirming(true)} testID="hold-cancel" />
         </RowActions>
       )}
