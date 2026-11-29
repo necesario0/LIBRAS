@@ -29,6 +29,12 @@ const sentence = (text: string) => {
   return /[?!]$/.test(trimmed) ? trimmed : `${trimmed}.`;
 };
 
+/** The publisher without a trailing period, or null when the catalog has none (or an API from before #85 sent none). */
+function publisherOf(book: CitedBook): string | null {
+  const publisher = (book.publisher as string | null | undefined) ?? "";
+  return bare(publisher) === "" ? null : bare(publisher);
+}
+
 /** "Surname, Given, Suffix" into its parts; a name with no comma has only a surname. */
 function nameParts(author: string): { surname: string; given: string | null; suffix: string | null } {
   const [surname = "", given, ...rest] = author.split(",").map((part) => part.trim());
@@ -75,9 +81,9 @@ function apaAuthors(authors: readonly string[]): string {
 export function apaCitation(book: CitedBook): string {
   const titled = book.edition === null ? sentence(book.title) : `${bare(book.title)} (${editionText(book.edition)}).`;
   const date = `(${book.publicationYear ?? "n.d."}).`;
-  const publisher = book.publisher === null || bare(book.publisher) === "" ? null : sentence(book.publisher);
+  const publisher = publisherOf(book);
   const parts = book.authors.length === 0 ? [titled, date] : [sentence(apaAuthors(book.authors)), date, titled];
-  if (publisher !== null) parts.push(publisher);
+  if (publisher !== null) parts.push(sentence(publisher));
   return parts.join(" ");
 }
 
@@ -102,7 +108,7 @@ function mlaAuthors(authors: readonly string[]): string {
 export function mlaCitation(book: CitedBook): string {
   const publication = [
     book.edition === null ? null : editionText(book.edition),
-    book.publisher === null || bare(book.publisher) === "" ? null : bare(book.publisher),
+    publisherOf(book),
     book.publicationYear === null ? null : String(book.publicationYear),
   ].filter((part): part is string => part !== null);
   const parts = [sentence(book.title)];

@@ -69,6 +69,16 @@ describe("APA 7th citations", () => {
   });
 });
 
+describe("a Book from an API that sends no publisher (before #85)", () => {
+  // The field is missing at run time, whatever the type says.
+  const older = { ...calculus, publisher: undefined } as unknown as CitedBook;
+
+  it("is cited without one, in both styles", () => {
+    assert.equal(apaCitation(older), "Stewart, J. (2016). Calculus (8th ed.).");
+    assert.equal(mlaCitation(older), "Stewart, James. Calculus. 8th ed., 2016.");
+  });
+});
+
 describe("MLA 9th citations", () => {
   it("cites one author surname first, then title, edition, publisher and year", () => {
     assert.equal(mlaCitation(calculus), "Stewart, James. Calculus. 8th ed., Cengage Learning, 2016.");
