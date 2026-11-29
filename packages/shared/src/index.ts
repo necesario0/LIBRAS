@@ -344,3 +344,5 @@ export type {
   NotificationSubject,
   NotificationsUnreadResponse,
 } from "./notifications.ts";
+export { LIBRARY_LOCATION, holdCalendarEvent, loanCalendarEvent } from "./calendar.ts";
+export type { CalendarEvent } from "./calendar.ts";
