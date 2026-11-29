@@ -33,5 +33,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
   },
   pressed: { opacity: 0.85 },
-  label: { fontFamily: fontFamily.regular, fontSize: fontSize.subheading, letterSpacing: -0.8, color: colors.black },
+  label: { fontFamily: fontFamily.semiBold, fontSize: fontSize.subheading, letterSpacing: -0.8, color: colors.black },
 });

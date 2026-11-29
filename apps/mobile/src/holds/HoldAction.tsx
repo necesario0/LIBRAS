@@ -42,25 +42,25 @@ export function HoldAction({
     return (
       <View style={styles.panel} testID="hold-placed">
         <Text style={styles.title} accessibilityRole="header">
-          {`You have a Hold on this Book: ${HOLD_STATUS_LABELS[existing.status].toLowerCase()}`}
+          {`You have a hold on this book: ${HOLD_STATUS_LABELS[existing.status].toLowerCase()}`}
         </Text>
         <Text style={styles.body}>
           {existing.status === "ready"
-            ? `A Copy is set aside for you${
+            ? `A copy is set aside for you${
                 existing.pickupEndsAt === null ? "" : ` until ${formatLibraryDateTime(existing.pickupEndsAt)}`
               }. Show your Digital ID at the library desk to borrow it.`
-            : "You are in the queue. You will be told when a Copy is set aside for you."}
+            : "You are in the queue. You will be told when a copy is set aside for you."}
         </Text>
         {existing.status === "ready" ? (
           <Button label="Show my Digital ID" radius={radii.formButton} onPress={() => router.dismissTo("/digital-id")} testID="hold-digital-id" />
         ) : null}
-        <Button label="See my Holds" tone="muted" radius={radii.formButton} onPress={() => router.dismissTo({ pathname: "/my-books", params: { segment: "holds" } })} testID="hold-see-all" />
+        <Button label="See my holds" tone="muted" radius={radii.formButton} onPress={() => router.dismissTo({ pathname: "/my-books", params: { segment: "holds" } })} testID="hold-see-all" />
       </View>
     );
   }
 
   if (goodStanding && !goodStanding.inGoodStanding) {
-    return <StandingNotice title="You can’t place a Hold right now" reasons={goodStanding.reasons} from="pushed" testID="hold-not-in-good-standing" />;
+    return <StandingNotice title="You can’t place a hold right now" reasons={goodStanding.reasons} from="pushed" testID="hold-not-in-good-standing" />;
   }
 
   const place = async () => {
@@ -70,7 +70,7 @@ export function HoldAction({
       await placeHold(request, book.id);
       await reload();
     } catch (error) {
-      setFailure(holdFailureMessage(error, "Your Hold could not be placed. Please try again."));
+      setFailure(holdFailureMessage(error, "Your hold could not be placed. Please try again."));
     } finally {
       setPlacing(false);
     }
@@ -79,15 +79,15 @@ export function HoldAction({
   return (
     <View style={styles.panel} testID="hold-action">
       <Text style={styles.title} accessibilityRole="header">
-        No Copy is available right now
+        No copy is available right now
       </Text>
-      <Text style={styles.body}>Place a Hold to join the queue. You will be told when a Copy is set aside for you.</Text>
+      <Text style={styles.body}>Place a hold to join the queue. You will be told when a copy is set aside for you.</Text>
       {failure === undefined ? null : (
         <Text style={styles.failure} accessibilityRole="alert" testID="hold-error">
           {failure}
         </Text>
       )}
-      <Button label="Place a Hold" radius={radii.formButton} onPress={() => void place()} loading={placing} testID="hold-place" />
+      <Button label="Place a hold" radius={radii.formButton} onPress={() => void place()} loading={placing} testID="hold-place" />
     </View>
   );
 }

@@ -112,7 +112,7 @@ describe("Holds: placing one", () => {
     assert.equal(again.status, 409);
     const { error } = await again.json();
     assert.equal(error.code, "hold_exists");
-    assert.match(error.message, /already have a Hold/);
+    assert.match(error.message, /already have a hold/);
     assert.equal((await myHolds(ana)).filter((hold) => hold.bookId === bookId).length, 1);
   });
 

@@ -1,7 +1,6 @@
 import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { announcementDatesLine } from "@libras/shared";
 import { api } from "../../src/api";
 import { linkLabel, openInBrowser } from "../../src/announcement/openLink";
@@ -9,7 +8,7 @@ import { ZoomableImage } from "../../src/announcement/ZoomableImage";
 import { useAuth } from "../../src/auth/AuthContext";
 import { Button } from "../../src/components/Button";
 import { useFetch } from "../../src/hooks/useFocusedFetch";
-import { useScreenTop } from "../../src/hooks/useScreenTop";
+import { useScreenBottom, useScreenTop } from "../../src/hooks/useScreenTop";
 import { PushedHeader } from "../../src/navigation/PushedHeader";
 import { colors, fontFamily, fontSize, lineHeightFor, spacing } from "../../src/theme/tokens";
 
@@ -21,7 +20,7 @@ import { colors, fontFamily, fontSize, lineHeightFor, spacing } from "../../src/
 export default function AnnouncementScreen() {
   const router = useRouter();
   const { request } = useAuth();
-  const insets = useSafeAreaInsets();
+  const screenBottom = useScreenBottom();
   const screenTop = useScreenTop();
   const { width } = useWindowDimensions();
   const { state, reload } = useFetch(request, api.getHome, "The Announcement could not be loaded.");
@@ -36,7 +35,7 @@ export default function AnnouncementScreen() {
   return (
     <View style={styles.screen}>
       <ScrollView
-        contentContainerStyle={[styles.content, { paddingTop: screenTop, paddingBottom: insets.bottom + spacing.xxl }]}
+        contentContainerStyle={[styles.content, { paddingTop: screenTop, paddingBottom: screenBottom }]}
         scrollEnabled={!zoomed}
         showsVerticalScrollIndicator={false}
       >

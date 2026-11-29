@@ -11,3 +11,13 @@ export function useGoBack(): () => void {
   const navigation = useNavigation();
   return () => (navigation.canGoBack() ? router.back() : router.replace("/home"));
 }
+
+/**
+ * Goes back in a signed-out flow (such as Sign-up), falling back to Welcome ("/")
+ * instead of the signed-in Home tab when there is no prior screen in the stack.
+ */
+export function useSignedOutBack(): () => void {
+  const router = useRouter();
+  const navigation = useNavigation();
+  return () => (navigation.canGoBack() ? router.back() : router.replace("/"));
+}

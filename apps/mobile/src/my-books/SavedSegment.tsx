@@ -33,7 +33,7 @@ interface SavedSegmentProps {
 export function SavedSegment({ onMessage }: SavedSegmentProps) {
   const router = useRouter();
   const { request } = useAuth();
-  const { state, reload } = useFocusedFetch(request, api.getSavedBooks, "Your Saved books could not be loaded. Please try again.");
+  const { state, reload } = useFocusedFetch(request, api.getSavedBooks, "Your saved books could not be loaded. Please try again.");
   // Books removed on this screen: hidden at once, shown again if the removal fails or is undone.
   const [removed, setRemoved] = useState<readonly string[]>([]);
   const onMessageRef = useRef(onMessage);
@@ -79,7 +79,7 @@ export function SavedSegment({ onMessage }: SavedSegmentProps) {
       {state.status === "error" ? (
         <View style={[styles.panel, styles.failed]} testID="saved-error">
           <Text style={[styles.panelTitle, styles.failedTitle]} accessibilityRole="alert">
-            Your Saved books did not load
+            Your saved books did not load
           </Text>
           <Text style={styles.panelBody}>{state.message}</Text>
           <Button label="Try again" radius={radii.formButton} onPress={() => void reload()} testID="saved-retry" />
@@ -89,8 +89,8 @@ export function SavedSegment({ onMessage }: SavedSegmentProps) {
       {state.status === "loaded" && shown.length === 0 ? (
         <EmptyState
           icon={<SavedTabIcon color={colors.textMuted} size={28} />}
-          title="No Saved books yet"
-          line="Tap Save on any Book to keep it here for later."
+          title="No saved books yet"
+          line="Tap Save on any book to keep it here for later."
           testID="saved-empty"
         />
       ) : null}

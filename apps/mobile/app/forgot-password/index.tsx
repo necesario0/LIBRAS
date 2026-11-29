@@ -1,14 +1,13 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { emailSchema } from "@libras/shared";
 import { api } from "../../src/api";
 import { BookIllustration } from "../../src/components/BookIllustration";
 import { Button } from "../../src/components/Button";
 import { KeyboardAvoiding } from "../../src/components/KeyboardAvoiding";
 import { TextField } from "../../src/components/TextField";
-import { useScreenTop } from "../../src/hooks/useScreenTop";
+import { useScreenBottom, useScreenTop } from "../../src/hooks/useScreenTop";
 import { useForgotPassword } from "../../src/password/ForgotPasswordContext";
 import { check } from "../../src/sign-up/validate";
 import { colors, fontFamily, fontSize, lineHeightFor, minTouchTarget, radii, spacing } from "../../src/theme/tokens";
@@ -22,8 +21,8 @@ import { colors, fontFamily, fontSize, lineHeightFor, minTouchTarget, radii, spa
  */
 export default function ForgotPasswordEmailScreen() {
   const router = useRouter();
-  const insets = useSafeAreaInsets();
   const screenTop = useScreenTop();
+  const screenBottom = useScreenBottom(spacing.xl);
   const { email: emailFromSignIn } = useLocalSearchParams<{ email?: string }>();
   const { email, setEmail } = useForgotPassword();
   const [typed, setTyped] = useState(email === "" ? (emailFromSignIn ?? "") : email);
@@ -52,7 +51,7 @@ export default function ForgotPasswordEmailScreen() {
   return (
     <KeyboardAvoiding style={styles.screen}>
       <ScrollView
-        contentContainerStyle={[styles.content, { paddingTop: screenTop + 18, paddingBottom: insets.bottom + spacing.xl }]}
+        contentContainerStyle={[styles.content, { paddingTop: screenTop + 18, paddingBottom: screenBottom }]}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >

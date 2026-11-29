@@ -4,7 +4,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import type { ScrollViewInstance } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BackButton } from "../../src/account/BackButton";
-import { useGoBack } from "../../src/hooks/useGoBack";
+import { useSignedOutBack } from "../../src/hooks/useGoBack";
 import { useScreenTop } from "../../src/hooks/useScreenTop";
 import { SIGN_UP_MESSAGES, emailSchema, isUmakEmail, requiresUmakEmail } from "@libras/shared";
 import { api } from "../../src/api";
@@ -34,7 +34,7 @@ const EARLIER_STEP = {
  */
 export default function EmailScreen() {
   const router = useRouter();
-  const back = useGoBack();
+  const back = useSignedOutBack();
   const insets = useSafeAreaInsets();
   const screenTop = useScreenTop();
   const keyboardVisible = useKeyboardVisible();

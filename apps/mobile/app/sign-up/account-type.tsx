@@ -29,7 +29,7 @@ export default function AccountTypeScreen() {
         </View>
         <Button
           label="Continue"
-          radius={radii.option}
+          radius={radii.pill}
           onPress={() => router.push("/sign-up/name")}
           testID="account-type-continue"
         />

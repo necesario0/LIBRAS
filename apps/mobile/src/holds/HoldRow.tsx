@@ -45,7 +45,7 @@ export function HoldRow({ hold, onCancel, onShowDigitalId }: HoldRowProps) {
     try {
       await onCancel(hold);
     } catch (error) {
-      setFailure(error instanceof Error ? error.message : "Your Hold could not be cancelled. Please try again.");
+      setFailure(error instanceof Error ? error.message : "Your hold could not be cancelled. Please try again.");
       setConfirming(false);
     } finally {
       setBusy(false);
@@ -80,13 +80,13 @@ export function HoldRow({ hold, onCancel, onShowDigitalId }: HoldRowProps) {
 
       {hold.status === "ready" && hold.pickupEndsAt !== null ? (
         <View style={styles.pickup} testID="hold-pickup">
-          <Text style={styles.pickupTitle}>A Copy is set aside for you</Text>
+          <Text style={styles.pickupTitle}>A copy is set aside for you</Text>
           <Text style={styles.pickupBody}>
             {"Show your Digital ID at the library desk by "}
             <Text style={styles.pickupUntil}>
               {formatLibraryDateTime(hold.pickupEndsAt)}
             </Text>
-            {" to borrow it. After that your Hold expires."}
+            {" to borrow it. After that your hold expires."}
           </Text>
         </View>
       ) : null}
@@ -99,9 +99,9 @@ export function HoldRow({ hold, onCancel, onShowDigitalId }: HoldRowProps) {
 
       {hold.status !== "waiting" && hold.status !== "ready" ? null : confirming ? (
         <RowConfirmation
-          question={hold.status === "ready" ? "Give up the Copy that is set aside for you?" : "Leave the queue for this Book?"}
+          question={hold.status === "ready" ? "Give up the copy that is set aside for you?" : "Leave the queue for this book?"}
           confirm={{ label: "Yes, cancel", busyLabel: "Cancelling...", tone: "danger", testID: "hold-cancel-confirm" }}
-          keep={{ label: "Keep Hold", testID: "hold-cancel-keep" }}
+          keep={{ label: "Keep hold", testID: "hold-cancel-keep" }}
           busy={busy}
           onConfirm={() => void cancel()}
           onKeep={() => setConfirming(false)}
@@ -109,7 +109,7 @@ export function HoldRow({ hold, onCancel, onShowDigitalId }: HoldRowProps) {
       ) : (
         <RowActions>
           {hold.status === "ready" ? <RowAction label="Show my Digital ID" fill onPress={onShowDigitalId} testID="hold-digital-id" /> : null}
-          <RowAction label="Cancel Hold" onPress={() => setConfirming(true)} testID="hold-cancel" />
+          <RowAction label="Cancel hold" onPress={() => setConfirming(true)} testID="hold-cancel" />
         </RowActions>
       )}
     </View>

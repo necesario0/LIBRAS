@@ -72,15 +72,15 @@ function DigitalId() {
         {canBorrow === false
           ? "Show it at the desk when you visit the library."
           : blocked
-            ? "The librarian scans it to take back a Copy or to settle a Fine."
+            ? "The librarian scans it to take back a copy or to settle a fine."
           : inLibraryOnly
-            ? "The librarian scans it at the desk to lend you a Book for same-day in-library use during library hours."
-            : "The librarian scans it to lend you a Book or to give you the Copy set aside for your Hold."}
+            ? "The librarian scans it at the desk to lend you a book for same-day in-library use during library hours."
+            : "The librarian scans it to lend you a book or to give you the copy set aside for your hold."}
       </Text>
 
       {blocked ? (
         <View style={styles.notice}>
-          <StandingNotice title="The librarian can’t lend you a Book today" reasons={blocked.reasons} from="tab" testID="digital-id-standing" />
+          <StandingNotice title="The librarian can’t lend you a book today" reasons={blocked.reasons} from="tab" testID="digital-id-standing" />
         </View>
       ) : null}
 

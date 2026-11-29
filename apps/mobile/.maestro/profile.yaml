@@ -71,7 +71,7 @@ appId: ph.edu.umak.libras
 - assertVisible:
     id: profile-clearance-status
     text: "Cleared"
-- assertVisible: "You have no Loans out and no unsettled Fines."
+- assertVisible: "You have no loans out and no unsettled fines."
 - takeScreenshot: profile
 
 # A Loan that is out and on time (the Librarian confirms it while My account is
@@ -134,7 +134,7 @@ appId: ph.edu.umak.libras
     visible:
       id: profile-clearance-fines
     timeout: 10000
-- assertVisible: "Unsettled Fine"
+- assertVisible: "Unsettled fine"
 - assertVisible: ${output.lateTitle}
 - assertVisible: "PHP 15"
 - assertVisible: ".*3 days late, returned.*"

@@ -3,7 +3,6 @@ import { useRef, useState } from "react";
 import type { ComponentRef } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import type { TextInput } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { emailSchema } from "@libras/shared";
 import { ApiError } from "../src/api/client";
 import { useAuth } from "../src/auth/AuthContext";
@@ -12,7 +11,7 @@ import { Button } from "../src/components/Button";
 import { KeyboardAvoiding } from "../src/components/KeyboardAvoiding";
 import { FieldError, TextField } from "../src/components/TextField";
 import { Wordmark } from "../src/components/Wordmark";
-import { useScreenTop } from "../src/hooks/useScreenTop";
+import { useScreenBottom, useScreenTop } from "../src/hooks/useScreenTop";
 import { check } from "../src/sign-up/validate";
 import { colors, fontFamily, fontSize, lineHeightFor, minTouchTarget, spacing } from "../src/theme/tokens";
 
@@ -33,8 +32,8 @@ import { colors, fontFamily, fontSize, lineHeightFor, minTouchTarget, spacing } 
 export default function SignInScreen() {
   const router = useRouter();
   const { signIn } = useAuth();
-  const insets = useSafeAreaInsets();
   const screenTop = useScreenTop();
+  const screenBottom = useScreenBottom(spacing.xl);
   const passwordInput = useRef<ComponentRef<typeof TextInput>>(null);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -79,7 +78,7 @@ export default function SignInScreen() {
   return (
     <KeyboardAvoiding style={styles.screen}>
       <ScrollView
-        contentContainerStyle={[styles.content, { paddingTop: screenTop + 16, paddingBottom: insets.bottom + spacing.xl }]}
+        contentContainerStyle={[styles.content, { paddingTop: screenTop + 16, paddingBottom: screenBottom }]}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >

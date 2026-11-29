@@ -1,10 +1,9 @@
 import { ScrollView, StyleSheet, Text, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ACCOUNT_TYPE_LABELS, memberFullName } from "@libras/shared";
 import { ReadOnlyField } from "../../src/account/ReadOnlyField";
 import { useMember } from "../../src/auth/AuthContext";
 import { Avatar } from "../../src/components/Avatar";
-import { useScreenTop } from "../../src/hooks/useScreenTop";
+import { useScreenBottom, useScreenTop } from "../../src/hooks/useScreenTop";
 import { PushedHeader } from "../../src/navigation/PushedHeader";
 import { colors, fontFamily, fontSize, lineHeightFor, spacing } from "../../src/theme/tokens";
 
@@ -24,21 +23,21 @@ const AVATAR = 105;
  */
 export default function MyAccountScreen() {
   const member = useMember();
-  const insets = useSafeAreaInsets();
   const screenTop = useScreenTop();
+  const screenBottom = useScreenBottom();
 
   return (
     <View style={[styles.screen, { paddingTop: screenTop }]}>
       <PushedHeader title="My account" testID="my-account-back" />
 
-      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.xxl }]} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: screenBottom }]} showsVerticalScrollIndicator={false}>
         <View style={styles.avatar}>
           <Avatar size={AVATAR} name={member} />
         </View>
         <View style={styles.fields}>
           <ReadOnlyField label="Full name" value={memberFullName(member)} testID="my-account-name" />
           <ReadOnlyField label="Email" value={member.email} testID="my-account-email" />
-          <ReadOnlyField label="Account type" value={ACCOUNT_TYPE_LABELS[member.accountType]} testID="my-account-account-type" last />
+          <ReadOnlyField label="Account type" value={ACCOUNT_TYPE_LABELS[member.accountType]} testID="my-account-account-type" />
         </View>
         <Text style={styles.note}>These account details are set at sign-up and cannot be changed in the app.</Text>
       </ScrollView>
@@ -50,7 +49,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.white },
   content: { paddingTop: spacing.xl, paddingHorizontal: spacing.home, gap: spacing.lg },
   avatar: { alignItems: "center", marginBottom: spacing.xs },
-  fields: {},
+  fields: { borderTopWidth: 1, borderTopColor: colors.border },
   note: {
     fontFamily: fontFamily.regular,
     fontSize: fontSize.small,

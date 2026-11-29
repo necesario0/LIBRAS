@@ -11,7 +11,7 @@ interface EmptyStateProps {
   title: string;
   /** The one line under the title. */
   line?: string;
-  /** Replaces the default "Search the catalog" button (for example StandingNotice when blocked). */
+  /** Replaces the default "Search the catalog" button (for example StandingNotice when not in Good standing). */
   footer?: ReactNode;
   testID: string;
 }

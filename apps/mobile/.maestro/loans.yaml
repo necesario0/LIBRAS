@@ -433,6 +433,6 @@ appId: ph.edu.umak.libras
     visible:
       id: digital-id-standing
     timeout: 15000
-- assertVisible: "The librarian can’t lend you a Book today"
-- assertVisible: "The librarian scans it to take back a Copy or to settle a Fine."
+- assertVisible: "The librarian can’t lend you a book today"
+- assertVisible: "The librarian scans it to take back a copy or to settle a fine."
 - takeScreenshot: loans-digital-id-not-in-good-standing
