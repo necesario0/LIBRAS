@@ -24,28 +24,28 @@ describe("What a Member who is not cleared reads when they ask to delete their a
   it("names every Loan still out by its Book, as in the approved preview", () => {
     assert.deepEqual(notClearedNotice({ loansOut: [loan("Clean Code"), loan("Calculus: Early Transcendentals")], unsettledFines: [] }), {
       title: "Return your books first",
-      message: "You can delete your account once you are cleared. You still have 2 Loans out: Clean Code and Calculus: Early Transcendentals.",
+      message: "You can delete your account once you are cleared. You still have 2 loans out: Clean Code and Calculus: Early Transcendentals.",
     });
   });
 
   it("lists three Books with commas", () => {
     assert.equal(
       notClearedNotice({ loansOut: [loan("A"), loan("B"), loan("C")], unsettledFines: [] }).message,
-      "You can delete your account once you are cleared. You still have 3 Loans out: A, B and C.",
+      "You can delete your account once you are cleared. You still have 3 loans out: A, B and C.",
     );
   });
 
   it("names one unsettled Fine and its amount, and asks to settle it first", () => {
     assert.deepEqual(notClearedNotice({ loansOut: [], unsettledFines: [fine(1000)] }), {
-      title: "Settle your Fines first",
-      message: "You can delete your account once you are cleared. You still have an unsettled Fine of PHP 10. Settle it at the library desk.",
+      title: "Settle your fines first",
+      message: "You can delete your account once you are cleared. You still have an unsettled fine of PHP 10. Settle it at the library desk.",
     });
   });
 
   it("totals several Fines", () => {
     assert.equal(
       notClearedNotice({ loansOut: [], unsettledFines: [fine(1000), fine(550)] }).message,
-      "You can delete your account once you are cleared. You still have 2 unsettled Fines, PHP 15.50 in all. Settle them at the library desk.",
+      "You can delete your account once you are cleared. You still have 2 unsettled fines, PHP 15.50 in all. Settle them at the library desk.",
     );
   });
 
@@ -53,7 +53,7 @@ describe("What a Member who is not cleared reads when they ask to delete their a
     assert.deepEqual(notClearedNotice({ loansOut: [loan("Clean Code")], unsettledFines: [fine(500)] }), {
       title: "Return your books first",
       message:
-        "You can delete your account once you are cleared. You still have 1 Loan out: Clean Code. You also have an unsettled Fine of PHP 5. Settle it at the library desk.",
+        "You can delete your account once you are cleared. You still have 1 loan out: Clean Code. You also have an unsettled fine of PHP 5. Settle it at the library desk.",
     });
   });
 });

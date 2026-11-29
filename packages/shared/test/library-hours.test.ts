@@ -69,7 +69,7 @@ describe("the texts written from the library hours", () => {
     assert.equal(LIBRARY_HOURS_SUMMARY, "Mon-Fri 8:00 AM - 7:00 PM, Sat 8:00 AM - 12:00 PM");
     assert.equal(
       RETURN_AT_DESK_NOTICE,
-      "Return Books at the library desk during library hours: Mon to Fri 8:00 AM to 7:00 PM, Sat 8:00 AM to 12:00 PM.",
+      "Return books at the library desk during library hours: Mon to Fri 8:00 AM to 7:00 PM, Sat 8:00 AM to 12:00 PM.",
     );
     assert.ok(RETURN_AT_DESK_NOTICE.includes(WEEKDAY_HOURS.label));
     assert.ok(RETURN_AT_DESK_NOTICE.includes(SATURDAY_HOURS.label));

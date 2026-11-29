@@ -75,7 +75,7 @@ describe("Delete my account", () => {
     assert.deepEqual(await refusal(response), {
       status: 409,
       code: "not_cleared",
-      message: "You can delete your account once you are cleared. You still have 1 Loan out: Clean Code.",
+      message: "You can delete your account once you are cleared. You still have 1 loan out: Clean Code.",
     });
     assert.equal((await me(member.accessToken)).status, 200);
     assert.equal((await signIn(member)).status, 200);
@@ -90,7 +90,7 @@ describe("Delete my account", () => {
     assert.deepEqual(await refusal(response), {
       status: 409,
       code: "not_cleared",
-      message: "You can delete your account once you are cleared. You still have an unsettled Fine of PHP 10. Settle it at the library desk.",
+      message: "You can delete your account once you are cleared. You still have an unsettled fine of PHP 10. Settle it at the library desk.",
     });
     assert.equal((await me(member.accessToken)).status, 200);
   });

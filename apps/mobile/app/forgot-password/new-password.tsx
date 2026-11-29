@@ -24,7 +24,7 @@ export default function ForgotPasswordNewPasswordScreen() {
   return (
     <NewPasswordForm
       title="New Password"
-      intro="Create a strong password to keep your Libras account secure."
+      intro="Create a strong password to keep your LIBRAS account secure."
       submitLabel="Save password"
       onSubmit={async (password) => {
         await api.completePasswordReset({ email, code, password });

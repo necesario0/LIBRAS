@@ -6,10 +6,9 @@ import type { Loan } from "@libras/shared";
 import badge from "../../assets/images/borrowed-badge.png";
 import { useAuth } from "../../src/auth/AuthContext";
 import { BookCover } from "../../src/components/BookCover";
-import { CallToAction } from "../../src/components/CallToAction";
 import { useScreenTop } from "../../src/hooks/useScreenTop";
 import { currentLoans, useLoans } from "../../src/loans/useLoans";
-import { colors, fontFamily, fontSize, lineHeightFor, outlineActionHeight, radii, spacing } from "../../src/theme/tokens";
+import { cardShadow, colors, fontFamily, fontSize, lineHeightFor, radii, spacing } from "../../src/theme/tokens";
 
 function Fact({ label, value, color, testID }: { label: string; value: string; color: string; testID: string }) {
   return (
@@ -89,7 +88,7 @@ export default function BorrowedScreen() {
         {"Successfully\n"}
         <Text style={styles.highlight}>Borrowed</Text>
       </Text>
-      <Text style={styles.subtitle}>The librarian scanned your code. Enjoy your book !</Text>
+      <Text style={styles.subtitle}>The librarian scanned your code. Enjoy your book!</Text>
 
       {state.status === "loading" ? <ActivityIndicator color={colors.primary} style={styles.spinner} testID="borrowed-loading" /> : null}
       {state.status === "loaded" && loan !== undefined ? (
@@ -107,7 +106,7 @@ export default function BorrowedScreen() {
           </Text>
         ) : state.status !== "loading" ? (
           <Text style={styles.reminder} testID="borrowed-reminder">
-            The details are in My Loans.
+            You can find it in My Books.
           </Text>
         ) : null}
         {state.status !== "loading" ? (
@@ -119,14 +118,21 @@ export default function BorrowedScreen() {
           <Pressable
             accessibilityRole="button"
             onPress={home}
-            style={({ pressed }) => [styles.action, styles.home, pressed && styles.pressed]}
+            style={({ pressed }) => [styles.actionButton, styles.home, pressed && styles.pressed]}
             testID="borrowed-home"
           >
-            <Text style={styles.homeLabel}>Home</Text>
+            <Text style={styles.actionLabel}>Home</Text>
           </Pressable>
-          <View style={styles.action}>
-            <CallToAction label="View My Books" onPress={myLoans} testID="borrowed-my-loans" />
-          </View>
+          <Pressable
+            accessibilityRole="button"
+            onPress={myLoans}
+            style={({ pressed }) => [styles.actionButton, styles.viewBooks, pressed && styles.viewBooksPressed]}
+            testID="borrowed-my-loans"
+          >
+            <Text style={styles.actionLabel} numberOfLines={1}>
+              View My Books
+            </Text>
+          </Pressable>
         </View>
       </View>
     </ScrollView>
@@ -135,14 +141,15 @@ export default function BorrowedScreen() {
 
 const styles = StyleSheet.create({
   scroll: { flex: 1, backgroundColor: colors.white },
-  screen: { flexGrow: 1, alignItems: "center", paddingHorizontal: 21 },
+  screen: { flexGrow: 1, alignItems: "center", paddingHorizontal: spacing.home },
   // The design shows the middle of a larger square picture: the frame clips it to the badge.
   badge: { width: 80, height: 83, overflow: "hidden" },
   badgeImage: { position: "absolute", left: -60.78, top: -59.35, width: 201.26, height: 202.2 },
   title: {
-    fontFamily: fontFamily.regular,
+    fontFamily: fontFamily.medium,
     fontSize: fontSize.headline,
-    letterSpacing: -1.28,
+    lineHeight: lineHeightFor(fontSize.headline),
+    letterSpacing: -0.8,
     color: colors.black,
     textAlign: "center",
     width: 292,
@@ -150,8 +157,8 @@ const styles = StyleSheet.create({
   highlight: { color: colors.availableText },
   subtitle: {
     fontFamily: fontFamily.regular,
-    fontSize: fontSize.body,
-    letterSpacing: -0.64,
+    fontSize: fontSize.note,
+    lineHeight: lineHeightFor(fontSize.note),
     color: colors.textMuted,
     textAlign: "center",
     width: 337,
@@ -160,63 +167,56 @@ const styles = StyleSheet.create({
   spinner: { marginTop: 22, height: 120 },
   card: {
     alignSelf: "stretch",
-    marginTop: 22,
-    paddingTop: 28,
-    paddingBottom: 66,
-    paddingLeft: 22,
-    paddingRight: 27,
-    gap: 17,
-    borderRadius: radii.ticket,
+    marginTop: 20,
+    padding: 20,
+    gap: spacing.lg,
+    borderRadius: radii.option,
+    borderWidth: 1,
+    borderColor: colors.border,
     backgroundColor: colors.white,
-    // Figma: 0, 7, blur 8.95, black 25%. Drawn as the Book sheet draws its shadow, which every Android version renders.
-    elevation: 8,
-    shadowColor: colors.shadow,
-    shadowOpacity: 0.25,
-    shadowRadius: 8.95,
-    shadowOffset: { width: 0, height: 7 },
+    boxShadow: cardShadow,
   },
-  book: { flexDirection: "row", alignItems: "center", gap: 11 },
+  book: { flexDirection: "row", alignItems: "center", gap: spacing.md },
   cover: {
     borderRadius: radii.cover,
     backgroundColor: colors.white,
-    elevation: 4,
-    shadowColor: colors.shadow,
-    shadowOpacity: 0.25,
-    shadowRadius: 4,
-    shadowOffset: { width: 0, height: 4 },
   },
   bookText: { flex: 1 },
-  bookTitle: { fontFamily: fontFamily.regular, fontSize: fontSize.subheading, letterSpacing: -0.8, color: colors.black },
-  bookAuthor: { fontFamily: fontFamily.regular, fontSize: fontSize.caption, letterSpacing: -0.48, color: colors.textMuted },
-  rule: { height: 1, backgroundColor: colors.textFaint },
-  // The rule sits 13 pt above the first row: 17 pt of gap less 4.
-  facts: { gap: 14, marginTop: -4 },
+  bookTitle: { fontFamily: fontFamily.medium, fontSize: fontSize.subheading, lineHeight: lineHeightFor(fontSize.subheading), color: colors.ink },
+  bookAuthor: { fontFamily: fontFamily.regular, fontSize: fontSize.caption, lineHeight: lineHeightFor(fontSize.caption), color: colors.textMuted, marginTop: spacing.xs },
+  rule: { height: 1, backgroundColor: colors.border },
+  facts: { gap: spacing.md },
   fact: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.md },
-  factLabel: { fontFamily: fontFamily.regular, fontSize: fontSize.note, letterSpacing: -0.6, color: colors.textMuted },
-  factValue: { fontFamily: fontFamily.regular, fontSize: fontSize.note, letterSpacing: -0.6 },
-  footer: { alignSelf: "stretch", paddingHorizontal: 8, marginTop: 22, gap: 17 },
-  reminder: { fontFamily: fontFamily.regular, fontSize: fontSize.body, letterSpacing: -0.64, color: colors.textMuted, textAlign: "center" },
-  reminderDate: { color: colors.black },
-  // Tucked under the reminder (the footer's gap less 9), one size down.
+  factLabel: { fontFamily: fontFamily.regular, fontSize: fontSize.note, lineHeight: lineHeightFor(fontSize.note), color: colors.textMuted },
+  factValue: { fontFamily: fontFamily.medium, fontSize: fontSize.note, lineHeight: lineHeightFor(fontSize.note) },
+  footer: { alignSelf: "stretch", marginTop: 22, gap: spacing.md },
+  reminder: { fontFamily: fontFamily.regular, fontSize: fontSize.note, lineHeight: lineHeightFor(fontSize.note), color: colors.textMuted, textAlign: "center" },
+  reminderDate: { color: colors.ink, fontFamily: fontFamily.medium },
   notice: {
     fontFamily: fontFamily.regular,
-    fontSize: fontSize.small,
-    lineHeight: lineHeightFor(fontSize.small),
-    letterSpacing: -0.39,
+    fontSize: fontSize.caption,
+    lineHeight: lineHeightFor(fontSize.caption),
     color: colors.textMuted,
     textAlign: "center",
-    marginTop: -9,
   },
-  actions: { flexDirection: "row", alignItems: "center", gap: spacing.md },
-  action: { flex: 1 },
-  home: {
-    height: outlineActionHeight,
-    borderRadius: radii.outlineButton,
-    borderWidth: 1,
-    borderColor: colors.black,
+  actions: { flexDirection: "row", alignItems: "center", gap: spacing.md, marginTop: spacing.xs },
+  actionButton: {
+    flex: 1,
+    minHeight: 50,
+    borderRadius: radii.pill,
+    paddingHorizontal: spacing.md,
     alignItems: "center",
     justifyContent: "center",
   },
+  home: {
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.white,
+  },
+  viewBooks: {
+    backgroundColor: colors.accent,
+  },
   pressed: { backgroundColor: colors.surface },
-  homeLabel: { fontFamily: fontFamily.regular, fontSize: fontSize.note, color: colors.black },
+  viewBooksPressed: { opacity: 0.85 },
+  actionLabel: { fontFamily: fontFamily.semiBold, fontSize: fontSize.note, lineHeight: lineHeightFor(fontSize.note), color: colors.ink },
 });

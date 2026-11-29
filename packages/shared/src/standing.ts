@@ -89,8 +89,8 @@ export type GoodStanding = { inGoodStanding: true } | { inGoodStanding: false; r
 
 /** What stands in the way, as the app names it in a sentence. */
 const GOOD_STANDING_NAMES: Readonly<Record<GoodStandingRefusal, string>> = {
-  overdue_loan: "an overdue Loan",
-  unsettled_fine: "an unsettled Fine",
+  overdue_loan: "an overdue loan",
+  unsettled_fine: "an unsettled fine",
 };
 
 /**
@@ -104,11 +104,11 @@ export function goodStandingNotice(reasons: readonly GoodStandingRefusal[]): str
   const names = reasons.map((reason) => GOOD_STANDING_NAMES[reason]).join(" and ");
   const todo =
     overdue && owing
-      ? "Return the overdue Loan and settle what you owe at the library desk."
+      ? "Return the overdue loan and settle what you owe at the library desk."
       : overdue
-        ? "Return it to the library desk and settle its Fine there."
+        ? "Return it to the library desk and settle its fine there."
         : "Settle it at the library desk.";
-  return `You cannot borrow, place a Hold or renew a Loan while you have ${names}. ${todo}`;
+  return `You cannot borrow, place a hold or renew a loan while you have ${names}. ${todo}`;
 }
 
 /**

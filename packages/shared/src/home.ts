@@ -43,13 +43,13 @@ export type HomeShelfScope =
 export function homeShelfCopy(scope: HomeShelfScope): { title: string; subtitle: string } {
   switch (scope.kind) {
     case "new_arrivals":
-      return { title: "New arrivals", subtitle: "The newest Books in the catalog" };
+      return { title: "New arrivals", subtitle: "The newest books in the catalog" };
     case "popular":
       return scope.college === null
         ? { title: "Popular in the library", subtitle: "Most borrowed in the last 6 months" }
         : { title: `Popular in ${scope.college}`, subtitle: `Most borrowed by ${scope.college} Members in the last 6 months` };
     case "available_now":
-      if (scope.subject !== null) return { title: `Available now in ${scope.subject}`, subtitle: "Your top Subject, from what you have borrowed" };
+      if (scope.subject !== null) return { title: `Available now in ${scope.subject}`, subtitle: "Your top subject, from what you have borrowed" };
       return {
         title: "On the shelf now",
         subtitle: !scope.canBorrow

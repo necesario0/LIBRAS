@@ -46,7 +46,7 @@ export default function ChangePasswordScreen() {
   return (
     <NewPasswordForm
       title="Change Password"
-      intro="Create a strong password to keep your Libras account secure."
+      intro="Create a strong password to keep your LIBRAS account secure."
       submitLabel="Save changes"
       leadingFields={
         <PasswordField

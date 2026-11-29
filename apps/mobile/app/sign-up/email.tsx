@@ -166,11 +166,11 @@ function TermsCheckbox({ checked, onToggle, error }: { checked: boolean; onToggl
         <Text style={styles.termsText}>
           {"I have read and accept the "}
           <Text style={styles.termsLink} accessibilityRole="link" onPress={openTerms}>
-            Consumer Terms and Usage Policy
+            Terms and Conditions
           </Text>
           {", and acknowledge the "}
           <Text style={styles.termsLink} accessibilityRole="link" onPress={openPrivacy}>
-            Privacy policy
+            Privacy Policy
           </Text>
           {"."}
         </Text>

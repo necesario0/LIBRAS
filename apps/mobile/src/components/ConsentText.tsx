@@ -17,16 +17,13 @@ export function ConsentText() {
     <Text style={styles.text} testID="consent-text">
       {"By continuing, you agree to LIBRAS "}
       <Text style={styles.link} accessibilityRole="link" onPress={openTerms}>
-        Consumer Terms
+        Terms and Conditions
       </Text>
-      {" and "}
-      <Text style={styles.link} accessibilityRole="link" onPress={openTerms}>
-        Usage Policy
-      </Text>
-      {", and acknowledge their "}
+      {", and acknowledge the "}
       <Text style={styles.link} accessibilityRole="link" onPress={openPrivacy}>
-        Privacy policy
+        Privacy Policy
       </Text>
+      {"."}
     </Text>
   );
 }

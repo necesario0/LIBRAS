@@ -175,7 +175,7 @@ const styles = StyleSheet.create({
     letterSpacing: -0.9,
     color: colors.black,
   },
-  subtitle: { fontFamily: fontFamily.regular, fontSize: fontSize.resultMeta, lineHeight: lineHeightFor(fontSize.resultMeta), color: colors.textMuted },
+  subtitle: { fontFamily: fontFamily.regular, fontSize: fontSize.caption, lineHeight: lineHeightFor(fontSize.caption), color: colors.textMuted },
   // The row runs to the screen's edges: it cancels the screen's side gutter and puts it back as padding, so covers scroll under the edge.
   rowScroll: { marginHorizontal: -spacing.home, marginTop: spacing.inset },
   row: { paddingHorizontal: spacing.home, paddingBottom: 6, gap: spacing.md },
@@ -188,7 +188,7 @@ const styles = StyleSheet.create({
   skeletonRow: { flexDirection: "row", overflow: "hidden" },
   block: { backgroundColor: colors.surface, borderRadius: radii.coverSmall },
   blockHeading: { width: 150, height: lineHeightFor(fontSize.subheading) },
-  blockSubtitle: { width: 210, height: lineHeightFor(fontSize.resultMeta) - 3, marginTop: 3 },
+  blockSubtitle: { width: 210, height: lineHeightFor(fontSize.caption) - 3, marginTop: 3 },
   blockCover: { width: shelfCover.width, height: shelfCover.height, borderRadius: radii.cover },
   blockTitle: { width: shelfCover.width - 14, height: lineHeightFor(fontSize.resultNote) - 3 },
   blockAuthor: { width: shelfCover.width / 2, height: lineHeightFor(fontSize.micro) - 3 },

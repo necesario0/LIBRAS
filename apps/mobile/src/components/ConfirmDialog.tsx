@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { ActivityIndicator, Modal, Pressable, StyleSheet, Text, View } from "react-native";
-import { actionHeight, colors, fontFamily, fontSize, lineHeightFor, radii, spacing } from "../theme/tokens";
+import { colors, fontFamily, fontSize, lineHeightFor, minTouchTarget, radii, spacing } from "../theme/tokens";
 import { KeyboardAvoiding } from "./KeyboardAvoiding";
 
 interface ConfirmDialogProps {
@@ -10,6 +10,8 @@ interface ConfirmDialogProps {
   confirmLabel: string;
   /** The label of the button that backs out. Default "Cancel". */
   cancelLabel?: string;
+  /** Keep the cancel button compact so a longer confirm label gets the remaining width. */
+  compactCancel?: boolean;
   /** Leave the dialog without doing anything: the cancel button, the scrim and Android's back button. */
   onCancel: () => void;
   onConfirm: () => void;
@@ -26,11 +28,9 @@ interface ConfirmDialogProps {
 }
 
 /**
- * A question with two answers (approved Tier 3 preview): a white dialog over
- * the dimmed screen with an outlined button that backs out and one filled
- * button that goes ahead, yellow or, for an action that cannot be undone, red.
- * Sign out of all devices and Delete my account use it. It rises above the
- * keyboard when it holds a field.
+ * A question with two answers: a white dialog over the dimmed screen with a
+ * neutral outlined cancel button and one filled confirm button (yellow, or red
+ * for destructive actions that cannot be undone).
  */
 export function ConfirmDialog({
   visible,
@@ -38,6 +38,7 @@ export function ConfirmDialog({
   message,
   confirmLabel,
   cancelLabel = "Cancel",
+  compactCancel = false,
   onCancel,
   onConfirm,
   children,
@@ -64,7 +65,13 @@ export function ConfirmDialog({
             </Text>
           )}
           <View style={styles.buttons}>
-            <Pressable accessibilityRole="button" disabled={busy} onPress={onCancel} style={[styles.button, styles.cancel]} testID={`${testID}-cancel`}>
+            <Pressable
+              accessibilityRole="button"
+              disabled={busy}
+              onPress={onCancel}
+              style={[styles.button, styles.cancel, compactCancel && styles.cancelCompact]}
+              testID={`${testID}-cancel`}
+            >
               <Text style={styles.cancelLabel}>{cancelLabel}</Text>
             </Pressable>
             <Pressable
@@ -89,15 +96,23 @@ export function ConfirmDialog({
 
 const styles = StyleSheet.create({
   scrim: { flex: 1, backgroundColor: colors.scrim, alignItems: "center", justifyContent: "center", paddingHorizontal: 22 },
-  dialog: { width: "100%", maxWidth: 360, backgroundColor: colors.white, borderRadius: radii.dialog, paddingTop: spacing.xl, paddingBottom: 20, paddingHorizontal: 22, gap: 10 },
+  dialog: { width: "100%", maxWidth: 364, backgroundColor: colors.white, borderRadius: radii.card, paddingTop: spacing.xl, paddingBottom: 20, paddingHorizontal: 22, gap: 10 },
   title: { fontFamily: fontFamily.semiBold, fontSize: fontSize.subheading, lineHeight: 26, letterSpacing: -0.6, color: colors.ink },
   message: { fontFamily: fontFamily.regular, fontSize: fontSize.label, lineHeight: 20, color: colors.textSubtle },
   error: { fontFamily: fontFamily.regular, fontSize: fontSize.small, lineHeight: 18, color: colors.danger },
   buttons: { flexDirection: "row", gap: 10, marginTop: 10 },
-  button: { flex: 1, height: actionHeight, borderRadius: radii.roundAction, alignItems: "center", justifyContent: "center", paddingHorizontal: spacing.sm },
-  // The preview's outlined button that backs out: a red outline and label, as Cancel of the password screens.
-  cancel: { borderWidth: 1, borderColor: colors.dismiss, backgroundColor: colors.white },
-  cancelLabel: { fontFamily: fontFamily.medium, fontSize: fontSize.label, lineHeight: lineHeightFor(fontSize.label), color: colors.dismiss },
+  button: {
+    flex: 1,
+    minHeight: minTouchTarget,
+    borderRadius: radii.pill,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: spacing.sm + 2,
+    paddingHorizontal: spacing.md,
+  },
+  cancel: { borderWidth: 1, borderColor: colors.border, backgroundColor: colors.white },
+  cancelCompact: { flex: 0, minWidth: 92, paddingHorizontal: spacing.lg },
+  cancelLabel: { fontFamily: fontFamily.semiBold, fontSize: fontSize.label, lineHeight: lineHeightFor(fontSize.label), color: colors.ink },
   confirm: { backgroundColor: colors.confirm },
   confirmLabel: { fontFamily: fontFamily.semiBold, fontSize: fontSize.label, lineHeight: lineHeightFor(fontSize.label), color: colors.ink, textAlign: "center" },
   dangerConfirm: { backgroundColor: colors.danger },
