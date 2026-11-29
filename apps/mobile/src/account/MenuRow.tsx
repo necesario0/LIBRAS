@@ -1,10 +1,7 @@
 import type { ReactNode } from "react";
 import { Pressable, StyleSheet, Text } from "react-native";
 import { ChevronRightIcon } from "../components/OutlineIcons";
-import { colors, fontFamily, fontSize, lineHeightFor, menuRowShadow, spacing } from "../theme/tokens";
-
-/** The corner radius of a Profile row (approved Tier 3 preview). */
-const ROW_RADIUS = 25;
+import { colors, fontFamily, fontSize, lineHeightFor, menuRowShadow, minTouchTarget, radii, spacing } from "../theme/tokens";
 
 interface MenuRowProps {
   /** Shown before the label: an outline icon of `OutlineIcons`, 22 pt. */
@@ -34,13 +31,16 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: "row",
     alignItems: "center",
+    minHeight: minTouchTarget,
     gap: spacing.md,
     paddingVertical: spacing.md,
     paddingHorizontal: spacing.lg,
-    borderRadius: ROW_RADIUS,
+    borderRadius: radii.option,
+    borderWidth: 1,
+    borderColor: colors.border,
     backgroundColor: colors.white,
     boxShadow: menuRowShadow,
   },
   pressed: { backgroundColor: colors.surface },
-  label: { flex: 1, fontFamily: fontFamily.regular, fontSize: fontSize.note, lineHeight: lineHeightFor(fontSize.note), color: colors.black },
+  label: { flex: 1, fontFamily: fontFamily.medium, fontSize: fontSize.note, lineHeight: lineHeightFor(fontSize.note), color: colors.ink },
 });

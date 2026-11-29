@@ -56,9 +56,9 @@ export default function AccountScreen() {
           testID="account-password"
         />
         <TextField
-          label="Confirm Password"
+          label="Confirm password"
           required
-          placeholder="Confirm Password"
+          placeholder="Confirm password"
           value={draft.confirmPassword}
           onChangeText={(confirmPassword) => update({ confirmPassword })}
           error={errors.confirmPassword}
@@ -75,5 +75,5 @@ export default function AccountScreen() {
 }
 
 const styles = StyleSheet.create({
-  fields: { gap: spacing.xs + 1 },
+  fields: { gap: spacing.md },
 });

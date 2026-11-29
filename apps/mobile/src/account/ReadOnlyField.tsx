@@ -1,23 +1,21 @@
 import { StyleSheet, Text, View } from "react-native";
-import { colors, controlHeight, fontFamily, fontSize, lineHeightFor, radii, spacing } from "../theme/tokens";
+import { colors, fontFamily, fontSize, lineHeightFor, spacing } from "../theme/tokens";
 
-/** A label over a grey pill that shows a value the Member cannot edit here (the fields of Figma 580:1742). */
-export function ReadOnlyField({ label, value, testID }: { label: string; value: string; testID: string }) {
+/** A read-only label and value row separated by a subtle divider (approved v2 preview). */
+export function ReadOnlyField({ label, value, testID, last = false }: { label: string; value: string; testID: string; last?: boolean }) {
   return (
-    <View style={styles.group}>
+    <View style={[styles.row, !last && styles.divider]}>
       <Text style={styles.label}>{label}</Text>
-      <View style={styles.field}>
-        <Text style={styles.value} numberOfLines={1} testID={testID}>
-          {value}
-        </Text>
-      </View>
+      <Text style={styles.value} testID={testID}>
+        {value}
+      </Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  group: { gap: spacing.xs },
-  label: { fontFamily: fontFamily.extraLight, fontSize: fontSize.note, letterSpacing: -0.9, lineHeight: lineHeightFor(fontSize.note), color: colors.black },
-  field: { height: controlHeight, justifyContent: "center", padding: spacing.inset, borderRadius: radii.field, backgroundColor: colors.surface },
-  value: { fontFamily: fontFamily.regular, fontSize: fontSize.body, lineHeight: lineHeightFor(fontSize.body), letterSpacing: -0.96, color: colors.black },
+  row: { paddingVertical: spacing.md + 2, gap: spacing.xs },
+  divider: { borderBottomWidth: 1, borderBottomColor: colors.surface },
+  label: { fontFamily: fontFamily.medium, fontSize: fontSize.label, lineHeight: lineHeightFor(fontSize.label), color: colors.textSecondary },
+  value: { fontFamily: fontFamily.regular, fontSize: fontSize.body, lineHeight: lineHeightFor(fontSize.body), color: colors.ink },
 });

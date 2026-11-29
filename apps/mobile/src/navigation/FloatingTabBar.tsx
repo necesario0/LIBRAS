@@ -44,44 +44,65 @@ export function FloatingTabBar({ state, descriptors, emitter, navigateToTab }: B
   if (hidden || keyboardShown) return null;
 
   return (
-    <View style={[styles.bar, { bottom }]} accessibilityRole="tablist" testID="tab-bar">
-      {state.routes.map((route, index) => {
-        const descriptor = descriptors[route.key];
-        if (descriptor === undefined) return null;
-        const { options } = descriptor;
-        const focused = index === state.index;
-        const color = focused ? colors.primary : colors.black;
-        const label = options.title ?? route.name;
-        const dot = options.tabBarBadge !== undefined;
+    <>
+      <View pointerEvents="none" style={styles.backdrop}>
+        <View style={styles.backdropFade} />
+        <View style={[styles.backdropSolid, { height: bottom + Math.round(tabBar.height * 0.55) }]} />
+      </View>
+      <View style={[styles.bar, { bottom }]} accessibilityRole="tablist" testID="tab-bar">
+        {state.routes.map((route, index) => {
+          const descriptor = descriptors[route.key];
+          if (descriptor === undefined) return null;
+          const { options } = descriptor;
+          const focused = index === state.index;
+          const color = focused ? colors.primary : colors.black;
+          const label = options.title ?? route.name;
+          const dot = options.tabBarBadge !== undefined;
 
-        const onPress = () => {
-          const event = emitter.emit({ type: "tabPress", target: route.key, canPreventDefault: true });
-          if (!focused && !event.defaultPrevented) navigateToTab(route.key);
-        };
+          const onPress = () => {
+            const event = emitter.emit({ type: "tabPress", target: route.key, canPreventDefault: true });
+            if (!focused && !event.defaultPrevented) navigateToTab(route.key);
+          };
 
-        return (
-          <Pressable
-            key={route.key}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: focused }}
-            accessibilityLabel={dot ? `${label}, needs your attention` : label}
-            onPress={onPress}
-            style={[styles.tab, options.tabBarItemStyle]}
-            testID={options.tabBarButtonTestID}
-          >
-            {options.tabBarIcon?.({ focused, color, size: tabBar.icon })}
-            <Text style={[styles.label, { color }]} numberOfLines={1}>
-              {label}
-            </Text>
-            {dot ? <View style={styles.dot} testID={`${options.tabBarButtonTestID ?? route.name}-dot`} /> : null}
-          </Pressable>
-        );
-      })}
-    </View>
+          return (
+            <Pressable
+              key={route.key}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: focused }}
+              accessibilityLabel={dot ? `${label}, needs your attention` : label}
+              onPress={onPress}
+              style={[styles.tab, options.tabBarItemStyle]}
+              testID={options.tabBarButtonTestID}
+            >
+              <View style={styles.iconWrap}>
+                {options.tabBarIcon?.({ focused, color, size: tabBar.icon })}
+                {dot ? <View style={styles.dot} testID={`${options.tabBarButtonTestID ?? route.name}-dot`} /> : null}
+              </View>
+              <Text style={[styles.label, { color }]} numberOfLines={1} maxFontSizeMultiplier={1.15}>
+                {label}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+    </>
   );
 }
 
 const styles = StyleSheet.create({
+  backdrop: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    bottom: 0,
+  },
+  backdropFade: {
+    height: spacing.md,
+    backgroundColor: colors.tabFade,
+  },
+  backdropSolid: {
+    backgroundColor: colors.white,
+  },
   bar: {
     position: "absolute",
     left: tabBar.side,
@@ -95,17 +116,17 @@ const styles = StyleSheet.create({
     boxShadow: tabBarShadow,
   },
   tab: { flex: 1, alignItems: "center", justifyContent: "center", gap: 3 },
+  iconWrap: { width: 26, height: 26, alignItems: "center", justifyContent: "center" },
   label: { fontFamily: fontFamily.medium, fontSize: fontSize.caption, lineHeight: 15 },
   dot: {
     position: "absolute",
-    top: 12,
-    left: "50%",
-    marginLeft: 7,
+    top: -2,
+    right: -4,
     width: tabBar.dot,
     height: tabBar.dot,
     borderRadius: tabBar.dot / 2,
     borderWidth: 2,
     borderColor: colors.white,
-    backgroundColor: colors.error,
+    backgroundColor: colors.danger,
   },
 });

@@ -2,6 +2,7 @@ import { useLocalSearchParams, useNavigation, useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import type { ComponentRef } from "react";
 import { Linking, ScrollView, StyleSheet, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { POLICY_DOCUMENTS, policyDocumentKind } from "@libras/shared";
 import type { PolicyDocumentKind } from "@libras/shared";
 import { BackButton } from "../src/account/BackButton";
@@ -19,6 +20,7 @@ export default function TermsScreen() {
   const router = useRouter();
   const navigation = useNavigation();
   const params = useLocalSearchParams<{ doc?: string }>();
+  const insets = useSafeAreaInsets();
   const screenTop = useScreenTop();
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const requested = policyDocumentKind(params.doc);
@@ -58,7 +60,11 @@ export default function TermsScreen() {
         <SegmentControl segments={segments} selected={selected} onSelect={selectDoc} />
       </View>
 
-      <ScrollView ref={scrollRef} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        ref={scrollRef}
+        contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.xxl }]}
+        showsVerticalScrollIndicator={false}
+      >
         <View style={styles.meta}>
           <Text style={styles.docTitle} accessibilityRole="header" testID="terms-doc-title">
             {doc.title}

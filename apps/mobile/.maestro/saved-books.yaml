@@ -65,7 +65,7 @@ appId: ph.edu.umak.libras
     visible:
       id: holds-empty
     timeout: 15000
-- assertVisible: "No Holds yet"
+- assertVisible: "No holds yet"
 - takeScreenshot: saved-books-holds-empty
 - tapOn:
     id: holds-empty-search

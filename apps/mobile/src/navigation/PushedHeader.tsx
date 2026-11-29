@@ -8,6 +8,8 @@ interface PushedHeaderProps {
   title: string;
   /** Names the back button. */
   testID: string;
+  /** Overrides the default back navigation when a flow controls its own exit. */
+  onBack?: () => void;
   /** A text button at the right of the title, such as Mark all as read. */
   action?: ReactNode;
 }
@@ -18,11 +20,11 @@ interface PushedHeaderProps {
  * right when the screen has one. Back goes to the screen underneath, as
  * Android's back button does.
  */
-export function PushedHeader({ title, testID, action }: PushedHeaderProps) {
-  const back = useGoBack();
+export function PushedHeader({ title, testID, onBack, action }: PushedHeaderProps) {
+  const defaultBack = useGoBack();
   return (
     <View style={styles.header}>
-      <BackButton onPress={back} testID={testID} />
+      <BackButton onPress={onBack ?? defaultBack} testID={testID} />
       {/* The action goes under the title, at the right, when both do not fit on one line (large text). */}
       <View style={styles.titleAndAction}>
         <View style={styles.titleSlot}>

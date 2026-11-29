@@ -10,16 +10,18 @@ interface EmptyStateProps {
   icon: ReactNode;
   title: string;
   /** The one line under the title. */
-  line: string;
+  line?: string;
+  /** Replaces the default "Search the catalog" button (for example StandingNotice when blocked). */
+  footer?: ReactNode;
   testID: string;
 }
 
 /**
  * What a segment of My Books says when it has nothing (approved Tier 3
  * preview): a ring with an icon, a title, one line, and Search the catalog,
- * which opens search mode on Home.
+ * which opens search mode on Home (or a custom footer such as StandingNotice).
  */
-export function EmptyState({ icon, title, line, testID }: EmptyStateProps) {
+export function EmptyState({ icon, title, line, footer, testID }: EmptyStateProps) {
   const router = useRouter();
   return (
     <View style={styles.empty} testID={testID}>
@@ -27,15 +29,19 @@ export function EmptyState({ icon, title, line, testID }: EmptyStateProps) {
       <Text style={styles.title} accessibilityRole="header">
         {title}
       </Text>
-      <Text style={styles.line}>{line}</Text>
-      <View style={styles.action}>
-        <Button
-          label="Search the catalog"
-          radius={radii.formButton}
-          onPress={() => router.navigate({ pathname: "/home", params: { search: "1" } })}
-          testID={`${testID}-search`}
-        />
-      </View>
+      {line === undefined ? null : <Text style={styles.line}>{line}</Text>}
+      {footer === undefined ? (
+        <View style={styles.action}>
+          <Button
+            label="Search the catalog"
+            radius={radii.pill}
+            onPress={() => router.navigate({ pathname: "/home", params: { search: "1" } })}
+            testID={`${testID}-search`}
+          />
+        </View>
+      ) : (
+        <View style={styles.footer}>{footer}</View>
+      )}
     </View>
   );
 }
@@ -53,4 +59,5 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   action: { alignSelf: "stretch", paddingHorizontal: spacing.xl, marginTop: 6 },
+  footer: { alignSelf: "stretch", marginTop: spacing.xs },
 });

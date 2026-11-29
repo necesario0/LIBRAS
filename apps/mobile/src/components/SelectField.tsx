@@ -107,7 +107,7 @@ export function SelectField<T extends string>({ label, placeholder, options, val
         accessibilityLabel={label}
         accessibilityState={{ expanded: open }}
         testID={testID}
-        style={[styles.field, open && styles.fieldOpen, error !== undefined && !open && styles.fieldInvalid]}
+        style={[styles.field, open && styles.fieldOpen, error !== undefined && styles.fieldInvalid]}
       >
         <Text style={value === undefined ? styles.placeholder : styles.value} numberOfLines={1}>
           {value ?? placeholder}

@@ -4,11 +4,11 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import type { TextInput } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { SIGN_UP_MESSAGES, passwordSchema } from "@libras/shared";
-import { BackButton } from "../account/BackButton";
 import { KeyboardAvoiding } from "../components/KeyboardAvoiding";
 import { FieldError } from "../components/TextField";
 import { RequirementMetIcon, RequirementUnmetIcon } from "../components/icons";
 import { useScreenTop } from "../hooks/useScreenTop";
+import { PushedHeader } from "../navigation/PushedHeader";
 import { PasswordField } from "./PasswordField";
 import { check } from "../sign-up/validate";
 import { colors, fontFamily, fontSize, lineHeightFor, minTouchTarget, radii, spacing } from "../theme/tokens";
@@ -100,77 +100,73 @@ export function NewPasswordForm({
   return (
     <KeyboardAvoiding style={styles.screen}>
       <ScrollView
-        contentContainerStyle={[styles.content, { paddingTop: screenTop + 54, paddingBottom: insets.bottom + spacing.xl }]}
+        contentContainerStyle={[styles.content, { paddingTop: screenTop, paddingBottom: insets.bottom + spacing.xxl }]}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        <View style={styles.heading}>
-          <View style={styles.titleRow}>
-            <BackButton onPress={onBack} testID="password-back" />
-            <Text style={styles.title} accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit>
-              {title}
-            </Text>
-          </View>
+        <PushedHeader title={title} onBack={onBack} testID="password-back" />
+
+        <View style={styles.body}>
           <Text style={styles.intro}>{intro}</Text>
-        </View>
 
-        <View style={styles.form}>
-          <View style={styles.fields}>
-            {leadingFields}
-            <PasswordField
-              label="New Password"
-              placeholder="Enter new password"
-              value={password}
-              onChangeText={(text) => {
-                setPassword(text);
-                setPasswordError(undefined);
-                setFormError(undefined);
-              }}
-              error={passwordError}
-              returnKeyType="next"
-              onSubmitEditing={() => confirmInput.current?.focus()}
-              testID="new-password"
-            />
-            <PasswordField
-              label="Confirm New Password"
-              placeholder="Re-enter new password"
-              value={confirmation}
-              onChangeText={(text) => {
-                setConfirmation(text);
-                setConfirmationError(undefined);
-                setFormError(undefined);
-              }}
-              error={confirmationError}
-              returnKeyType="done"
-              onSubmitEditing={() => void save()}
-              inputRef={confirmInput}
-              testID="confirm-password"
-            />
+          <View style={styles.form}>
+            <View style={styles.fields}>
+              {leadingFields}
+              <PasswordField
+                label="New password"
+                placeholder="Enter new password"
+                value={password}
+                onChangeText={(text) => {
+                  setPassword(text);
+                  setPasswordError(undefined);
+                  setFormError(undefined);
+                }}
+                error={passwordError}
+                returnKeyType="next"
+                onSubmitEditing={() => confirmInput.current?.focus()}
+                testID="new-password"
+              />
+              <PasswordField
+                label="Confirm new password"
+                placeholder="Re-enter new password"
+                value={confirmation}
+                onChangeText={(text) => {
+                  setConfirmation(text);
+                  setConfirmationError(undefined);
+                  setFormError(undefined);
+                }}
+                error={confirmationError}
+                returnKeyType="done"
+                onSubmitEditing={() => void save()}
+                inputRef={confirmInput}
+                testID="confirm-password"
+              />
+            </View>
+            <View style={styles.requirements} testID="password-requirements">
+              {requirements.map((requirement) => (
+                <View key={requirement.label} style={styles.requirement} accessibilityLabel={`${requirement.label}: ${requirement.met ? "met" : "not met"}`}>
+                  {requirement.met ? <RequirementMetIcon /> : <RequirementUnmetIcon />}
+                  <Text style={[styles.requirementLabel, requirement.met && styles.requirementMet]}>{requirement.label}</Text>
+                </View>
+              ))}
+            </View>
+            <FieldError message={formError} testID="password-error" />
           </View>
-          <View style={styles.requirements} testID="password-requirements">
-            {requirements.map((requirement) => (
-              <View key={requirement.label} style={styles.requirement} accessibilityLabel={`${requirement.label}: ${requirement.met ? "met" : "not met"}`}>
-                {requirement.met ? <RequirementMetIcon /> : <RequirementUnmetIcon />}
-                <Text style={[styles.requirementLabel, requirement.met && styles.requirementMet]}>{requirement.label}</Text>
-              </View>
-            ))}
-          </View>
-          <FieldError message={formError} testID="password-error" />
-        </View>
 
-        <View style={styles.actions}>
-          <Pressable accessibilityRole="button" onPress={onCancel} style={[styles.action, styles.cancel]} testID="password-cancel">
-            <Text style={[styles.actionLabel, styles.cancelLabel]}>Cancel</Text>
-          </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityState={{ disabled: !savable, busy: saving }}
-            onPress={savable ? () => void save() : undefined}
-            style={[styles.action, styles.save, !savable && styles.saveDisabled]}
-            testID="password-save"
-          >
-            <Text style={styles.actionLabel}>{saving ? "Saving..." : submitLabel}</Text>
-          </Pressable>
+          <View style={styles.actions}>
+            <Pressable accessibilityRole="button" onPress={onCancel} style={[styles.action, styles.cancel]} testID="password-cancel">
+              <Text style={[styles.actionLabel, styles.cancelLabel]}>Cancel</Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ disabled: !savable, busy: saving }}
+              onPress={savable ? () => void save() : undefined}
+              style={[styles.action, styles.save, !savable && styles.saveDisabled]}
+              testID="password-save"
+            >
+              <Text style={[styles.actionLabel, !savable && styles.saveLabelDisabled]}>{saving ? "Saving..." : submitLabel}</Text>
+            </Pressable>
+          </View>
         </View>
       </ScrollView>
       {children}
@@ -178,26 +174,23 @@ export function NewPasswordForm({
   );
 }
 
-
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.white },
-  content: { flexGrow: 1, paddingHorizontal: spacing.xl },
-  heading: { gap: 18 },
-  titleRow: { flexDirection: "row", alignItems: "center", gap: 7 },
-  title: { flexShrink: 1, fontFamily: fontFamily.semiBold, fontSize: fontSize.headline, lineHeight: lineHeightFor(fontSize.headline), color: colors.ink },
-  intro: { fontFamily: fontFamily.regular, fontSize: fontSize.caption, lineHeight: 17, color: colors.textSubtle, maxWidth: 288 },
-  form: { marginTop: 31, gap: 16 },
+  content: { flexGrow: 1 },
+  body: { paddingHorizontal: spacing.home, marginTop: spacing.md },
+  intro: { fontFamily: fontFamily.regular, fontSize: fontSize.small, lineHeight: lineHeightFor(fontSize.small), color: colors.textSubtle },
+  form: { marginTop: spacing.lg, gap: spacing.lg },
   fields: { gap: 14 },
   requirements: { gap: spacing.sm },
   requirement: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
-  requirementLabel: { fontFamily: fontFamily.regular, fontSize: fontSize.caption, lineHeight: 17, color: colors.textSubtle },
+  requirementLabel: { fontFamily: fontFamily.regular, fontSize: fontSize.small, lineHeight: lineHeightFor(fontSize.small), color: colors.textSubtle },
   requirementMet: { color: colors.ink },
-  // Right under the form, as in Figma 926:14514 (67 pt below the requirements), not pinned to the bottom of the screen.
-  actions: { flexDirection: "row", gap: spacing.md, marginTop: 67 },
+  actions: { flexDirection: "row", gap: spacing.md, marginTop: spacing.xxl },
   action: { flex: 1, minHeight: minTouchTarget, borderRadius: radii.pill, alignItems: "center", justifyContent: "center" },
   cancel: { backgroundColor: colors.white, borderWidth: 1, borderColor: colors.border },
   save: { backgroundColor: colors.confirm },
-  saveDisabled: { opacity: 0.45 },
+  saveDisabled: { backgroundColor: colors.surface },
   actionLabel: { fontFamily: fontFamily.semiBold, fontSize: fontSize.label, color: colors.ink },
   cancelLabel: { color: colors.ink },
+  saveLabelDisabled: { color: colors.textMuted },
 });

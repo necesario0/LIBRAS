@@ -3,7 +3,7 @@ import { counted, formatLibraryDate, formatLoanDueAt, formatPesos, goodStandingN
 import type { Clearance, GoodStanding } from "@libras/shared";
 import { StatusPill } from "../components/StatusPill";
 import type { PillTone } from "../components/StatusPill";
-import { colors, fontFamily, fontSize, lineHeightFor, radii, spacing } from "../theme/tokens";
+import { colors, fontFamily, fontSize, lineHeightFor, menuRowShadow, radii, spacing } from "../theme/tokens";
 import type { ClearanceState } from "./useClearance";
 
 interface ClearancePanelProps {
@@ -40,12 +40,13 @@ function Blockers({ clearance, goodStanding }: { clearance: Clearance; goodStand
   const { loansOut, unsettledFines } = clearance;
   return (
     <View style={styles.details}>
-      {goodStanding.inGoodStanding ? null : (
+      {goodStanding.inGoodStanding ? (
+        <Text style={styles.note}>To be cleared, return your Loans and settle your Fines at the library desk.</Text>
+      ) : (
         <Text style={styles.standing} accessibilityRole="alert" testID="profile-good-standing">
           {goodStandingNotice(goodStanding.reasons)}
         </Text>
       )}
-      <Text style={styles.note}>To be cleared, return your Loans and settle your Fines at the library desk.</Text>
       {loansOut.length > 0 ? (
         <View style={styles.group} testID="profile-clearance-loans">
           <Text style={styles.groupTitle}>{`${plural(loansOut.length, "Loan")} still out`}</Text>
@@ -54,7 +55,7 @@ function Blockers({ clearance, goodStanding }: { clearance: Clearance; goodStand
               key={loan.loanId}
               testID={`profile-clearance-loan-${loan.loanId}`}
               title={loan.bookTitle}
-              note={`Copy ${loan.accessionNumber} - ${loan.overdue ? "overdue, was due" : "due"} ${formatLoanDueAt(loan.dueAt)}`}
+              note={`Copy ${loan.accessionNumber} · ${loan.overdue ? "overdue, was due" : "due"} ${formatLoanDueAt(loan.dueAt)}`}
               alert={loan.overdue}
             />
           ))}
@@ -68,7 +69,7 @@ function Blockers({ clearance, goodStanding }: { clearance: Clearance; goodStand
               key={fine.loanId}
               testID={`profile-clearance-fine-${fine.loanId}`}
               title={fine.bookTitle}
-              note={`Copy ${fine.accessionNumber} - ${counted(fine.daysLate, "day")} late, returned ${formatLibraryDate(fine.returnedAt)}`}
+              note={`Copy ${fine.accessionNumber} · ${counted(fine.daysLate, "day")} late, returned ${formatLibraryDate(fine.returnedAt)}`}
               amountCentavos={fine.amountCentavos}
             />
           ))}
@@ -113,7 +114,7 @@ export function ClearancePanel({ state, onRetry }: ClearancePanelProps) {
           <Text style={styles.note} accessibilityRole="alert">
             {state.message}
           </Text>
-          <Pressable accessibilityRole="button" onPress={onRetry} style={styles.retry} testID="profile-clearance-retry">
+          <Pressable accessibilityRole="button" onPress={onRetry} hitSlop={6} style={styles.retry} testID="profile-clearance-retry">
             <Text style={styles.retryLabel}>Try again</Text>
           </Pressable>
         </View>
@@ -133,10 +134,18 @@ export function ClearancePanel({ state, onRetry }: ClearancePanelProps) {
 }
 
 const styles = StyleSheet.create({
-  // 15 pt in plus the 1 pt border: the text lines up with the icons of the rows above and below.
-  card: { borderWidth: 1, borderColor: colors.panelBorder, borderRadius: radii.panel, paddingVertical: spacing.md, paddingHorizontal: 15, gap: 6 },
+  card: {
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radii.option,
+    backgroundColor: colors.white,
+    boxShadow: menuRowShadow,
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.lg,
+    gap: 8,
+  },
   header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.sm },
-  label: { fontFamily: fontFamily.medium, fontSize: fontSize.note, lineHeight: lineHeightFor(fontSize.note), color: colors.black },
+  label: { fontFamily: fontFamily.medium, fontSize: fontSize.note, lineHeight: lineHeightFor(fontSize.note), color: colors.ink },
   spinner: { alignSelf: "flex-start", paddingVertical: spacing.xs },
   details: { gap: spacing.md },
   standing: {

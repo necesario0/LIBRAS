@@ -23,7 +23,7 @@ export default function ForgotPasswordNewPasswordScreen() {
 
   return (
     <NewPasswordForm
-      title="New Password"
+      title="New password"
       intro="Create a strong password to keep your LIBRAS account secure."
       submitLabel="Save password"
       onSubmit={async (password) => {

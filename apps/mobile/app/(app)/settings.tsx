@@ -2,6 +2,7 @@ import Constants from "expo-constants";
 import { useRouter } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { api } from "../../src/api";
 import { ApiError } from "../../src/api/client";
 import { useAuth, useMember } from "../../src/auth/AuthContext";
@@ -28,6 +29,7 @@ export default function SettingsScreen() {
   const router = useRouter();
   const member = useMember();
   const { request, signOut } = useAuth();
+  const insets = useSafeAreaInsets();
   const screenTop = useScreenTop();
   const [recentCount, setRecentCount] = useState<number | undefined>();
   const [toast, setToast] = useState<string | undefined>();
@@ -86,7 +88,7 @@ export default function SettingsScreen() {
   return (
     <View style={styles.screen}>
       <ScrollView
-        contentContainerStyle={[styles.content, { paddingTop: screenTop }]}
+        contentContainerStyle={[styles.content, { paddingTop: screenTop, paddingBottom: insets.bottom + spacing.xxl }]}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
@@ -136,7 +138,7 @@ export default function SettingsScreen() {
       </ScrollView>
 
       {toast === undefined ? null : (
-        <View style={styles.toast} pointerEvents="none" accessibilityLiveRegion="polite" testID="settings-toast">
+        <View style={[styles.toast, { bottom: insets.bottom + spacing.lg }]} pointerEvents="none" accessibilityLiveRegion="polite" testID="settings-toast">
           <Text style={styles.toastText}>{toast}</Text>
         </View>
       )}

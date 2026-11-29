@@ -9,9 +9,9 @@ import { Avatar } from "../../../src/components/Avatar";
 import { GearIcon, HelpIcon, KeyIcon, PersonOutlineIcon } from "../../../src/components/OutlineIcons";
 import { useScreenTop } from "../../../src/hooks/useScreenTop";
 import { useTabBarSpace } from "../../../src/navigation/FloatingTabBar";
-import { colors, fontFamily, fontSize, lineHeightFor, radii, spacing } from "../../../src/theme/tokens";
+import { colors, fontFamily, fontSize, lineHeightFor, minTouchTarget, radii, spacing } from "../../../src/theme/tokens";
 
-const AVATAR = 70;
+const AVATAR = 64;
 const ROW_ICON = 22;
 
 /**
@@ -100,22 +100,22 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.white },
   content: { paddingHorizontal: spacing.home },
   title: { marginTop: 10, fontFamily: fontFamily.semiBold, fontSize: fontSize.heading, letterSpacing: -2.16, lineHeight: lineHeightFor(fontSize.heading), color: colors.black },
-  identity: { flexDirection: "row", alignItems: "center", gap: spacing.inset, marginTop: 18 },
+  identity: { flexDirection: "row", alignItems: "center", gap: spacing.md, marginTop: spacing.md },
   details: { flex: 1, gap: 2 },
-  name: { fontFamily: fontFamily.regular, fontSize: fontSize.name, letterSpacing: -1.3, lineHeight: lineHeightFor(fontSize.name), color: colors.black },
+  name: { fontFamily: fontFamily.medium, fontSize: fontSize.name, letterSpacing: -0.8, lineHeight: lineHeightFor(fontSize.name), color: colors.black },
   fact: { fontFamily: fontFamily.regular, fontSize: fontSize.small, letterSpacing: -0.4, lineHeight: lineHeightFor(fontSize.small), color: colors.textMuted },
-  menu: { marginTop: 22, marginHorizontal: 6, gap: 14 },
+  menu: { marginTop: 14, gap: 10 },
   signOut: {
-    marginTop: 22,
-    marginHorizontal: 6,
-    padding: spacing.inset,
+    marginTop: 14,
+    minHeight: minTouchTarget,
+    paddingVertical: spacing.md,
     borderWidth: 1,
-    borderColor: colors.error,
-    borderRadius: radii.actionButton,
+    borderColor: colors.danger,
+    borderRadius: radii.pill,
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: colors.white,
   },
   pressed: { backgroundColor: colors.surface },
-  signOutLabel: { fontFamily: fontFamily.regular, fontSize: fontSize.body, lineHeight: lineHeightFor(fontSize.body), color: colors.error },
+  signOutLabel: { fontFamily: fontFamily.semiBold, fontSize: fontSize.note, lineHeight: lineHeightFor(fontSize.note), color: colors.danger },
 });

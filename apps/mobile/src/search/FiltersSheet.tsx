@@ -27,6 +27,7 @@ function SubjectOption({ subject, on, onPress }: { subject: Subject; on: boolean
       accessibilityRole="button"
       accessibilityState={{ selected: on }}
       accessibilityLabel={`${subject}, LC classes ${classes}`}
+      hitSlop={4}
       onPress={onPress}
       style={[styles.option, on && styles.optionOn]}
       testID={`filter-subject-${subject}`}
