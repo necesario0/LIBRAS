@@ -60,8 +60,10 @@ export {
   inLibraryLoanDueAt,
   isWithinLibraryHours,
   libraryHoursOn,
+  libraryStatusAt,
 } from "./library-hours.ts";
-export type { DailySchedule, LibraryHoursWindow } from "./library-hours.ts";
+export type { DailySchedule, LibraryHoursWindow, LibraryStatus } from "./library-hours.ts";
+export { contactLink } from "./contact-links.ts";
 export type { AccountType } from "./accounts.ts";
 export { memberCollege, memberFullName } from "./members.ts";
 export { loanPolicyHelp } from "./loan-policy-help.ts";

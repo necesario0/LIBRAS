@@ -84,3 +84,45 @@ export function inLibraryLoanDueAt(checkedOutAt: Date): Date | null {
   if (!isWithinLibraryHours(checkedOutAt)) return null;
   return libraryHoursOn(checkedOutAt)?.closeAt ?? null;
 }
+
+/** Whether the library is open at a moment, and the line Library info shows for it. */
+export interface LibraryStatus {
+  open: boolean;
+  /** "Open now - closes at 7:00 PM", "Closed - opens at 8:00 AM" (later today) or "Closed - opens Mon 8:00 AM". */
+  label: string;
+}
+
+const WEEKDAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
+
+/** Minutes after midnight in the library's time zone. */
+function libraryClockMinutes(moment: Date): number {
+  return Math.floor(((moment.getTime() + OFFSET_MS) % DAY_MS) / MINUTE_MS);
+}
+
+/**
+ * Whether the library is open at `moment`, by its own calendar (UTC+8): when
+ * open, when it closes today; when closed, when it next opens (later today
+ * before the doors open, otherwise the day and time it opens next, skipping
+ * Sunday).
+ */
+export function libraryStatusAt(moment: Date): LibraryStatus {
+  const today = libraryHoursOn(moment);
+  if (today !== null) {
+    const time = moment.getTime();
+    if (time >= today.openAt.getTime() && time < today.closeAt.getTime()) {
+      return { open: true, label: `Open now - closes at ${clockLabel(libraryClockMinutes(today.closeAt))}` };
+    }
+    if (time < today.openAt.getTime()) {
+      return { open: false, label: `Closed - opens at ${clockLabel(libraryClockMinutes(today.openAt))}` };
+    }
+  }
+  for (let days = 1; days <= 7; days += 1) {
+    const next = libraryHoursOn(new Date(moment.getTime() + days * DAY_MS));
+    if (next !== null) {
+      const weekday = WEEKDAY_NAMES[new Date(next.openAt.getTime() + OFFSET_MS).getUTCDay()];
+      return { open: false, label: `Closed - opens ${weekday} ${clockLabel(libraryClockMinutes(next.openAt))}` };
+    }
+  }
+  // Unreachable while the library opens at least one day a week.
+  return { open: false, label: "Closed" };
+}

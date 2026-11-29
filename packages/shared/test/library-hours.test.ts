@@ -9,6 +9,7 @@ import {
   inLibraryLoanDueAt,
   isWithinLibraryHours,
   libraryHoursOn,
+  libraryStatusAt,
 } from "../src/index.ts";
 
 describe("library operating hours", () => {
@@ -73,5 +74,54 @@ describe("the texts written from the library hours", () => {
     );
     assert.ok(RETURN_AT_DESK_NOTICE.includes(WEEKDAY_HOURS.label));
     assert.ok(RETURN_AT_DESK_NOTICE.includes(SATURDAY_HOURS.label));
+  });
+});
+
+describe("the live open or closed status on Library info (Manila UTC+8)", () => {
+  const statusAt = (manila: string) => libraryStatusAt(new Date(`${manila}+08:00`));
+  const open = (closes: string) => ({ open: true, label: `Open now - closes at ${closes}` });
+  const closed = (opens: string) => ({ open: false, label: `Closed - opens ${opens}` });
+
+  // 2026-11-16 is a Monday in Manila; the 20th a Friday, the 21st a Saturday and the 22nd a Sunday.
+  it("is open on a weekday from 8:00 AM until just before 7:00 PM", () => {
+    assert.deepEqual(statusAt("2026-11-18T08:00:00"), open("7:00 PM"));
+    assert.deepEqual(statusAt("2026-11-18T14:30:00"), open("7:00 PM"));
+    assert.deepEqual(statusAt("2026-11-18T18:59:59"), open("7:00 PM"));
+  });
+
+  it("opens later the same day when it is a weekday morning before 8:00 AM", () => {
+    assert.deepEqual(statusAt("2026-11-18T00:00:00"), closed("at 8:00 AM"));
+    assert.deepEqual(statusAt("2026-11-18T07:59:59"), closed("at 8:00 AM"));
+  });
+
+  it("opens the next morning after a weekday evening closes", () => {
+    assert.deepEqual(statusAt("2026-11-16T19:00:00"), closed("Tue 8:00 AM"));
+    assert.deepEqual(statusAt("2026-11-19T23:59:59"), closed("Fri 8:00 AM"));
+  });
+
+  it("opens Saturday at 8:00 AM after Friday evening", () => {
+    assert.deepEqual(statusAt("2026-11-20T19:00:00"), closed("Sat 8:00 AM"));
+    assert.deepEqual(statusAt("2026-11-20T22:15:00"), closed("Sat 8:00 AM"));
+  });
+
+  it("is open Saturday morning until noon", () => {
+    assert.deepEqual(statusAt("2026-11-21T07:30:00"), closed("at 8:00 AM"));
+    assert.deepEqual(statusAt("2026-11-21T08:00:00"), open("12:00 PM"));
+    assert.deepEqual(statusAt("2026-11-21T11:59:59"), open("12:00 PM"));
+  });
+
+  it("opens Monday at 8:00 AM from Saturday noon through Sunday", () => {
+    assert.deepEqual(statusAt("2026-11-21T12:00:00"), closed("Mon 8:00 AM"));
+    assert.deepEqual(statusAt("2026-11-21T18:00:00"), closed("Mon 8:00 AM"));
+    assert.deepEqual(statusAt("2026-11-22T00:00:00"), closed("Mon 8:00 AM"));
+    assert.deepEqual(statusAt("2026-11-22T10:00:00"), closed("Mon 8:00 AM"));
+    assert.deepEqual(statusAt("2026-11-22T23:59:59"), closed("Mon 8:00 AM"));
+  });
+
+  it("follows the Manila calendar, not the phone's or UTC's", () => {
+    // 2026-11-22T16:30Z is Sunday in UTC but already 00:30 Monday in Manila.
+    assert.deepEqual(libraryStatusAt(new Date("2026-11-22T16:30:00Z")), closed("at 8:00 AM"));
+    // 2026-11-20T23:00Z is Friday in UTC but 07:00 Saturday in Manila.
+    assert.deepEqual(libraryStatusAt(new Date("2026-11-20T23:00:00Z")), closed("at 8:00 AM"));
   });
 });
