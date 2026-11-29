@@ -2,7 +2,7 @@ import { z } from "zod";
 import { CATALOG_SORTS } from "./search/editions.ts";
 import type { CatalogSort } from "./search/editions.ts";
 import type { CatalogSuggestion } from "./search/suggestions.ts";
-import { LIBRARY_UTC_OFFSET_HOURS } from "./loans.ts";
+import { LIBRARY_UTC_OFFSET_HOURS, formatLibraryDay } from "./loans.ts";
 import { SUBJECTS } from "./subjects.ts";
 import type { Subject } from "./subjects.ts";
 
@@ -34,6 +34,16 @@ export const CATALOG_SORT_LABELS: Record<CatalogSort, string> = {
 
 /** How a browse (filters with no search words) is ordered unless the Member picks another sort: Best match needs words. */
 export const BROWSE_SORT: CatalogSort = "borrowed";
+
+/** The sort a search runs with: Best match turns into Most borrowed while there are no words (a browse), as the API does. */
+export function effectiveCatalogSort(query: string, sort: CatalogSort): CatalogSort {
+  return query.trim() === "" && sort === "best" ? BROWSE_SORT : sort;
+}
+
+/** The orders the Sort menu offers: all four with words, and all but Best match for a browse. */
+export function catalogSortsFor(query: string): CatalogSort[] {
+  return query.trim() === "" ? CATALOG_SORTS.filter((sort) => sort !== "best") : [...CATALOG_SORTS];
+}
 
 /**
  * The Published filter as the Member picks it: any time, the last 5 or 10 years
@@ -252,6 +262,16 @@ export interface CatalogSearchResponse {
   results: CatalogSearchRow[];
 }
 
+/**
+ * The line over the results: "12 results", "1 result", or "Showing 20 of 64 results" while more
+ * can be loaded, and whether older editions were folded into the rows shown.
+ */
+export function catalogResultCount(response: { total: number; results: ReadonlyArray<{ olderEditions: readonly unknown[] }> }): string {
+  const { total, results } = response;
+  const count = total === 1 ? "1 result" : total > results.length ? `Showing ${results.length} of ${total} results` : `${total} results`;
+  return results.some((row) => row.olderEditions.length > 0) ? `${count} · older editions folded in` : count;
+}
+
 /** The body of `GET /catalog/subjects`: the Subjects with at least one Book in the catalog, in table order (`SUBJECTS`). */
 export interface CatalogSubjectsResponse {
   subjects: Subject[];
@@ -309,6 +329,23 @@ export function bookAvailabilityLabel(book: Pick<BookDetail, "availableCopies" |
   if (book.totalCopies === 0) return "No copies";
   if (book.availableCopies === 0) return "None available";
   return `${book.availableCopies} of ${book.totalCopies} available`;
+}
+
+/**
+ * The queue line of the Book page for a Book with no Copy on the shelf, shown to every Account
+ * Type: how many Holds wait, then when a Copy should come back. "2 waiting - next copy due Dec 3";
+ * "2 waiting - copy overdue" when a Copy out is past due (never a date in the past); the count
+ * alone when no Copy is out (each is set aside on the hold shelf). Null while a Copy is on the
+ * shelf, and for a Book the library has no Copy of.
+ */
+export function bookQueueLabel(
+  book: Pick<BookDetail, "availableCopies" | "totalCopies" | "waitingHoldCount" | "earliestDueAt" | "hasOverdueLoan">,
+): string | null {
+  if (book.availableCopies > 0 || book.totalCopies === 0) return null;
+  const waiting = book.waitingHoldCount === 0 ? "No one waiting" : `${book.waitingHoldCount} waiting`;
+  if (book.hasOverdueLoan) return `${waiting} - copy overdue`;
+  if (book.earliestDueAt !== null) return `${waiting} - next copy due ${formatLibraryDay(book.earliestDueAt)}`;
+  return waiting;
 }
 
 /** The body of `GET /catalog/books/:id`. Availability is read live from the Copies. */

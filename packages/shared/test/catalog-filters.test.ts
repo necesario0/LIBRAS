@@ -4,8 +4,11 @@ import {
   DEFAULT_CATALOG_SEARCH_FILTERS,
   activeFilterCount,
   anyFilterOn,
+  catalogResultCount,
   catalogSearchQuerySchema,
   catalogSearchQueryString,
+  catalogSortsFor,
+  effectiveCatalogSort,
   publishedFilterLabel,
 } from "../src/catalog.ts";
 import type { CatalogSearchFilters } from "../src/catalog.ts";
@@ -149,5 +152,35 @@ describe("search pages (offset)", () => {
       assert.equal(read.success, false, offset);
       assert.equal(read.error?.issues[0]?.message, "Check what you typed and try again.", offset);
     }
+  });
+});
+
+describe("the sort a browse offers", () => {
+  it("shows Most borrowed for Best match while there are no words, and every sort once there are", () => {
+    assert.equal(effectiveCatalogSort("", "best"), "borrowed");
+    assert.equal(effectiveCatalogSort("  ", "best"), "borrowed");
+    assert.equal(effectiveCatalogSort("", "title"), "title");
+    assert.equal(effectiveCatalogSort("law", "best"), "best");
+    assert.deepEqual(catalogSortsFor(""), ["newest", "title", "borrowed"]);
+    assert.deepEqual(catalogSortsFor("law"), ["best", "newest", "title", "borrowed"]);
+  });
+});
+
+describe("catalogResultCount: the line over the results", () => {
+  const rows = (count: number, folded = false) =>
+    Array.from({ length: count }, (_, i) => ({ olderEditions: folded && i === 0 ? [{}] : [] }));
+
+  it("counts every result when all are shown", () => {
+    assert.equal(catalogResultCount({ total: 1, results: rows(1) }), "1 result");
+    assert.equal(catalogResultCount({ total: 12, results: rows(12) }), "12 results");
+  });
+
+  it("says how many of them are shown so far when more can load", () => {
+    assert.equal(catalogResultCount({ total: 64, results: rows(20) }), "Showing 20 of 64 results");
+    assert.equal(catalogResultCount({ total: 64, results: rows(40) }), "Showing 40 of 64 results");
+  });
+
+  it("says when older editions were folded into the rows shown", () => {
+    assert.equal(catalogResultCount({ total: 3, results: rows(3, true) }), "3 results · older editions folded in");
   });
 });
