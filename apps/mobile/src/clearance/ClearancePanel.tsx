@@ -15,7 +15,8 @@ interface ClearancePanelProps {
 
 interface LineProps {
   testID: string;
-  onPress: () => void;
+  /** Opens the Book; none when the API is from before Clearance named the Book. */
+  onPress: (() => void) | undefined;
   title: string;
   note: string;
   /** The note in red: the Loan is overdue. */
@@ -27,7 +28,13 @@ interface LineProps {
 /** One Loan still out or one unsettled Fine: the Book, then the Copy and the dates, with the amount for a Fine. Tapping it opens the Book. */
 function Line({ testID, onPress, title, note, alert = false, amountCentavos }: LineProps) {
   return (
-    <Pressable accessibilityRole="button" onPress={onPress} style={styles.line} testID={testID}>
+    <Pressable
+      accessibilityRole={onPress === undefined ? undefined : "button"}
+      disabled={onPress === undefined}
+      onPress={onPress}
+      style={styles.line}
+      testID={testID}
+    >
       <View style={styles.lineText}>
         <Text style={styles.lineTitle} numberOfLines={2}>
           {title}
@@ -49,6 +56,8 @@ function Blockers({
   onOpenBook: (bookId: string) => void;
 }) {
   const { loansOut, unsettledFines } = clearance;
+  // A string only: an API from before Clearance named the Book sends no bookId at all (as with a Hold's queuePosition).
+  const opener = ({ bookId }: { bookId?: string }) => (typeof bookId === "string" ? () => onOpenBook(bookId) : undefined);
   return (
     <View style={styles.details}>
       {goodStanding.inGoodStanding ? (
@@ -65,7 +74,7 @@ function Blockers({
             <Line
               key={loan.loanId}
               testID={`profile-clearance-loan-${loan.loanId}`}
-              onPress={() => onOpenBook(loan.bookId)}
+              onPress={opener(loan)}
               title={loan.bookTitle}
               note={`Copy ${loan.accessionNumber} · ${loan.overdue ? "overdue, was due" : "due"} ${formatLoanDueAt(loan.dueAt)}`}
               alert={loan.overdue}
@@ -80,7 +89,7 @@ function Blockers({
             <Line
               key={fine.loanId}
               testID={`profile-clearance-fine-${fine.loanId}`}
-              onPress={() => onOpenBook(fine.bookId)}
+              onPress={opener(fine)}
               title={fine.bookTitle}
               note={`Copy ${fine.accessionNumber} · ${counted(fine.daysLate, "day")} late, returned ${formatLibraryDate(fine.returnedAt)}`}
               amountCentavos={fine.amountCentavos}
