@@ -113,7 +113,8 @@ export function DeleteAccountSection({ onMessage }: { onMessage: (message: strin
         title={inTheWay.notice.title}
         message={inTheWay.notice.message}
         cancelLabel="Close"
-        confirmLabel={inTheWay.loansOut ? "See My Loans" : "See Clearance"}
+        compactCancel
+        confirmLabel={inTheWay.loansOut ? "See what I borrowed" : "See Clearance"}
         onCancel={close}
         onConfirm={seeWhatIsInTheWay}
         testID="delete-not-cleared-dialog"
@@ -122,7 +123,7 @@ export function DeleteAccountSection({ onMessage }: { onMessage: (message: strin
       <ConfirmDialog
         visible={open === "confirm"}
         title="Delete your account?"
-        message="Your profile, Saved books and sign-in are deleted for good. The library keeps your past Loans and Fines without your name."
+        message="Your profile, saved books and sign-in are deleted for good. The library keeps your past loans and fines without your name."
         confirmLabel="Delete account"
         tone="danger"
         busy={deleting}
@@ -139,7 +140,7 @@ export function DeleteAccountSection({ onMessage }: { onMessage: (message: strin
             setPassword(value);
             setPasswordError(undefined);
           }}
-          placeholder="Enter your password to confirm"
+          placeholder="Enter password"
           autoComplete="current-password"
           error={passwordError}
           returnKeyType="done"

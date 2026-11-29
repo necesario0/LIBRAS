@@ -116,7 +116,7 @@ appId: ph.edu.umak.libras
     timeout: 10000
 - assertVisible:
     id: profile-good-standing
-    text: "You cannot borrow, place a Hold or renew a Loan while you have an overdue Loan. Return it to the library desk and settle its Fine there."
+    text: "You cannot borrow, place a hold or renew a loan while you have an overdue loan. Return it to the library desk and settle its fine there."
 - takeScreenshot: profile-not-in-good-standing-overdue
 
 # It comes back three days late: its Fine of PHP 15 is unsettled, and the
@@ -141,7 +141,7 @@ appId: ph.edu.umak.libras
 - assertVisible: ${output.borrowTitle}
 - assertVisible:
     id: profile-good-standing
-    text: "You cannot borrow, place a Hold or renew a Loan while you have an unsettled Fine. Settle it at the library desk."
+    text: "You cannot borrow, place a hold or renew a loan while you have an unsettled fine. Settle it at the library desk."
 - takeScreenshot: profile-clearance-fine
 
 # The Loans segment says why the on-time Loan cannot be renewed, in place of Renew.
@@ -178,7 +178,7 @@ appId: ph.edu.umak.libras
     visible:
       id: hold-not-in-good-standing
     timeout: 15000
-- assertVisible: "You cannot borrow, place a Hold or renew a Loan while you have an unsettled Fine. Settle it at the library desk."
+- assertVisible: "You cannot borrow, place a hold or renew a loan while you have an unsettled fine. Settle it at the library desk."
 - assertNotVisible:
     id: hold-place
 - takeScreenshot: profile-book-not-in-good-standing

@@ -188,7 +188,7 @@ export default function HomeScreen() {
         >
           {standing !== undefined && !standing.inGoodStanding ? (
             <View style={styles.standing}>
-              <StandingNotice title="You can’t borrow right now" reasons={standing.reasons} from="tab" outlined testID="home-standing" />
+              <StandingNotice title="You can’t borrow right now" reasons={standing.reasons} from="tab" testID="home-standing" />
             </View>
           ) : null}
           {home.state.status === "loaded" && home.state.announcement !== null ? (

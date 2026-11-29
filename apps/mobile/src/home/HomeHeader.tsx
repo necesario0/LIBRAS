@@ -1,6 +1,6 @@
 import { StyleSheet, Text, View } from "react-native";
 import { Avatar } from "../components/Avatar";
-import { colors, fontFamily, fontSize, spacing } from "../theme/tokens";
+import { colors, fontFamily, fontSize, lineHeightFor, spacing } from "../theme/tokens";
 
 const AVATAR = 50;
 
@@ -17,7 +17,7 @@ export function HomeHeader({ name }: { name: { firstName: string; lastName: stri
         <Text style={styles.greeting} accessibilityRole="header" testID="home-greeting" numberOfLines={1}>
           {`Hi, ${name.firstName}`}
         </Text>
-        <Text style={styles.prompt}>What’s on your mind</Text>
+        <Text style={styles.prompt}>What are you looking for?</Text>
       </View>
     </View>
   );
@@ -28,5 +28,10 @@ const styles = StyleSheet.create({
   // A long first name gives way to the bell beside the header.
   text: { flexShrink: 1 },
   greeting: { fontFamily: fontFamily.semiBold, fontSize: fontSize.large, letterSpacing: -1.44, color: colors.black, lineHeight: 30 },
-  prompt: { fontFamily: fontFamily.semiBold, fontSize: fontSize.micro, letterSpacing: -0.6, color: colors.textMuted, lineHeight: 13 },
+  prompt: {
+    fontFamily: fontFamily.medium,
+    fontSize: fontSize.caption,
+    lineHeight: lineHeightFor(fontSize.caption),
+    color: colors.textMuted,
+  },
 });

@@ -45,7 +45,7 @@ appId: ph.edu.umak.libras
     visible:
       id: tab-my-books
     timeout: 20000
-- assertVisible: "What.s on your mind"
+- assertVisible: "What are you looking for?"
 - assertNotVisible: "My Loans"
 - assertNotVisible: "My Holds"
 - assertNotVisible: "My Digital ID"
@@ -161,7 +161,7 @@ appId: ph.edu.umak.libras
       id: borrowed-card
     timeout: 20000
 - assertVisible: "Successfully.*Borrowed"
-- assertVisible: "The librarian scanned your code. Enjoy your book !"
+- assertVisible: "The librarian scanned your code. Enjoy your book!"
 - assertVisible: ${output.borrowTitle}
 - assertVisible: "Zxqy, Bea"
 - assertVisible: "Borrowed on"
@@ -180,7 +180,7 @@ appId: ph.edu.umak.libras
     direction: DOWN
 - assertVisible:
     id: borrowed-hours
-    text: "Return Books at the library desk during library hours: Mon to Fri 8:00 AM to 7:00 PM, Sat 8:00 AM to 12:00 PM\\."
+    text: "Return books at the library desk during library hours: Mon to Fri 8:00 AM to 7:00 PM, Sat 8:00 AM to 12:00 PM\\."
 - takeScreenshot: loans-successfully-borrowed
 
 # View My Books opens its Loans segment, which lists it with its checkout and due dates.
@@ -321,7 +321,7 @@ appId: ph.edu.umak.libras
     visible:
       id: hold-error
     timeout: 15000
-- assertVisible: "You have a Copy of this Book on Loan, so you cannot place a Hold on it. You can see it in My Loans."
+- assertVisible: "You have a copy of this book on loan, so you cannot place a hold on it. You can see it in My Books."
 - takeScreenshot: loans-hold-refused
 - tapOn:
     id: book-close
@@ -377,7 +377,7 @@ appId: ph.edu.umak.libras
       id: borrow-not-in-good-standing
     timeout: 15000
 - assertVisible: "1 of 2 available"
-- assertVisible: "You cannot borrow, place a Hold or renew a Loan while you have an overdue Loan. Return it to the library desk and settle its Fine there."
+- assertVisible: "You cannot borrow, place a hold or renew a loan while you have an overdue loan. Return it to the library desk and settle its fine there."
 - assertNotVisible:
     id: book-borrow
 - takeScreenshot: loans-book-not-in-good-standing
@@ -401,7 +401,7 @@ appId: ph.edu.umak.libras
     visible:
       id: hold-not-in-good-standing
     timeout: 15000
-- assertVisible: "You cannot borrow, place a Hold or renew a Loan while you have an overdue Loan. Return it to the library desk and settle its Fine there."
+- assertVisible: "You cannot borrow, place a hold or renew a loan while you have an overdue loan. Return it to the library desk and settle its fine there."
 - assertNotVisible:
     id: hold-place
 - takeScreenshot: loans-hold-not-in-good-standing

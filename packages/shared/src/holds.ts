@@ -46,7 +46,7 @@ export const HOLD_MESSAGES = {
   inLibraryNoHolds: "In-library accounts cannot place Holds. You can borrow available Copies at the library desk during library hours.",
   copyAvailable: "A Copy of this Book is available now. Show your Digital ID to the librarian at the desk to borrow it instead of placing a Hold.",
   alreadyHeld: "You already have a Hold on this Book. You can see it in your Holds.",
-  bookOnLoan: "You have a Copy of this Book on Loan, so you cannot place a Hold on it. You can see it in My Loans.",
+  bookOnLoan: "You have a copy of this book on loan, so you cannot place a hold on it. You can see it in My Books.",
   holdNotFound: "This Hold could not be found. Open your Holds and try again.",
   notCancellable: "This Hold can no longer be cancelled.",
   changed: "This Hold changed while it was being cancelled, so nothing was cancelled. Open your Holds and try again.",

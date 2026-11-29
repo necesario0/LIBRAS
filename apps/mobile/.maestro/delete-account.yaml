@@ -66,10 +66,10 @@ appId: ph.edu.umak.libras
 - assertVisible: "Return your books first"
 - assertVisible:
     id: delete-not-cleared-dialog-message
-    text: "You can delete your account once you are cleared. You still have 1 Loan out: ${output.loanTitle}."
+    text: "You can delete your account once you are cleared. You still have 1 loan out: ${output.loanTitle}."
 - assertVisible:
     id: delete-not-cleared-dialog-confirm
-    text: "See My Loans"
+    text: "See what I borrowed"
 - takeScreenshot: delete-account-not-cleared
 - tapOn:
     id: delete-not-cleared-dialog-cancel
@@ -117,7 +117,7 @@ appId: ph.edu.umak.libras
       id: delete-account-dialog
     timeout: 10000
 - assertVisible: "Delete your account?"
-- assertVisible: "Your profile, Saved books and sign-in are deleted for good. The library keeps your past Loans and Fines without your name."
+- assertVisible: "Your profile, saved books and sign-in are deleted for good. The library keeps your past loans and fines without your name."
 - assertVisible:
     id: delete-account-dialog-confirm
     text: "Delete account"

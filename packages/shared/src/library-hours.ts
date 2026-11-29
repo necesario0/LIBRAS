@@ -43,7 +43,7 @@ export const LIBRARY_HOURS_SUMMARY =
   `Sat ${clockLabel(SATURDAY_HOURS.openMinutes)} - ${clockLabel(SATURDAY_HOURS.closeMinutes)}`;
 
 /** The line under the return reminder on Successfully Borrowed: where and when Books go back. */
-export const RETURN_AT_DESK_NOTICE = `Return Books at the library desk during library hours: Mon to Fri ${WEEKDAY_HOURS.label}, Sat ${SATURDAY_HOURS.label}.`;
+export const RETURN_AT_DESK_NOTICE = `Return books at the library desk during library hours: Mon to Fri ${WEEKDAY_HOURS.label}, Sat ${SATURDAY_HOURS.label}.`;
 
 export interface LibraryHoursWindow {
   openAt: Date;

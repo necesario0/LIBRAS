@@ -46,15 +46,15 @@ export function notClearedNotice(clearance: Pick<Clearance, "loansOut" | "unsett
   const { loansOut, unsettledFines } = clearance;
   const parts = ["You can delete your account once you are cleared."];
   if (loansOut.length > 0) {
-    parts.push(`You still have ${counted(loansOut.length, "Loan")} out: ${listed(loansOut.map((loan) => loan.bookTitle))}.`);
+    parts.push(`You still have ${counted(loansOut.length, "loan")} out: ${listed(loansOut.map((loan) => loan.bookTitle))}.`);
   }
   if (unsettledFines.length > 0) {
     const owed = formatPesos(totalOwedCentavos({ unsettledFines }));
-    const fines = unsettledFines.length === 1 ? `an unsettled Fine of ${owed}` : `${counted(unsettledFines.length, "unsettled Fine")}, ${owed} in all`;
+    const fines = unsettledFines.length === 1 ? `an unsettled fine of ${owed}` : `${counted(unsettledFines.length, "unsettled fine")}, ${owed} in all`;
     parts.push(`${loansOut.length > 0 ? "You also have" : "You still have"} ${fines}. Settle ${unsettledFines.length === 1 ? "it" : "them"} at the library desk.`);
   }
   return {
-    title: loansOut.length > 0 ? "Return your books first" : "Settle your Fines first",
+    title: loansOut.length > 0 ? "Return your books first" : "Settle your fines first",
     message: parts.join(" "),
   };
 }
