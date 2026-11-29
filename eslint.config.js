@@ -91,7 +91,27 @@ export default tseslint.config(
   },
   {
     files: ["apps/mobile/app/**/*.{ts,tsx}"],
-    rules: { "no-restricted-syntax": ["error", ...routerGlobalRef] },
+    rules: { "no-restricted-syntax": ["error", ...rawStyleValues, ...routerGlobalRef] },
+  },
+  {
+    // Signed-out routes sit outside app/(app)/: useGoBack() falls back to "/home"
+    // (a signed-in route), so they must use useSignedOutBack() instead.
+    files: ["apps/mobile/app/**/*.{ts,tsx}"],
+    ignores: ["apps/mobile/app/(app)/**"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: ["**/hooks/useGoBack"],
+              importNames: ["useGoBack"],
+              message: "Signed-out routes must use useSignedOutBack() instead of useGoBack(), which falls back to '/home'.",
+            },
+          ],
+        },
+      ],
+    },
   },
   {
     files: ["apps/api/src/**/*.ts"],
