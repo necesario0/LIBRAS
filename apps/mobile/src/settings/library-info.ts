@@ -1,4 +1,4 @@
-import { SATURDAY_HOURS, WEEKDAY_HOURS } from "@libras/shared";
+import { SATURDAY_HOURS, WEEKDAY_HOURS, contactLink } from "@libras/shared";
 
 /**
  * What Library info shows: hours, location and contact, as static text until
@@ -11,6 +11,18 @@ export interface LibraryInfoFact {
   value: string;
   /** An example value the library has not confirmed yet. */
   toConfirm: boolean;
+  /** What tapping the value opens (`mailto:` or `tel:`); null for a value that opens nothing, such as "To confirm". */
+  link: string | null;
+}
+
+/** A fact that opens nothing. */
+function fact(label: string, value: string, toConfirm: boolean): LibraryInfoFact {
+  return { label, value, toConfirm, link: null };
+}
+
+/** A contact: tapping it opens the mail app or the dialer, once it is a real email address or phone number. */
+function contact(label: string, value: string, toConfirm: boolean): LibraryInfoFact {
+  return { label, value, toConfirm, link: contactLink(value) };
 }
 
 export interface LibraryInfoSection {
@@ -22,23 +34,23 @@ export const LIBRARY_INFO: readonly LibraryInfoSection[] = [
   {
     title: "Opening hours",
     facts: [
-      { label: "Monday to Friday", value: WEEKDAY_HOURS.label, toConfirm: true },
-      { label: "Saturday", value: SATURDAY_HOURS.label, toConfirm: true },
-      { label: "Sunday and holidays", value: "Closed", toConfirm: true },
+      fact("Monday to Friday", WEEKDAY_HOURS.label, true),
+      fact("Saturday", SATURDAY_HOURS.label, true),
+      fact("Sunday and holidays", "Closed", true),
     ],
   },
   {
     title: "Where",
     facts: [
-      { label: "University Library", value: "Building and floor to confirm", toConfirm: true },
-      { label: "Campus", value: "J.P. Rizal Ext., West Rembo, Taguig", toConfirm: true },
+      fact("University Library", "Building and floor to confirm", true),
+      fact("Campus", "J.P. Rizal Ext., West Rembo, Taguig", true),
     ],
   },
   {
     title: "Contact",
     facts: [
-      { label: "Email", value: "library@umak.edu.ph", toConfirm: true },
-      { label: "Phone", value: "To confirm", toConfirm: true },
+      contact("Email", "library@umak.edu.ph", true),
+      contact("Phone", "To confirm", true),
     ],
   },
 ];
