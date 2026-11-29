@@ -134,7 +134,34 @@ appId: ph.edu.umak.libras
 - assertVisible: "Saturday"
 - assertVisible: "library@umak.edu.ph"
 - assertVisible: "Example values.*"
+# Whether the library is open now, in Manila time.
+- assertVisible:
+    id: library-info-status
+    text: "(Open now - closes at (7:00|12:00) PM)|(Closed - opens (at|Mon|Tue|Wed|Thu|Fri|Sat) 8:00 AM)"
 - takeScreenshot: library-info
+# The email is a link; the phone, still "To confirm", is plain text and opens nothing.
+- assertVisible:
+    id: library-info-contact-email
+- assertNotVisible:
+    id: library-info-contact-phone
+- tapOn: "To confirm"
+- assertVisible:
+    id: library-info-status
+- assertNotVisible:
+    id: library-info-toast
+# Tapping the email opens the mail app (or says no app can): come back to Library info.
+- tapOn:
+    id: library-info-contact-email
+- runFlow:
+    when:
+      notVisible:
+        id: library-info-status
+    commands:
+      - back
+- extendedWaitUntil:
+    visible:
+      id: library-info-status
+    timeout: 10000
 - tapOn:
     id: library-info-back
 - extendedWaitUntil:

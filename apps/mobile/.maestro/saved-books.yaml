@@ -254,6 +254,22 @@ appId: ph.edu.umak.libras
       id: saved-list
     timeout: 10000
 
+# A Book saved on another device shows on Saved once the Member pulls it down.
+- runScript: scripts/save-elsewhere.js
+- assertNotVisible: ${output.thirdTitle}
+- swipe:
+    start: 50%, 35%
+    end: 50%, 85%
+    duration: 800
+- extendedWaitUntil:
+    visible: ${output.thirdTitle}
+    timeout: 15000
+- assertVisible:
+    id: saved-title
+    index: 0
+    text: ${output.thirdTitle}
+- takeScreenshot: saved-books-refreshed
+
 # A Visitor can save a Book. Their tab is "Saved", with no segments.
 - runFlow: subflows/sign-out.yaml
 - extendedWaitUntil:

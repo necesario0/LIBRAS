@@ -4,7 +4,8 @@
 # Notifications screen, newest first, each unread with a dot. Tapping one marks it
 # read and opens the screen its push notification opens: the Hold opens My Books on
 # Holds, the Announcement the Announcement screen. Mark all as read clears the dots
-# and, back on Home, the badge. None of it needs push notifications set up.
+# and, back on Home, the badge. A Notification recorded while the screen is open
+# shows once the Member pulls the list down. None of it needs push notifications set up.
 # Needs the end-to-end API on port 3000 (npm run e2e starts it).
 appId: ph.edu.umak.libras
 ---
@@ -122,6 +123,24 @@ appId: ph.edu.umak.libras
     timeout: 10000
 - takeScreenshot: notifications-all-read
 
+# The Loan goes overdue while the list is open: pulling it down shows the new
+# Notification first, unread.
+- runScript:
+    file: scripts/notify-loan-overdue.js
+    env:
+      BOOK_ID: ${output.loanBookId}
+- assertNotVisible: "Your Loan is overdue"
+- swipe:
+    start: 50%, 35%
+    end: 50%, 85%
+    duration: 800
+- extendedWaitUntil:
+    visible: "Your Loan is overdue"
+    timeout: 15000
+- assertVisible:
+    id: notification-unread
+- takeScreenshot: notifications-refreshed
+
 # A read Notification still opens its screen: the Loan opens My Books on Loans.
 - tapOn:
     id: notification-loanDueTomorrow
@@ -132,17 +151,16 @@ appId: ph.edu.umak.libras
 - assertVisible: ${output.loanTitle}
 - takeScreenshot: notifications-opened-loan
 
-# Back on Home the badge is gone.
+# Back on Home the badge counts only the new overdue Notification.
 - runFlow: subflows/leave-search.yaml
 - tapOn:
     id: tab-home
 - extendedWaitUntil:
     visible:
-      id: home-bell
+      id: home-bell-badge
+      text: "1"
     timeout: 15000
-- assertNotVisible:
-    id: home-bell-badge
-- takeScreenshot: home-bell-all-read
+- takeScreenshot: home-bell-after-refresh
 
 - runFlow: subflows/sign-out.yaml
 - extendedWaitUntil:

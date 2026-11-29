@@ -150,6 +150,26 @@ appId: ph.edu.umak.libras
 - assertVisible: "Placed Nov 11, 2026"
 - takeScreenshot: holds-list
 
+# Tapping the Hold's Book opens its Book page, which says where the Member stands;
+# closing it returns to the Holds segment with nothing cancelled.
+- tapOn:
+    id: hold-open
+- extendedWaitUntil:
+    visible:
+      id: hold-placed
+    timeout: 15000
+- assertVisible:
+    id: book-detail-title
+    text: ${output.heldTitle}
+- takeScreenshot: holds-hold-opens-book
+- tapOn:
+    id: book-close
+- extendedWaitUntil:
+    visible:
+      id: holds-active
+    timeout: 10000
+- assertNotVisible: "Leave the queue for this book?"
+
 # Cancelling asks once more, then moves the Hold out of the queue.
 - tapOn:
     id: hold-cancel

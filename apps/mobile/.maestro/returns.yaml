@@ -1,7 +1,8 @@
 # A UMAK Student has a Copy out. The Librarian records its return at the desk (the
 # end-to-end API does it, as the desk page would): the Loan moves from Borrowed now to
 # Returned in the Borrow segment of My Books with its return date, and the
-# Book is available again in search and on its page.
+# Book is available again in search and on its page. The Member waits on My Books
+# and pulls it down to see the return, and opens the returned Loan's Book from its row.
 # Needs the end-to-end API on port 3000 (npm run e2e starts it).
 appId: ph.edu.umak.libras
 ---
@@ -62,15 +63,16 @@ appId: ph.edu.umak.libras
 - assertNotVisible: "Returned · .*"
 - takeScreenshot: returns-loans-current
 
-# The Librarian records the return. When the Member comes back to My Books it
-# shows the Loan under Returned, with the day it came back.
+# The Librarian records the return while the Member waits on My Books. Nothing
+# changes until they pull the screen down: then it shows the Loan under Returned,
+# with the day it came back.
 - runScript: scripts/return-loan.js
-- runFlow: subflows/leave-search.yaml
-- tapOn:
-    id: tab-home
-- runFlow: subflows/leave-search.yaml
-- tapOn:
-    id: tab-my-books
+- assertNotVisible:
+    id: loans-past
+- swipe:
+    start: 50%, 35%
+    end: 50%, 85%
+    duration: 800
 - extendedWaitUntil:
     visible:
       id: loans-past
@@ -86,6 +88,22 @@ appId: ph.edu.umak.libras
 - assertNotVisible:
     id: loans-current
 - takeScreenshot: returns-loans-past
+
+# Tapping the returned Loan's Book opens its Book page, ready to borrow again.
+- tapOn:
+    id: loan-open
+- extendedWaitUntil:
+    visible:
+      id: book-detail-title
+      text: ${output.returnTitle}
+    timeout: 15000
+- takeScreenshot: returns-loan-opens-book
+- tapOn:
+    id: book-close
+- extendedWaitUntil:
+    visible:
+      id: loans-past
+    timeout: 10000
 - runFlow: subflows/leave-search.yaml
 - tapOn:
     id: tab-home

@@ -208,6 +208,26 @@ appId: ph.edu.umak.libras
     id: loan-renew
 - takeScreenshot: loans-list
 
+# Tapping the Loan's Book (not its Renew button) opens its Book page over My Books.
+- tapOn:
+    id: loan-open
+- extendedWaitUntil:
+    visible:
+      id: book-detail-title
+      text: ${output.borrowTitle}
+    timeout: 15000
+- assertNotVisible:
+    id: loan-renew-confirmation
+- takeScreenshot: loans-loan-opens-book
+- tapOn:
+    id: book-close
+- extendedWaitUntil:
+    visible:
+      id: loan-renew
+    timeout: 10000
+- assertNotVisible:
+    id: loan-renew-confirmation
+
 # Renew asks first, with the new due date; "Not now" changes nothing.
 - copyTextFrom:
     id: loan-due
