@@ -31,11 +31,16 @@ describe("Settling a Fine at the desk", () => {
   };
   const fineRows = async (loanId: string) =>
     (await h.api().db.query("select settled_outcome, settled_by, settled_at from public.fines where loan_id = $1", [loanId])).rows;
+  // The audit log of the local database keeps every earlier run's entries (oldest first), so read only this suite's.
+  let auditStart = 0;
   const settledEntries = async (loanId: string) =>
-    (await createAuditLog(h.api()).entries({ limit: 5000 })).filter((entry) => entry.type === "fine_settled" && entry.subject === loanId);
+    (await createAuditLog(h.api()).entries({ afterSeq: auditStart, limit: 5000 })).filter(
+      (entry) => entry.type === "fine_settled" && entry.subject === loanId,
+    );
 
   before(async () => {
     await h.start();
+    auditStart = (await createAuditLog(h.api()).newest())?.seq ?? 0;
     lita = await h.librarian("Lita Reyes");
     manuel = await h.librarian("Manuel Cruz");
   });
