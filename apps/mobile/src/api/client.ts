@@ -116,9 +116,10 @@ export function createApiClient({ baseUrl, fetch: fetchImpl = fetch, timeoutMs =
      * accession number or call number. Needs a signed-in Member's access token.
      * No match is a normal answer with an empty `results`, not an error. `filters` sorts the
      * results, keeps only what is on the shelf now, narrows by Subject and year, and folds older editions.
+     * An empty `query` browses by the filters alone (at least one must be on). `offset` is where the page of `limit` rows starts.
      */
-    searchCatalog: (accessToken: string, query: string, filters: CatalogSearchFilters, limit?: number) =>
-      request<CatalogSearchResponse>(`/catalog/search?${catalogSearchQueryString(query, filters, limit)}`, {
+    searchCatalog: (accessToken: string, query: string, filters: CatalogSearchFilters, limit?: number, offset = 0) =>
+      request<CatalogSearchResponse>(`/catalog/search?${catalogSearchQueryString(query, filters, limit, new Date(), offset)}`, {
         headers: { Authorization: `Bearer ${accessToken}` },
       }),
     /** Up to 5 title and author suggestions for a query of at least 2 characters (`invalid_request`, 400, when it is shorter). */

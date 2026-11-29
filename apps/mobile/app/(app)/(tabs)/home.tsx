@@ -1,6 +1,6 @@
 import { useFocusEffect, useIsFocused, useLocalSearchParams, useNavigation, useRouter } from "expo-router";
 import type { NavigationProp } from "expo-router/react-navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, BackHandler, Keyboard, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useAuth, useMember } from "../../../src/auth/AuthContext";
 import { api } from "../../../src/api";
@@ -18,7 +18,7 @@ import { HomeHeader } from "../../../src/home/HomeHeader";
 import { HomeShelves, ShelvesFailed, ShelvesLoading } from "../../../src/home/HomeShelves";
 import { NotificationBell } from "../../../src/home/NotificationBell";
 import { SearchBar } from "../../../src/home/SearchBar";
-import { NoResults, SearchFailed } from "../../../src/home/SearchMessage";
+import { LoadMore, NoResults, SearchFailed } from "../../../src/home/SearchMessage";
 import { FiltersSheet } from "../../../src/search/FiltersSheet";
 import type { SubjectOptions } from "../../../src/search/FiltersSheet";
 import { PublishedSheet } from "../../../src/search/PublishedSheet";
@@ -32,15 +32,16 @@ import { useSuggestions } from "../../../src/search/useSuggestions";
 import { useUnreadNotifications } from "../../../src/notifications/useUnreadNotifications";
 import { StandingNotice } from "../../../src/standing/StandingNotice";
 import { colors, fontFamily, fontSize, spacing } from "../../../src/theme/tokens";
-import { DEFAULT_CATALOG_SEARCH_FILTERS, anyFilterOn, memberCollege, subjectFilterOptions } from "@libras/shared";
-import type { CatalogSearchResponse } from "@libras/shared";
-
-/** "12 results", "1 result" or "Top 20 of 64 results", and whether older editions were folded into the rows shown. */
-function resultCount(response: CatalogSearchResponse): string {
-  const { total, results } = response;
-  const count = total === 1 ? "1 result" : total > results.length ? `Top ${results.length} of ${total} results` : `${total} results`;
-  return results.some((row) => row.olderEditions.length > 0) ? `${count} · older editions folded in` : count;
-}
+import {
+  DEFAULT_CATALOG_SEARCH_FILTERS,
+  anyFilterOn,
+  catalogResultCount,
+  catalogSortsFor,
+  effectiveCatalogSort,
+  memberCollege,
+  subjectFilterOptions,
+  subjectSchema,
+} from "@libras/shared";
 
 /**
  * Home for a signed-in Member: the Figma "Home dashboard" layout (node
@@ -61,15 +62,21 @@ function resultCount(response: CatalogSearchResponse): string {
  * not another route): the bar moves up with a Cancel button, the tab bar steps
  * aside, and the screen shows the row of search controls (Sort, Available now,
  * Published, Filters) and under it the Member's recent searches, then
- * suggestions while typing, then the results once a search is submitted.
- * Filters chosen before a search wait for it: nothing is searched without
- * words. Cancel and the Android back button return to Home.
+ * suggestions while typing, then the results once a search is submitted, a
+ * page at a time ("Showing 20 of 64 results" and Load more). With an empty bar,
+ * turning a filter on browses the catalog by the filters alone, Most borrowed
+ * first (Best match needs words, so the Sort menu leaves it out until words are
+ * typed). Cancel and the Android back button return to Home.
+ *
+ * A Book page leads back here: `/home?author=<name>` searches for that author
+ * and `/home?subject=<Subject>` browses that Subject, each with the other
+ * filters cleared and without popping the keyboard over the results.
  *
  * The avatar and greeting open the Profile tab.
  */
 export default function HomeScreen() {
   const router = useRouter();
-  const navigation = useNavigation<NavigationProp<{ home: { search?: string } }>>();
+  const navigation = useNavigation<NavigationProp<{ home: { search?: string; author?: string; subject?: string } }>>();
   const member = useMember();
   const { request } = useAuth();
   const tabBarSpace = useTabBarSpace();
@@ -77,19 +84,36 @@ export default function HomeScreen() {
   const screenTop = useScreenTop();
   const search = useCatalogSearch(request);
   const [searchOn, setSearchOn] = useState(false);
-  // `/home?search=1` opens search mode, once (the empty states of My Books link here).
-  const { search: searchParam } = useLocalSearchParams<{ search?: string }>();
-  useEffect(() => {
-    if (searchParam !== "1") return;
-    setSearchOn(true);
-    // This screen's navigation, not the router's: see `routerGlobalRef` in eslint.config.js.
-    navigation.setParams({ search: undefined });
-  }, [searchParam, navigation]);
+  // Search mode focuses its bar when the Member opens it, but not when a Book page's link opens it with results to read.
+  const [focusBar, setFocusBar] = useState(true);
+  const [sheet, setSheet] = useState<"filters" | "published" | null>(null);
   const recent = useRecentSearches(member.id, searchOn);
+  const linkActions = useRef({ startOver: search.startOver, addRecent: recent.add });
+  linkActions.current = { startOver: search.startOver, addRecent: recent.add };
+  // `/home?search=1` opens search mode, once (the empty states of My Books link here); `author` and `subject` come from a Book page.
+  const { search: searchParam, author, subject } = useLocalSearchParams<{ search?: string; author?: string; subject?: string }>();
+  useEffect(() => {
+    const subjectLink = subject === undefined ? undefined : subjectSchema.safeParse(subject).data;
+    if (searchParam !== "1" && author === undefined && subjectLink === undefined) return;
+    setSearchOn(true);
+    if (author !== undefined && author.trim() !== "") {
+      Keyboard.dismiss();
+      setFocusBar(false);
+      setSheet(null);
+      linkActions.current.startOver(author, DEFAULT_CATALOG_SEARCH_FILTERS);
+      linkActions.current.addRecent(author);
+    } else if (subjectLink !== undefined) {
+      Keyboard.dismiss();
+      setFocusBar(false);
+      setSheet(null);
+      linkActions.current.startOver("", { ...DEFAULT_CATALOG_SEARCH_FILTERS, subjects: [subjectLink] });
+    }
+    // This screen's navigation, not the router's: see `routerGlobalRef` in eslint.config.js.
+    navigation.setParams({ search: undefined, author: undefined, subject: undefined });
+  }, [searchParam, author, subject, navigation]);
   const typing = searchOn && !search.submitted;
   const suggestions = useSuggestions(request, search.query, typing);
   const { state } = search;
-  const [sheet, setSheet] = useState<"filters" | "published" | null>(null);
   const college = memberCollege(member);
   // The shelves are read again each time Home comes into view, so they follow what was borrowed meanwhile.
   const home = useFocusedFetch(request, api.getHome, "The shelves could not be loaded.");
@@ -110,7 +134,14 @@ export default function HomeScreen() {
     search.reset();
     setSheet(null);
     setSearchOn(false);
+    setFocusBar(true);
   }, [search]);
+
+  const openSearch = () => {
+    setSearchOn(true);
+    // Filters left on from last time browse again at once.
+    search.resume();
+  };
 
   const openFilters = () => {
     Keyboard.dismiss();
@@ -126,7 +157,7 @@ export default function HomeScreen() {
   /** Turns every filter off, Available now and Published too; the sort stays. */
   const clearFilters = () => search.setFilters({ ...DEFAULT_CATALOG_SEARCH_FILTERS, sort: search.filters.sort });
 
-  // What the sheets' button says: "Done" while no search is shown (a change then waits for the next search), else the live count.
+  // What the sheets' button says: "Done" while no search or browse is shown (a change then waits for the next search), else the live count.
   const resultsCount: ResultsCount = !search.submitted
     ? { kind: "no-search" }
     : state.status === "results"
@@ -186,7 +217,7 @@ export default function HomeScreen() {
           <NotificationBell unread={unread} onPress={() => router.push("/notifications")} />
         </View>
         <View style={styles.search}>
-          <SearchBar onPress={() => setSearchOn(true)} />
+          <SearchBar onPress={openSearch} />
         </View>
         <ScrollView
           style={styles.body}
@@ -217,7 +248,7 @@ export default function HomeScreen() {
   return (
     <View style={[styles.screen, { paddingTop: screenTop + 6 }]} testID="search-mode">
       <View style={styles.modeBar}>
-        <SearchModeBar value={search.query} onChangeText={search.setQuery} onSubmit={() => submit()} onCancel={closeSearch} />
+        <SearchModeBar value={search.query} onChangeText={search.setQuery} onSubmit={() => submit()} onCancel={closeSearch} autoFocus={focusBar} />
       </View>
 
       <ScrollView
@@ -227,7 +258,13 @@ export default function HomeScreen() {
         keyboardDismissMode="on-drag"
         showsVerticalScrollIndicator={false}
       >
-        <SearchControls filters={search.filters} onChange={search.setFilters} onOpenPublished={openPublished} onOpenFilters={openFilters} />
+        <SearchControls
+          filters={{ ...search.filters, sort: effectiveCatalogSort(search.query, search.filters.sort) }}
+          sorts={catalogSortsFor(search.query)}
+          onChange={search.setFilters}
+          onOpenPublished={openPublished}
+          onOpenFilters={openFilters}
+        />
 
         {search.query.trim() === "" && !search.submitted ? (
           <RecentSearches searches={recent.searches} onPick={submit} onRemove={recent.remove} onClear={recent.clear} />
@@ -244,11 +281,12 @@ export default function HomeScreen() {
         {shown !== undefined ? (
           <View testID="search-results">
             <Text style={styles.count} testID="search-count">
-              {resultCount(shown)}
+              {catalogResultCount(shown)}
             </Text>
             {shown.results.map((row) => (
               <SearchResultRow key={row.id} row={row} onOpenBook={openBook} />
             ))}
+            {state.status === "results" && shown.results.length < shown.total ? <LoadMore state={state.more} onPress={search.loadMore} /> : null}
           </View>
         ) : null}
 

@@ -78,7 +78,9 @@ function FilterChip({ label, onRemove, testID }: { label: string; onRemove: () =
  * chip, or on Android back.
  *
  * The row shows from the moment search mode opens, so filters can be chosen
- * before typing: they then apply to the next search.
+ * before typing: with an empty bar a filter browses the catalog at once.
+ * `sorts` are the orders the menu offers: a browse has no Best match, and
+ * `filters.sort` is then the order it really runs with (Most borrowed).
  *
  * Under the row, each filter of the Filters sheet that is on shows as a chip
  * that removes it: each Subject, and "All editions" when Latest edition only is
@@ -93,11 +95,13 @@ function FilterChip({ label, onRemove, testID }: { label: string; onRemove: () =
  */
 export function SearchControls({
   filters,
+  sorts = CATALOG_SORTS,
   onChange,
   onOpenPublished,
   onOpenFilters,
 }: {
   filters: CatalogSearchFilters;
+  sorts?: readonly CatalogSort[];
   onChange: (change: Partial<CatalogSearchFilters>) => void;
   onOpenPublished: () => void;
   onOpenFilters: () => void;
@@ -192,7 +196,7 @@ export function SearchControls({
       {menuOpen && rowAt !== null ? (
         <View style={[styles.menu, { left: rowAt.x, top: rowAt.y + MENU_TOP }]} accessibilityRole="menu" testID="search-sort-menu">
           <Text style={styles.menuLabel}>SORT BY</Text>
-          {CATALOG_SORTS.map((sort) => {
+          {sorts.map((sort) => {
             const chosen = sort === filters.sort;
             return (
               <Pressable
