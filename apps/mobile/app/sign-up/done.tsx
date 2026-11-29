@@ -5,7 +5,7 @@ import { useScreenTop } from "../../src/hooks/useScreenTop";
 import { BookIllustration } from "../../src/components/BookIllustration";
 import { Button } from "../../src/components/Button";
 import { useSignUp } from "../../src/sign-up/SignUpContext";
-import { colors, fontFamily, fontSize, radii, spacing } from "../../src/theme/tokens";
+import { colors, fontFamily, fontSize, lineHeightFor, radii, spacing } from "../../src/theme/tokens";
 
 /**
  * The account is active. There is no Figma frame for this moment (the design
@@ -26,7 +26,7 @@ export default function DoneScreen() {
   return (
     <View style={[styles.screen, { paddingTop: screenTop + 18, paddingBottom: insets.bottom + 25 }]}>
       <View>
-        <BookIllustration width={173} height={117} />
+        <BookIllustration width={133} height={90} />
       </View>
       <Text style={styles.title} accessibilityRole="header" testID="done-title">
         {`Welcome, ${member?.firstName ?? "Member"}!`}
@@ -44,8 +44,10 @@ export default function DoneScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.white, alignItems: "center", paddingHorizontal: spacing.screen },
   title: {
-    fontFamily: fontFamily.regular,
-    fontSize: fontSize.heading,
+    fontFamily: fontFamily.medium,
+    fontSize: fontSize.title,
+    lineHeight: lineHeightFor(fontSize.title),
+    letterSpacing: -0.5,
     color: colors.black,
     textAlign: "center",
     marginTop: spacing.xl,
@@ -53,10 +55,11 @@ const styles = StyleSheet.create({
   message: {
     fontFamily: fontFamily.regular,
     fontSize: fontSize.label,
+    lineHeight: lineHeightFor(fontSize.label),
     color: colors.textMuted,
     textAlign: "center",
     marginTop: spacing.md,
     maxWidth: 300,
   },
-  action: { alignSelf: "stretch", marginTop: "auto", paddingHorizontal: spacing.sm },
+  action: { alignSelf: "stretch", marginTop: "auto" },
 });

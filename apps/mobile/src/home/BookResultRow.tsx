@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import type { BookSearchResult, CatalogSearchRow } from "@libras/shared";
 import { BookCover } from "../components/BookCover";
-import { colors, fontFamily, fontSize, radii, spacing } from "../theme/tokens";
+import { colors, fontFamily, fontSize, lineHeightFor, radii, spacing } from "../theme/tokens";
 
 /** "Cruz, Isagani" and "Santos, Maria" become "Cruz, Isagani; Santos, Maria". */
 function authorLine(authors: readonly string[]): string {
@@ -97,9 +97,9 @@ const styles = StyleSheet.create({
   olderToggle: { alignSelf: "flex-start", paddingTop: spacing.xs },
   olderText: { fontFamily: fontFamily.medium, fontSize: fontSize.resultNote, lineHeight: 15, color: colors.primary },
   olderList: { marginLeft: 48 },
-  pill: { borderRadius: radii.panel, paddingHorizontal: spacing.sm, paddingVertical: 3 },
+  pill: { borderRadius: radii.pill, paddingHorizontal: spacing.sm + 1, paddingVertical: 3 },
   pillAvailable: { backgroundColor: colors.successSurface },
   pillNone: { backgroundColor: colors.pill },
-  pillText: { fontFamily: fontFamily.medium, fontSize: fontSize.micro, lineHeight: 13, color: colors.black },
+  pillText: { fontFamily: fontFamily.semiBold, fontSize: fontSize.tag, lineHeight: lineHeightFor(fontSize.tag), color: colors.black },
   pillTextAvailable: { color: colors.success },
 });

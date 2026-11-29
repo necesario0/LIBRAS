@@ -6,7 +6,7 @@ import { BookCover } from "../components/BookCover";
 import { RowAction, RowActions, RowConfirmation, RowConfirmationEmphasis } from "../components/RowConfirmation";
 import { StatusPill } from "../components/StatusPill";
 import type { PillTone } from "../components/StatusPill";
-import { colors, fontFamily, fontSize, radii, spacing } from "../theme/tokens";
+import { colors, fontFamily, fontSize, lineHeightFor, radii, spacing } from "../theme/tokens";
 
 /** The status pill of a Loan: overdue stands out, a renewed Loan says so, a Loan in time is calm, a returned one is muted. */
 function pillOf(loan: Loan): { label: string; tone: PillTone } {
@@ -126,11 +126,11 @@ export function LoanRow({ loan, onRenew }: LoanRowProps) {
 
 const styles = StyleSheet.create({
   row: { paddingVertical: spacing.md, gap: spacing.sm, borderBottomWidth: 1, borderBottomColor: colors.surface },
-  main: { flexDirection: "row", alignItems: "center", gap: spacing.md },
+  main: { flexDirection: "row", alignItems: "flex-start", gap: spacing.md },
   text: { flex: 1, gap: 2 },
-  title: { fontFamily: fontFamily.medium, fontSize: fontSize.label, color: colors.black },
-  authors: { fontFamily: fontFamily.regular, fontSize: fontSize.caption, color: colors.textMuted },
-  dates: { fontFamily: fontFamily.regular, fontSize: fontSize.caption, color: colors.textMuted },
+  title: { fontFamily: fontFamily.medium, fontSize: fontSize.label, lineHeight: lineHeightFor(fontSize.label), color: colors.black },
+  authors: { fontFamily: fontFamily.regular, fontSize: fontSize.caption, lineHeight: lineHeightFor(fontSize.caption), color: colors.textMuted },
+  dates: { fontFamily: fontFamily.regular, fontSize: fontSize.caption, lineHeight: lineHeightFor(fontSize.caption), color: colors.textMuted },
   due: { color: colors.primary },
   overdue: { fontFamily: fontFamily.semiBold, color: colors.danger },
   fine: { fontFamily: fontFamily.medium, color: colors.danger },

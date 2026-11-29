@@ -11,6 +11,7 @@ export function RowAction({ label, onPress, testID, fill = false }: { label: str
   return (
     <Pressable
       accessibilityRole="button"
+      hitSlop={8}
       onPress={onPress}
       style={({ pressed }) => [styles.small, fill && styles.smallFill, pressed && styles.smallPressed]}
       testID={testID}
@@ -56,13 +57,14 @@ export function RowConfirmation({ question, confirm, keep, busy, onConfirm, onKe
         <Pressable
           accessibilityRole="button"
           disabled={busy}
+          hitSlop={5}
           onPress={onConfirm}
           style={[styles.action, danger ? styles.actionDanger : styles.actionPrimary, busy && styles.busy]}
           testID={confirm.testID}
         >
           <Text style={[styles.actionLabel, styles.actionStrongLabel]}>{busy ? confirm.busyLabel : confirm.label}</Text>
         </Pressable>
-        <Pressable accessibilityRole="button" disabled={busy} onPress={onKeep} style={[styles.action, styles.actionMuted]} testID={keep.testID}>
+        <Pressable accessibilityRole="button" disabled={busy} hitSlop={5} onPress={onKeep} style={[styles.action, styles.actionMuted]} testID={keep.testID}>
           <Text style={styles.actionLabel}>{keep.label}</Text>
         </Pressable>
       </View>
@@ -80,18 +82,18 @@ const styles = StyleSheet.create({
   question: { fontFamily: fontFamily.regular, fontSize: fontSize.caption, lineHeight: 18, color: colors.textSecondary },
   emphasis: { fontFamily: fontFamily.semiBold, color: colors.black },
   actions: { flexDirection: "row", gap: spacing.sm },
-  action: { height: 36, borderRadius: radii.button, paddingHorizontal: spacing.lg, alignItems: "center", justifyContent: "center" },
+  action: { minHeight: 38, borderRadius: radii.pill, paddingHorizontal: spacing.lg, alignItems: "center", justifyContent: "center" },
   small: {
     height: 32,
-    borderRadius: radii.segment,
+    borderRadius: radii.pill,
     borderWidth: 1,
-    borderColor: colors.black,
+    borderColor: colors.border,
     backgroundColor: colors.white,
     paddingHorizontal: 14,
     alignItems: "center",
     justifyContent: "center",
   },
-  smallFill: { backgroundColor: colors.accent },
+  smallFill: { backgroundColor: colors.accent, borderColor: colors.accent },
   smallPressed: { opacity: 0.7 },
   actionMuted: { backgroundColor: colors.surface },
   actionPrimary: { backgroundColor: colors.primary },
