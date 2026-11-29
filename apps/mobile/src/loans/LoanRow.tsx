@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { RENEWAL_REASONS, counted, formatLibraryDate, formatLoanDueAt, formatPesos } from "@libras/shared";
 import type { Loan } from "@libras/shared";
 import { BookCover } from "../components/BookCover";
@@ -20,6 +20,8 @@ interface LoanRowProps {
   loan: Loan;
   /** Renews the Loan. Rejects with a message safe to show. */
   onRenew: (loan: Loan) => Promise<void>;
+  /** Opens the Loan's Book page. */
+  onOpenBook: (bookId: string) => void;
 }
 
 /**
@@ -30,8 +32,11 @@ interface LoanRowProps {
  * renewed has a Renew button that asks once more, with the due date the Renewal
  * gives; one that cannot be renewed says why in its place. The app holds no
  * Renewal rules: it shows what the Loans list says.
+ *
+ * Tapping the Book (cover, text and pill) opens its Book page; Renew and its
+ * confirmation sit below, outside that tap.
  */
-export function LoanRow({ loan, onRenew }: LoanRowProps) {
+export function LoanRow({ loan, onRenew, onOpenBook }: LoanRowProps) {
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | undefined>(undefined);
@@ -53,7 +58,7 @@ export function LoanRow({ loan, onRenew }: LoanRowProps) {
 
   return (
     <View style={styles.row} testID={`loan-${loan.id}`}>
-      <View style={styles.main}>
+      <Pressable accessibilityRole="button" onPress={() => onOpenBook(loan.bookId)} style={styles.main} testID="loan-open">
         <BookCover id={loan.bookId} width={36} height={52} radius={radii.coverSmall} />
         <View style={styles.text}>
           <Text style={styles.title} numberOfLines={2} testID="loan-title">
@@ -79,7 +84,7 @@ export function LoanRow({ loan, onRenew }: LoanRowProps) {
           )}
         </View>
         <StatusPill label={pill.label} tone={pill.tone} testID="loan-status" />
-      </View>
+      </Pressable>
 
       {failure === undefined ? null : (
         <Text style={styles.failure} accessibilityRole="alert" testID="loan-renew-error">

@@ -63,7 +63,11 @@ export default function ProfileScreen() {
           onPress={() => router.push("/my-account")}
           testID="profile-my-account"
         />
-        <ClearancePanel state={clearance} onRetry={() => void reloadClearance()} />
+        <ClearancePanel
+          state={clearance}
+          onRetry={() => void reloadClearance()}
+          onOpenBook={(bookId) => router.push({ pathname: "/book/[id]", params: { id: bookId } })}
+        />
         <MenuRow
           icon={<KeyIcon color={colors.black} size={ROW_ICON} />}
           label="Change password"

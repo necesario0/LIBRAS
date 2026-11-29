@@ -1,3 +1,4 @@
+import { useRouter } from "expo-router";
 import { ActivityIndicator, Text, View } from "react-native";
 import { isCurrentLoan } from "@libras/shared";
 import type { Loan } from "@libras/shared";
@@ -16,9 +17,12 @@ import { panelStyles as styles } from "./panelStyles";
  * Member has out, each with the day it was checked out and the day it is due,
  * overdue ones marked, and under them their past Loans, each with the day it
  * came back. A current Loan can be renewed from its row, or says why it cannot.
+ * Tapping a Loan's Book opens its Book page.
  */
 export function LoansSegment({ state, reload }: { state: LoansState; reload: () => Promise<void> }) {
+  const router = useRouter();
   const { request } = useAuth();
+  const openBook = (bookId: string) => router.push({ pathname: "/book/[id]", params: { id: bookId } });
 
   const renew = async (loan: Loan) => {
     try {
@@ -73,7 +77,7 @@ export function LoansSegment({ state, reload }: { state: LoansState; reload: () 
             {state.status === "loaded" && state.loanLimit > 0 ? `Borrowed now · ${current.length} of ${state.loanLimit} allowed` : "Borrowed now"}
           </Text>
           {current.map((loan) => (
-            <LoanRow key={loan.id} loan={loan} onRenew={renew} />
+            <LoanRow key={loan.id} loan={loan} onRenew={renew} onOpenBook={openBook} />
           ))}
         </View>
       ) : null}
@@ -91,7 +95,7 @@ export function LoansSegment({ state, reload }: { state: LoansState; reload: () 
         <View testID="loans-past">
           <Text style={styles.section} testID="loans-past-count">{`Returned · ${past.length}`}</Text>
           {past.map((loan) => (
-            <LoanRow key={loan.id} loan={loan} onRenew={renew} />
+            <LoanRow key={loan.id} loan={loan} onRenew={renew} onOpenBook={openBook} />
           ))}
         </View>
       ) : null}

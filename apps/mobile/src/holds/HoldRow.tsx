@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { HOLD_STATUS_LABELS, formatLibraryDate, formatLibraryDateTime, holdPlaceInLine } from "@libras/shared";
 import type { Hold, HoldStatus } from "@libras/shared";
 import { BookCover } from "../components/BookCover";
@@ -23,6 +23,8 @@ interface HoldRowProps {
   onCancel: (hold: Hold) => Promise<void>;
   /** Opens the Digital ID, which the Member shows at the desk to pick up a ready Hold. */
   onShowDigitalId: () => void;
+  /** Opens the Hold's Book page. */
+  onOpenBook: (bookId: string) => void;
 }
 
 /**
@@ -33,8 +35,11 @@ interface HoldRowProps {
  * the library's time. A waiting or ready Hold has a Cancel button that asks once
  * more: a waiting Hold leaves the queue, a ready one gives its Copy up. A
  * ready Hold also has Show my Digital ID, the way to pick it up.
+ *
+ * Tapping the Book (cover, text and pill) opens its Book page; the buttons sit
+ * below, outside that tap.
  */
-export function HoldRow({ hold, onCancel, onShowDigitalId }: HoldRowProps) {
+export function HoldRow({ hold, onCancel, onShowDigitalId, onOpenBook }: HoldRowProps) {
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | undefined>(undefined);
@@ -54,7 +59,7 @@ export function HoldRow({ hold, onCancel, onShowDigitalId }: HoldRowProps) {
 
   return (
     <View style={styles.row} testID={`hold-${hold.id}`}>
-      <View style={styles.main}>
+      <Pressable accessibilityRole="button" onPress={() => onOpenBook(hold.bookId)} style={styles.main} testID="hold-open">
         <BookCover id={hold.bookId} width={36} height={52} radius={radii.coverSmall} />
         <View style={styles.text}>
           <Text style={styles.title} numberOfLines={2} testID="hold-title">
@@ -66,7 +71,7 @@ export function HoldRow({ hold, onCancel, onShowDigitalId }: HoldRowProps) {
           <Text style={styles.placed}>{`Placed ${formatLibraryDate(hold.placedAt)}`}</Text>
         </View>
         <StatusPill label={HOLD_STATUS_LABELS[hold.status]} tone={PILL_TONES[hold.status]} testID="hold-status" />
-      </View>
+      </Pressable>
 
       {/* A number only: an API from before the place in line was added sends no queuePosition at all. */}
       {hold.status === "waiting" && typeof hold.queuePosition === "number" ? (

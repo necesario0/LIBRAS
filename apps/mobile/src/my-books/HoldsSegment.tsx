@@ -42,6 +42,7 @@ export function HoldsSegment({
     await reload();
   };
   const showDigitalId = () => router.navigate("/digital-id");
+  const openBook = (bookId: string) => router.push({ pathname: "/book/[id]", params: { id: bookId } });
 
   const active = state.status === "loaded" ? state.holds.filter((hold) => isActiveHold(hold.status)) : [];
   const past = state.status === "loaded" ? state.holds.filter((hold) => !isActiveHold(hold.status)) : [];
@@ -82,7 +83,7 @@ export function HoldsSegment({
         <View testID="holds-active">
           <Text style={styles.section}>Active</Text>
           {active.map((hold) => (
-            <HoldRow key={hold.id} hold={hold} onCancel={cancel} onShowDigitalId={showDigitalId} />
+            <HoldRow key={hold.id} hold={hold} onCancel={cancel} onShowDigitalId={showDigitalId} onOpenBook={openBook} />
           ))}
         </View>
       ) : null}
@@ -91,7 +92,7 @@ export function HoldsSegment({
         <View testID="holds-past">
           <Text style={styles.section}>Past</Text>
           {past.map((hold) => (
-            <HoldRow key={hold.id} hold={hold} onCancel={cancel} onShowDigitalId={showDigitalId} />
+            <HoldRow key={hold.id} hold={hold} onCancel={cancel} onShowDigitalId={showDigitalId} onOpenBook={openBook} />
           ))}
         </View>
       ) : null}
