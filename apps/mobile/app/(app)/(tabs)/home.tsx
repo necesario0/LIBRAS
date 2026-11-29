@@ -7,7 +7,9 @@ import { api } from "../../../src/api";
 import { useCatalogSearch } from "../../../src/catalog/useCatalogSearch";
 import { useClearance } from "../../../src/clearance/useClearance";
 import { useFetch, useFocusedFetch } from "../../../src/hooks/useFocusedFetch";
+import { useRefreshControl } from "../../../src/hooks/useRefreshControl";
 import { useScreenBottom, useScreenTop } from "../../../src/hooks/useScreenTop";
+import { useMyBooks } from "../../../src/my-books/MyBooksContext";
 import { useHideTabBar } from "../../../src/navigation/TabBarVisibility";
 import { useTabBarSpace } from "../../../src/navigation/FloatingTabBar";
 import { SearchResultRow } from "../../../src/home/BookResultRow";
@@ -51,7 +53,9 @@ function resultCount(response: CatalogSearchResponse): string {
  * their own tabs, so Home is about finding Books. There is no menu. The bell at
  * the right of the header opens the Notifications screen, with a badge for the
  * unread count, read again whenever Home comes into view or the app returns to
- * the foreground.
+ * the foreground. Pulling Home down reads all of it again: the shelves and the
+ * Announcement, Good standing, the unread count and the Loans and Holds behind
+ * the My Books dot.
  *
  * Tapping the search bar turns Home into search mode (it is a state of Home,
  * not another route): the bar moves up with a Cancel button, the tab bar steps
@@ -90,10 +94,12 @@ export default function HomeScreen() {
   // The shelves are read again each time Home comes into view, so they follow what was borrowed meanwhile.
   const home = useFocusedFetch(request, api.getHome, "The shelves could not be loaded.");
   const subjects = useFetch(request, api.getSubjects, "The Subjects could not be loaded. Close the filters and try again.");
-  const unread = useUnreadNotifications();
+  const { unread, refresh: refreshUnread } = useUnreadNotifications();
   // Read with the shelves, so a Member who is not in Good standing learns it on Home, before the desk.
-  const { state: clearance } = useClearance(request);
+  const { state: clearance, reload: reloadClearance } = useClearance(request);
   const standing = clearance.status === "loaded" ? clearance.goodStanding : undefined;
+  const myBooks = useMyBooks();
+  const refreshControl = useRefreshControl([home.reload, reloadClearance, refreshUnread, myBooks.reload]);
 
   // Search mode can stay open under another screen (Home is left through a Book sheet's links): the bar is hidden only while Home itself is showing.
   const homeShowing = useIsFocused();
@@ -186,6 +192,8 @@ export default function HomeScreen() {
           style={styles.body}
           contentContainerStyle={[styles.bodyContent, { paddingBottom: tabBarSpace }]}
           showsVerticalScrollIndicator={false}
+          refreshControl={refreshControl}
+          testID="home-scroll"
         >
           {standing !== undefined && !standing.inGoodStanding ? (
             <View style={styles.standing}>

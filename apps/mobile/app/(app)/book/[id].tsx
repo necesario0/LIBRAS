@@ -9,16 +9,13 @@ import { BookInfo } from "../../../src/book/BookInfo";
 import { useBook } from "../../../src/catalog/useBook";
 import { useClearance } from "../../../src/clearance/useClearance";
 import { Button } from "../../../src/components/Button";
-import { Toast } from "../../../src/components/Toast";
+import { useToast } from "../../../src/components/ToastProvider";
 import { CloseIcon } from "../../../src/components/icons";
 import { useGoBack } from "../../../src/hooks/useGoBack";
 import { HoldAction } from "../../../src/holds/HoldAction";
 import { BorrowAction } from "../../../src/loans/BorrowAction";
 import { SaveAction } from "../../../src/saved-books/SaveAction";
 import { colors, fontFamily, fontSize, radii, spacing } from "../../../src/theme/tokens";
-
-/** How long the message after saving or removing stays. */
-const MESSAGE_MS = 2500;
 
 /**
  * A Book, opened from a search result or shelf: the Figma "Book detail" sheet
@@ -43,14 +40,8 @@ export default function BookScreen() {
   const { state: standing } = useClearance(request);
   const goodStanding = standing.status === "loaded" ? standing.goodStanding : undefined;
   const close = useGoBack();
-  const [message, setMessage] = useState<string | undefined>(undefined);
-  const messageTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const showMessage = useCallback((text: string) => {
-    clearTimeout(messageTimer.current);
-    setMessage(text);
-    messageTimer.current = setTimeout(() => setMessage(undefined), MESSAGE_MS);
-  }, []);
-  useEffect(() => () => clearTimeout(messageTimer.current), []);
+  const { showToast } = useToast();
+  const showMessage = useCallback((text: string) => showToast({ message: text, testID: "book-toast" }), [showToast]);
 
   const bounds = useMemo(() => bookSheetSnapBounds(height), [height]);
   const [position, setPosition] = useState<Exclude<BookSheetPosition, "closed">>("default");
@@ -223,7 +214,6 @@ export default function BookScreen() {
             ) : null}
           </ScrollView>
         </View>
-        {message === undefined ? null : <Toast message={message} bottom={insets.bottom + spacing.xl} testID="book-toast" />}
       </Animated.View>
     </View>
   );

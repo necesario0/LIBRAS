@@ -12,8 +12,9 @@ interface ToastProps {
 
 /**
  * The short message at the foot of a screen (approved Tier 3 preview): a dark
- * pill with the message and, when there is one, a yellow text button. The
- * caller decides how long it stays.
+ * pill with the message and, when there is one, a yellow text button. Screens
+ * do not draw it themselves: they call `useToast()` and `ToastProvider` draws
+ * it and decides how long it stays.
  */
 export function Toast({ message, action, bottom, testID }: ToastProps) {
   return (

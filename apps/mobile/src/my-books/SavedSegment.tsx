@@ -1,5 +1,6 @@
-import { useRouter } from "expo-router";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useFocusEffect, useRouter } from "expo-router";
+import { useCallback, useImperativeHandle, useState } from "react";
+import type { Ref } from "react";
 import { ActivityIndicator, Text, View } from "react-native";
 import { SAVED_BOOK_MESSAGES } from "@libras/shared";
 import type { SavedBook } from "@libras/shared";
@@ -7,65 +8,75 @@ import { api } from "../api";
 import { useAuth } from "../auth/AuthContext";
 import { Button } from "../components/Button";
 import { SavedTabIcon } from "../components/OutlineIcons";
+import { useToast } from "../components/ToastProvider";
 import { useFocusedFetch } from "../hooks/useFocusedFetch";
+import { useTabBarSpace } from "../navigation/FloatingTabBar";
 import { colors, radii } from "../theme/tokens";
 import { EmptyState } from "./EmptyState";
 import { panelStyles as styles } from "./panelStyles";
 import { SavedBookRow } from "./SavedBookRow";
 
-/** What My Books shows at its foot: the message, and what Undo does (none for a failure). */
-export interface SavedMessage {
-  text: string;
-  undo?: () => void;
+/** What My Books holds on to, to read the Saved books again when the Member pulls the screen down. */
+export interface SavedSegmentHandle {
+  reload: () => Promise<void>;
 }
 
 interface SavedSegmentProps {
-  /** Shows a message at the foot of My Books, or takes it down when called with undefined. */
-  onMessage: (message: SavedMessage | undefined) => void;
+  ref?: Ref<SavedSegmentHandle>;
 }
 
 /**
  * The Saved segment of My Books (approved Tier 3 preview): the Member's Saved
  * books, newest first, each with its availability pill. The bookmark removes a
- * Book at once and offers Undo, which saves it again. A Member who cannot
- * borrow sees only this, under the Saved tab.
+ * Book at once and offers Undo in a toast at the foot of My Books, which saves
+ * it again. A Member who cannot borrow sees only this, under the Saved tab.
  */
-export function SavedSegment({ onMessage }: SavedSegmentProps) {
+export function SavedSegment({ ref }: SavedSegmentProps) {
   const router = useRouter();
   const { request } = useAuth();
   const { state, reload } = useFocusedFetch(request, api.getSavedBooks, "Your saved books could not be loaded. Please try again.");
+  useImperativeHandle(ref, () => ({ reload }), [reload]);
   // Books removed on this screen: hidden at once, shown again if the removal fails or is undone.
   const [removed, setRemoved] = useState<readonly string[]>([]);
-  const onMessageRef = useRef(onMessage);
-  onMessageRef.current = onMessage;
+  const { showToast, hideToast } = useToast();
+  const tabBarSpace = useTabBarSpace();
+  const showMessage = useCallback(
+    (message: string, undo?: () => void) =>
+      showToast({
+        message,
+        action: undo === undefined ? undefined : { label: "Undo", onPress: undo, testID: "saved-undo" },
+        bottom: tabBarSpace,
+        testID: "saved-toast",
+      }),
+    [showToast, tabBarSpace],
+  );
 
-  // Leaving the segment takes its message down.
-  useEffect(() => () => onMessageRef.current(undefined), []);
+  // Leaving My Books (another tab, or a Book opened over it) takes the message down; so does leaving the segment (unmounting).
+  useFocusEffect(useCallback(() => hideToast, [hideToast]));
 
   const unhide = (bookId: string) => setRemoved((ids) => ids.filter((id) => id !== bookId));
 
   const undo = useCallback(
     async (book: SavedBook) => {
-      onMessageRef.current(undefined);
       try {
         await request((token) => api.saveBook(token, book.bookId));
         await reload();
         unhide(book.bookId);
       } catch {
-        onMessageRef.current({ text: SAVED_BOOK_MESSAGES.saveFailed });
+        showMessage(SAVED_BOOK_MESSAGES.saveFailed);
       }
     },
-    [request, reload],
+    [request, reload, showMessage],
   );
 
   const remove = async (book: SavedBook) => {
     setRemoved((ids) => [...ids, book.bookId]);
     try {
       await request((token) => api.unsaveBook(token, book.bookId));
-      onMessageRef.current({ text: "Removed from Saved", undo: () => void undo(book) });
+      showMessage("Removed from Saved", () => void undo(book));
     } catch {
       unhide(book.bookId);
-      onMessageRef.current({ text: SAVED_BOOK_MESSAGES.removeFailed });
+      showMessage(SAVED_BOOK_MESSAGES.removeFailed);
     }
   };
 

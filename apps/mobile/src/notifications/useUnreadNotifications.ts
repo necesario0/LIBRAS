@@ -9,8 +9,9 @@ import { useAuth } from "../auth/AuthContext";
  * bell. It is read again whenever the screen comes into view and whenever the
  * app returns to the foreground while the screen shows; there is no polling. A
  * failed read keeps the count already shown (zero at first: no badge).
+ * `refresh` reads it again on demand (Home's pull-to-refresh).
  */
-export function useUnreadNotifications(): number {
+export function useUnreadNotifications(): { unread: number; refresh: () => Promise<void> } {
   const { request } = useAuth();
   const [unread, setUnread] = useState(0);
   const requestRef = useRef(request);
@@ -43,5 +44,5 @@ export function useUnreadNotifications(): number {
     return () => subscription.remove();
   }, [refresh]);
 
-  return unread;
+  return { unread, refresh };
 }
