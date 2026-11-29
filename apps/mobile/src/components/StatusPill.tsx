@@ -1,6 +1,6 @@
 import type { StyleProp, ViewStyle } from "react-native";
 import { StyleSheet, Text, View } from "react-native";
-import { colors, fontFamily, fontSize, radii, spacing } from "../theme/tokens";
+import { colors, fontFamily, fontSize, lineHeightFor, radii, spacing } from "../theme/tokens";
 
 /**
  * What a status says, which sets the pill's fill and text colour: done with or
@@ -28,11 +28,11 @@ interface StatusPillProps {
 }
 
 /** A small rounded status label: Loans, Holds and Clearance show where they stand in one. */
-export function StatusPill({ label, tone, size = fontSize.micro, testID, style }: StatusPillProps) {
+export function StatusPill({ label, tone, size = fontSize.tag, testID, style }: StatusPillProps) {
   const { surface, text } = TONES[tone];
   return (
     <View style={[styles.pill, { backgroundColor: surface }, style]}>
-      <Text style={[styles.label, { color: text, fontSize: size }]} testID={testID}>
+      <Text style={[styles.label, { color: text, fontSize: size, lineHeight: lineHeightFor(size) }]} testID={testID}>
         {label}
       </Text>
     </View>
@@ -40,6 +40,6 @@ export function StatusPill({ label, tone, size = fontSize.micro, testID, style }
 }
 
 const styles = StyleSheet.create({
-  pill: { borderRadius: radii.panel, paddingHorizontal: spacing.sm, paddingVertical: 3 },
-  label: { fontFamily: fontFamily.medium },
+  pill: { borderRadius: radii.pill, paddingHorizontal: spacing.sm + 1, paddingVertical: 3 },
+  label: { fontFamily: fontFamily.semiBold },
 });

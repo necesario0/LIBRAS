@@ -99,7 +99,7 @@ export default function ProfileScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.white },
   content: { paddingHorizontal: spacing.home },
-  title: { marginTop: 10, fontFamily: fontFamily.semiBold, fontSize: fontSize.heading, letterSpacing: -2.16, lineHeight: lineHeightFor(fontSize.heading), color: colors.black },
+  title: { marginTop: 10, fontFamily: fontFamily.semiBold, fontSize: fontSize.heading, letterSpacing: -1.4, lineHeight: lineHeightFor(fontSize.heading), color: colors.black },
   identity: { flexDirection: "row", alignItems: "center", gap: spacing.md, marginTop: spacing.md },
   details: { flex: 1, gap: 2 },
   name: { fontFamily: fontFamily.medium, fontSize: fontSize.name, letterSpacing: -0.8, lineHeight: lineHeightFor(fontSize.name), color: colors.black },

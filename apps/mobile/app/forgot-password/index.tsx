@@ -11,7 +11,7 @@ import { TextField } from "../../src/components/TextField";
 import { useScreenTop } from "../../src/hooks/useScreenTop";
 import { useForgotPassword } from "../../src/password/ForgotPasswordContext";
 import { check } from "../../src/sign-up/validate";
-import { colors, fontFamily, fontSize, minTouchTarget, radii, spacing } from "../../src/theme/tokens";
+import { colors, fontFamily, fontSize, lineHeightFor, minTouchTarget, radii, spacing } from "../../src/theme/tokens";
 
 /**
  * The first step of Forgot password, opened from "Forgot password?" on
@@ -57,7 +57,7 @@ export default function ForgotPasswordEmailScreen() {
         showsVerticalScrollIndicator={false}
       >
         <View>
-          <BookIllustration width={173} height={117} />
+          <BookIllustration width={133} height={90} />
         </View>
         <Text style={styles.title} accessibilityRole="header">
           Forgot your password?
@@ -67,8 +67,7 @@ export default function ForgotPasswordEmailScreen() {
         </Text>
         <View style={styles.form}>
           <TextField
-            label="Enter email"
-            labelSize={fontSize.body}
+            label="Email"
             placeholder="Enter your email"
             value={typed}
             onChangeText={(text) => {
@@ -102,8 +101,10 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.white },
   content: { flexGrow: 1, alignItems: "center", paddingBottom: spacing.xl },
   title: {
-    fontFamily: fontFamily.regular,
+    fontFamily: fontFamily.medium,
     fontSize: fontSize.title,
+    lineHeight: lineHeightFor(fontSize.title),
+    letterSpacing: -0.5,
     color: colors.black,
     textAlign: "center",
     marginTop: spacing.lg,
@@ -112,13 +113,14 @@ const styles = StyleSheet.create({
   message: {
     fontFamily: fontFamily.regular,
     fontSize: fontSize.label,
+    lineHeight: lineHeightFor(fontSize.label),
     color: colors.textMuted,
     textAlign: "center",
     marginTop: spacing.sm,
     maxWidth: 320,
     paddingHorizontal: spacing.screen,
   },
-  form: { alignSelf: "stretch", paddingHorizontal: 22, marginTop: spacing.xxl, gap: spacing.xl },
+  form: { alignSelf: "stretch", paddingHorizontal: spacing.screen, marginTop: spacing.xl, gap: spacing.lg },
   backTarget: { minHeight: minTouchTarget, justifyContent: "center", alignItems: "center", paddingHorizontal: spacing.md },
   back: { fontFamily: fontFamily.regular, fontSize: fontSize.body, color: colors.textMuted, textAlign: "center" },
 });

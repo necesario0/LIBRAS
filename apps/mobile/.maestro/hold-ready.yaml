@@ -209,7 +209,7 @@ appId: ph.edu.umak.libras
     visible:
       id: loans-current
     timeout: 15000
-- assertVisible: "Borrowed now - 1 of 3 allowed"
+- assertVisible: "Borrowed now · 1 of 3 allowed"
 - runFlow: subflows/leave-search.yaml
 - assertNotVisible:
     id: tab-my-books-dot

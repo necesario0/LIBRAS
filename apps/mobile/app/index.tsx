@@ -60,7 +60,7 @@ function WelcomeScreen() {
             style={styles.signInTarget}
             testID="welcome-sign-in"
           >
-            <Text style={styles.signIn}>already have an account?</Text>
+            <Text style={styles.signIn}>Already have an account?</Text>
           </Pressable>
         </View>
       </ScrollView>

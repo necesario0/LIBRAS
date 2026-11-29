@@ -3,6 +3,7 @@ import { useRef, useState } from "react";
 import type { ComponentRef } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import type { TextInput } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { emailSchema } from "@libras/shared";
 import { ApiError } from "../src/api/client";
 import { useAuth } from "../src/auth/AuthContext";
@@ -13,7 +14,7 @@ import { FieldError, TextField } from "../src/components/TextField";
 import { Wordmark } from "../src/components/Wordmark";
 import { useScreenTop } from "../src/hooks/useScreenTop";
 import { check } from "../src/sign-up/validate";
-import { colors, fontFamily, fontSize, minTouchTarget, spacing } from "../src/theme/tokens";
+import { colors, fontFamily, fontSize, lineHeightFor, minTouchTarget, spacing } from "../src/theme/tokens";
 
 /**
  * "Login with account" (Figma "iPhone 17 - 9", error states 13, 14 and 96): the
@@ -32,6 +33,7 @@ import { colors, fontFamily, fontSize, minTouchTarget, spacing } from "../src/th
 export default function SignInScreen() {
   const router = useRouter();
   const { signIn } = useAuth();
+  const insets = useSafeAreaInsets();
   const screenTop = useScreenTop();
   const passwordInput = useRef<ComponentRef<typeof TextInput>>(null);
   const [email, setEmail] = useState("");
@@ -77,16 +79,16 @@ export default function SignInScreen() {
   return (
     <KeyboardAvoiding style={styles.screen}>
       <ScrollView
-        contentContainerStyle={[styles.content, { paddingTop: screenTop + 16 }]}
+        contentContainerStyle={[styles.content, { paddingTop: screenTop + 16, paddingBottom: insets.bottom + spacing.xl }]}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
         <Wordmark />
         <View style={styles.book}>
-          <BookIllustration width={292} height={178} />
+          <BookIllustration width={220} height={134} />
         </View>
         <Text style={styles.tagline} accessibilityRole="header">
-          Every shelf, within reach.
+          {"Every shelf,\nwithin reach."}
         </Text>
         <View style={styles.form}>
           <TextField
@@ -158,19 +160,19 @@ const styles = StyleSheet.create({
   content: { flexGrow: 1, alignItems: "center", paddingBottom: spacing.xl },
   book: { marginTop: spacing.lg },
   tagline: {
-    fontFamily: fontFamily.regular,
-    fontSize: fontSize.hero,
+    fontFamily: fontFamily.medium,
+    fontSize: fontSize.idHeading,
+    lineHeight: lineHeightFor(fontSize.idHeading),
+    letterSpacing: -0.6,
     color: colors.black,
     textAlign: "center",
     marginTop: spacing.md,
     paddingHorizontal: spacing.screen,
   },
-  form: { alignSelf: "stretch", paddingHorizontal: spacing.screen, marginTop: spacing.xs, gap: spacing.sm },
-  // 48 pt to tap; the negative margin takes back the form's gap, so the link sits about where the frame has it.
-  forgot: { alignSelf: "center", minHeight: minTouchTarget, justifyContent: "center", paddingHorizontal: spacing.md, marginTop: -spacing.sm },
-  // Right under Forgot password: the two 48 pt taps touch, with no gap between them.
+  form: { alignSelf: "stretch", paddingHorizontal: spacing.screen, marginTop: spacing.xl, gap: spacing.md },
+  forgot: { alignSelf: "center", minHeight: minTouchTarget, justifyContent: "center", paddingHorizontal: spacing.md, marginTop: -spacing.xs },
   signUp: { alignSelf: "center", minHeight: minTouchTarget, justifyContent: "center", paddingHorizontal: spacing.md, marginTop: -spacing.sm },
-  signUpText: { fontFamily: fontFamily.regular, fontSize: fontSize.caption, color: colors.textMuted },
+  signUpText: { fontFamily: fontFamily.regular, fontSize: fontSize.small, lineHeight: lineHeightFor(fontSize.small), color: colors.textMuted },
   signUpLink: { color: colors.black, textDecorationLine: "underline" },
-  forgotLabel: { fontFamily: fontFamily.regular, fontSize: fontSize.caption, color: colors.black, textDecorationLine: "underline" },
+  forgotLabel: { fontFamily: fontFamily.regular, fontSize: fontSize.small, lineHeight: lineHeightFor(fontSize.small), color: colors.black, textDecorationLine: "underline" },
 });

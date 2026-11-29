@@ -56,10 +56,10 @@ appId: ph.edu.umak.libras
     visible:
       id: loans-current
     timeout: 15000
-- assertVisible: "Borrowed now - 1 of 3 allowed"
+- assertVisible: "Borrowed now · 1 of 3 allowed"
 - assertVisible: ${output.returnTitle}
 - assertVisible: "Borrowed"
-- assertNotVisible: "Returned - .*"
+- assertNotVisible: "Returned · .*"
 - takeScreenshot: returns-loans-current
 
 # The Librarian records the return. When the Member comes back to My Books it
@@ -76,7 +76,7 @@ appId: ph.edu.umak.libras
       id: loans-past
     timeout: 15000
 - assertVisible: "Nothing borrowed right now"
-- assertVisible: "Returned - 1"
+- assertVisible: "Returned · 1"
 - assertVisible: ${output.returnTitle}
 - assertVisible: "Borrowed on [A-Z][a-z]{2} [0-9]{1,2}, 20[0-9]{2}"
 - assertVisible: "Returned on [A-Z][a-z]{2} [0-9]{1,2}, 20[0-9]{2}"

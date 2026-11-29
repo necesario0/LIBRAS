@@ -16,7 +16,7 @@ appId: ph.edu.umak.libras
 - takeScreenshot: welcome
 - tapOn:
     id: welcome-sign-in
-- assertVisible: "Every shelf, within reach."
+- assertVisible: "Every shelf,\nwithin reach."
 - takeScreenshot: sign-in-empty
 
 # Nothing entered: each field says what is missing, and no request is made.
@@ -167,7 +167,7 @@ appId: ph.edu.umak.libras
 - takeScreenshot: forgot-password-updated
 - tapOn:
     id: password-updated-action
-- assertVisible: "Every shelf, within reach."
+- assertVisible: "Every shelf,\nwithin reach."
 - assertNotVisible: "Hi, Cobby"
 
 # Sign-in still holds the email, and the new password signs the Member in.

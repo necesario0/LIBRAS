@@ -29,10 +29,10 @@ export const colors = {
   /** Sign-up screens: the "SIGN UP" button, and the second CTA colour of the design. */
   accent: "#FCBF49",
   /**
-   * Required-field asterisks, field error text and the red outlines. Deeper than
-   * the frames' "ff4a4a" (3.3:1 on white), so error text reads at 4.8:1.
+   * Required-field asterisks, field error text and the red outlines. Unified
+   * with `danger` so every error and destructive state uses one red token.
    */
-  error: "#D92D20",
+  error: "#B3261E",
   /** Light grey: radio outlines, upcoming steps, panel and option borders. */
   border: "#D9D9D9",
   /** Fill of the selected account type row. */
@@ -75,8 +75,8 @@ export const colors = {
   ink: "#1A1A1F",
   /** Password screens: the intro line, unmet requirements and the success message (frames: #737885, 4.4:1). */
   textSubtle: "#676C79",
-  /** An outlined action that backs out without saving: its border and label (Cancel of the password screens, Figma 926:14378). */
-  dismiss: "#D93025",
+  /** An outlined destructive/dismiss action, unified with `danger`. */
+  dismiss: "#B3261E",
   /** The filled action that saves or confirms (Save of the password screens and the success dialog's button, Figma 926:14380, 928:14993). */
   confirm: "#F9B233",
   /** The dimmed screen behind a dialog (Figma 928:14986). */
@@ -206,13 +206,13 @@ export const radii = {
   /** Text fields. */
   field: 81,
   /** Buttons. */
-  button: 35,
+  button: 999,
   /** Cards and panels. */
   card: 24,
   /** Account type rows and the account type "Continue" button. */
   option: 16,
   /** The "Continue" button of the sign-up forms. */
-  formButton: 28,
+  formButton: 999,
   /** Message panels. */
   panel: 12,
   /** The college list. */
@@ -220,7 +220,7 @@ export const radii = {
   /** The dashed frame around the Digital ID (Figma 617:3265). */
   ticket: 15,
   /** The outlined "Cancel request" button of the Digital ID screen. */
-  outlineButton: 46,
+  outlineButton: 999,
   /** The Home search bar. */
   search: 65,
   /** The sheet that holds a Book page or search filters. */
@@ -230,7 +230,7 @@ export const radii = {
   /** Rounded rectangle radius for compact year inputs in the Published sheet. */
   yearInput: 12,
   /** The yellow call to action of the borrow flow ("Borrow", "View My Books", Figma 617:3570). */
-  callToAction: 34,
+  callToAction: 999,
   /** A Book cover on the Book page and on Successfully Borrowed. */
   cover: 10,
   /** A small Book cover in a list row (search results, Loans, Holds). */
@@ -249,10 +249,10 @@ export const radii = {
   segment: 18,
   /** The grabber at the top of the Book page's sheet (Figma 609:1159). */
   grabber: 58,
-  /** The rounded rectangle buttons of the account frames: Log out (Figma 580:1741), Cancel and Save changes (580:1842, 580:1845). */
-  actionButton: 25,
-  /** A fully rounded action of `actionHeight` (Cancel and Save of the password screens, Figma 926:14377). */
-  roundAction: 23,
+  /** The rounded pill buttons of the account frames: Sign out, Cancel and Save changes. */
+  actionButton: 999,
+  /** A fully rounded action of `actionHeight`. */
+  roundAction: 999,
   /** The success dialog of the password screens (Figma 928:14987). */
   dialog: 28,
   /** The round icon behind an empty state message (64 pt). */

@@ -6,7 +6,7 @@ import { BookCover } from "../components/BookCover";
 import { RowAction, RowActions, RowConfirmation } from "../components/RowConfirmation";
 import { StatusPill } from "../components/StatusPill";
 import type { PillTone } from "../components/StatusPill";
-import { colors, fontFamily, fontSize, radii, spacing } from "../theme/tokens";
+import { colors, fontFamily, fontSize, lineHeightFor, radii, spacing } from "../theme/tokens";
 
 /** What each status says, for its pill. */
 const PILL_TONES: Readonly<Record<HoldStatus, PillTone>> = {
@@ -118,11 +118,11 @@ export function HoldRow({ hold, onCancel, onShowDigitalId }: HoldRowProps) {
 
 const styles = StyleSheet.create({
   row: { paddingVertical: spacing.md, gap: spacing.sm, borderBottomWidth: 1, borderBottomColor: colors.surface },
-  main: { flexDirection: "row", alignItems: "center", gap: spacing.md },
+  main: { flexDirection: "row", alignItems: "flex-start", gap: spacing.md },
   text: { flex: 1, gap: 2 },
-  title: { fontFamily: fontFamily.medium, fontSize: fontSize.label, color: colors.black },
-  authors: { fontFamily: fontFamily.regular, fontSize: fontSize.caption, color: colors.textMuted },
-  placed: { fontFamily: fontFamily.regular, fontSize: fontSize.micro, color: colors.textMuted },
+  title: { fontFamily: fontFamily.medium, fontSize: fontSize.label, lineHeight: lineHeightFor(fontSize.label), color: colors.black },
+  authors: { fontFamily: fontFamily.regular, fontSize: fontSize.caption, lineHeight: lineHeightFor(fontSize.caption), color: colors.textMuted },
+  placed: { fontFamily: fontFamily.regular, fontSize: fontSize.caption, lineHeight: lineHeightFor(fontSize.caption), color: colors.textMuted },
   pickup: { borderRadius: radii.panel, backgroundColor: colors.successSurface, paddingVertical: spacing.md, paddingHorizontal: spacing.lg, gap: 2 },
   pickupTitle: { fontFamily: fontFamily.semiBold, fontSize: fontSize.small, color: colors.availableText },
   pickupBody: { fontFamily: fontFamily.regular, fontSize: fontSize.caption, lineHeight: 18, color: colors.textSecondary },
