@@ -99,3 +99,55 @@ describe("publishedFilterLabel: the words on the Published chip", () => {
     assert.equal(publishedFilterLabel({ kind: "between", from: 2000, to: 2005 }), "2000 to 2005");
   });
 });
+
+describe("browsing by filters alone (no search words)", () => {
+  it("accepts no words when a filter narrows the catalog", () => {
+    for (const query of ["availableNow=true", "subject=Law", "publishedFrom=2020", "publishedTo=1999", "latestEditionOnly=false", "q=&subject=Law", "q=%20&availableNow=true"]) {
+      const read = catalogSearchQuerySchema.safeParse(Object.fromEntries(new URLSearchParams(query)));
+      assert.equal(read.success, true, query);
+      assert.equal(read.data?.q, "", query);
+    }
+  });
+
+  it("refuses no words with no filter, saying words are needed", () => {
+    for (const query of ["", "q=", "q=%20%20", "sort=title", "availableNow=false", "latestEditionOnly=true"]) {
+      const read = catalogSearchQuerySchema.safeParse(Object.fromEntries(new URLSearchParams(query)));
+      assert.equal(read.success, false, query);
+      assert.equal(read.error?.issues[0]?.message, "Type a title, an author, an ISBN or a call number to search.", query);
+    }
+  });
+
+  it("orders a browse by Most borrowed, since there is no best match without words", () => {
+    assert.equal(readBack("subject=Law").sort, "borrowed");
+    assert.equal(readBack("subject=Law&sort=best").sort, "borrowed");
+    assert.equal(readBack("subject=Law&sort=title").sort, "title");
+    assert.equal(readBack("subject=Law&sort=newest").sort, "newest");
+    assert.equal(readBack("q=law").sort, "best");
+  });
+
+  it("sends no words for a browse", () => {
+    const sent = catalogSearchQueryString("", filters({ subjects: ["Law"] }), undefined, now);
+    assert.equal(sent, "subject=Law");
+    assert.deepEqual(readBack(sent).subject, ["Law"]);
+  });
+});
+
+describe("search pages (offset)", () => {
+  it("starts at the first row by default", () => {
+    assert.equal(readBack("q=law").offset, 0);
+  });
+
+  it("sends and reads back where the page starts", () => {
+    const sent = catalogSearchQueryString("law", DEFAULT_CATALOG_SEARCH_FILTERS, 20, now, 40);
+    assert.equal(sent, "q=law&limit=20&offset=40");
+    assert.equal(readBack(sent).offset, 40);
+  });
+
+  it("refuses an offset that is not a whole number from 0", () => {
+    for (const offset of ["-1", "1.5", "abc", ""]) {
+      const read = catalogSearchQuerySchema.safeParse({ q: "law", offset });
+      assert.equal(read.success, false, offset);
+      assert.equal(read.error?.issues[0]?.message, "Check what you typed and try again.", offset);
+    }
+  });
+});

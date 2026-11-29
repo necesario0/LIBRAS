@@ -149,6 +149,7 @@ export type {
 } from "./search/catalog-index.ts";
 export {
   BOOK_MESSAGES,
+  BROWSE_SORT,
   CATALOG_SEARCH_DEFAULT_LIMIT,
   CATALOG_SEARCH_MAX_LIMIT,
   CATALOG_SEARCH_MAX_QUERY_LENGTH,

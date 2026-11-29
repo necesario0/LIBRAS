@@ -32,6 +32,9 @@ export const CATALOG_SORT_LABELS: Record<CatalogSort, string> = {
   borrowed: "Most borrowed",
 };
 
+/** How a browse (filters with no search words) is ordered unless the Member picks another sort: Best match needs words. */
+export const BROWSE_SORT: CatalogSort = "borrowed";
+
 /**
  * The Published filter as the Member picks it: any time, the last 5 or 10 years
  * (counted back from the library's current year), or a custom range of years
@@ -127,45 +130,71 @@ const queryYear = z.coerce
 
 const querySubject = z.enum(SUBJECTS, { error: CATALOG_SEARCH_MESSAGES.invalid });
 
+/** Where a page of rows starts in the query string: a whole number from 0, or left out for the first row. */
+const queryOffset = z
+  .string({ error: CATALOG_SEARCH_MESSAGES.invalid })
+  .regex(/^\d+$/, CATALOG_SEARCH_MESSAGES.invalid)
+  .optional()
+  .transform((value) => (value === undefined ? 0 : Number(value)));
+
 /**
  * The query string of `GET /catalog/search`. `subject` may repeat (a Book in any
  * of them matches); `publishedFrom` and `publishedTo` are years, both included.
+ *
+ * `q` may be left out or blank when a filter narrows the catalog (Available now, a Subject,
+ * a year, or all editions): that is a browse. A browse has no best match, so it is ordered by
+ * Most borrowed unless another sort is asked for. `offset` is where the page of `limit` rows starts.
  */
-export const catalogSearchQuerySchema = z.object({
-  q: z
-    .string({ error: CATALOG_SEARCH_MESSAGES.queryRequired })
-    .trim()
-    .min(1, CATALOG_SEARCH_MESSAGES.queryRequired)
-    .max(CATALOG_SEARCH_MAX_QUERY_LENGTH, CATALOG_SEARCH_MESSAGES.queryTooLong),
-  limit: z.coerce
-    .number({ error: CATALOG_SEARCH_MESSAGES.invalid })
-    .int(CATALOG_SEARCH_MESSAGES.invalid)
-    .min(1, CATALOG_SEARCH_MESSAGES.invalid)
-    .max(CATALOG_SEARCH_MAX_LIMIT, CATALOG_SEARCH_MESSAGES.invalid)
-    .default(CATALOG_SEARCH_DEFAULT_LIMIT),
-  sort: z.enum(CATALOG_SORTS, { error: CATALOG_SEARCH_MESSAGES.invalid }).default(DEFAULT_CATALOG_SEARCH_FILTERS.sort),
-  availableNow: queryFlag(DEFAULT_CATALOG_SEARCH_FILTERS.availableNow),
-  latestEditionOnly: queryFlag(DEFAULT_CATALOG_SEARCH_FILTERS.latestEditionOnly),
-  subject: z
-    .union([querySubject, z.array(querySubject)])
-    .optional()
-    .transform((value): Subject[] => (value === undefined ? [] : [...new Set(Array.isArray(value) ? value : [value])])),
-  publishedFrom: queryYear,
-  publishedTo: queryYear,
-}).refine((query) => query.publishedFrom === undefined || query.publishedTo === undefined || query.publishedFrom <= query.publishedTo, {
-  error: CATALOG_SEARCH_MESSAGES.invalid,
-});
+export const catalogSearchQuerySchema = z
+  .object({
+    q: z
+      .string({ error: CATALOG_SEARCH_MESSAGES.queryRequired })
+      .trim()
+      .max(CATALOG_SEARCH_MAX_QUERY_LENGTH, CATALOG_SEARCH_MESSAGES.queryTooLong)
+      .default(""),
+    limit: z.coerce
+      .number({ error: CATALOG_SEARCH_MESSAGES.invalid })
+      .int(CATALOG_SEARCH_MESSAGES.invalid)
+      .min(1, CATALOG_SEARCH_MESSAGES.invalid)
+      .max(CATALOG_SEARCH_MAX_LIMIT, CATALOG_SEARCH_MESSAGES.invalid)
+      .default(CATALOG_SEARCH_DEFAULT_LIMIT),
+    offset: queryOffset,
+    sort: z.enum(CATALOG_SORTS, { error: CATALOG_SEARCH_MESSAGES.invalid }).default(DEFAULT_CATALOG_SEARCH_FILTERS.sort),
+    availableNow: queryFlag(DEFAULT_CATALOG_SEARCH_FILTERS.availableNow),
+    latestEditionOnly: queryFlag(DEFAULT_CATALOG_SEARCH_FILTERS.latestEditionOnly),
+    subject: z
+      .union([querySubject, z.array(querySubject)])
+      .optional()
+      .transform((value): Subject[] => (value === undefined ? [] : [...new Set(Array.isArray(value) ? value : [value])])),
+    publishedFrom: queryYear,
+    publishedTo: queryYear,
+  })
+  .refine((query) => query.publishedFrom === undefined || query.publishedTo === undefined || query.publishedFrom <= query.publishedTo, {
+    error: CATALOG_SEARCH_MESSAGES.invalid,
+  })
+  .refine(
+    (query) =>
+      query.q !== "" ||
+      query.availableNow ||
+      query.subject.length > 0 ||
+      query.publishedFrom !== undefined ||
+      query.publishedTo !== undefined ||
+      !query.latestEditionOnly,
+    { error: CATALOG_SEARCH_MESSAGES.queryRequired },
+  )
+  .transform((query) => (query.q === "" && query.sort === "best" ? { ...query, sort: BROWSE_SORT } : query));
 
 /** A search as the API runs it once the query string is read: everything but the query text. */
 export type CatalogSearchCriteria = Omit<z.output<typeof catalogSearchQuerySchema>, "q">;
 
 /**
  * The query string of a search for `query` with these filters, as `GET /catalog/search` reads it.
- * Filters at their default are left out. `now` places "last 5 years" on the library calendar.
+ * Filters at their default are left out, and so is an empty `query` (a browse). `offset` is where the page starts. `now` places "last 5 years" on the library calendar.
  */
-export function catalogSearchQueryString(query: string, filters: CatalogSearchFilters, limit?: number, now: Date = new Date()): string {
-  const params = new URLSearchParams({ q: query });
+export function catalogSearchQueryString(query: string, filters: CatalogSearchFilters, limit?: number, now: Date = new Date(), offset = 0): string {
+  const params = new URLSearchParams(query === "" ? {} : { q: query });
   if (limit !== undefined) params.set("limit", String(limit));
+  if (offset > 0) params.set("offset", String(offset));
   if (filters.sort !== DEFAULT_CATALOG_SEARCH_FILTERS.sort) params.set("sort", filters.sort);
   if (filters.availableNow !== DEFAULT_CATALOG_SEARCH_FILTERS.availableNow) params.set("availableNow", String(filters.availableNow));
   if (filters.latestEditionOnly !== DEFAULT_CATALOG_SEARCH_FILTERS.latestEditionOnly) {
