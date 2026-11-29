@@ -487,6 +487,114 @@ describe("GET /catalog/search", () => {
     });
   });
 
+  describe("browsing by filters alone (no search words)", () => {
+    // A year no real catalog has, so the browse meets only this suite's Books in the shared database.
+    const year = 1000 + Math.floor(Math.random() * 90) * 10;
+    const inYears = `&publishedFrom=${year}&publishedTo=${year + 1}`;
+    let alpha = "";
+    let beta = "";
+    let gamma = "";
+    let zeta = "";
+    let lawBook = "";
+
+    /** The rows a browse (no `q`) returns, waiting until at least `atLeast` are there. */
+    async function browse(extra: string, atLeast: number): Promise<CatalogSearchResponse> {
+      return eventually(
+        async () => {
+          const response = await fetch(`${api.baseUrl}/catalog/search?${extra.replace(/^&/, "")}`, { headers: { authorization: `Bearer ${member.accessToken}` } });
+          assert.equal(response.status, 200, extra);
+          return (await response.json()) as CatalogSearchResponse;
+        },
+        (body) => body.total >= atLeast,
+      );
+    }
+
+    before(async () => {
+      const word = capitalize(uniqueWord("zb"));
+      beta = await addBook(`Beta ${word}`, ["Uno, Ana"], ["available", "available"], { publicationYear: year });
+      alpha = await addBook(`Alpha ${word}`, ["Dos, Ben"], ["available", "available"], { publicationYear: year });
+      gamma = await addBook(`Gamma ${word}`, ["Tres, Cy"], ["available", "available"], { publicationYear: year });
+      zeta = await addBook(`Zeta ${word}`, ["Cuatro, Di"], ["on_loan"], { publicationYear: year + 1 });
+      lawBook = await addBook(`Omega ${word}`, ["Cinco, Ed"], ["available"], { publicationYear: year, lcCallNumber: "KPM3 .C5" });
+      const lita = await createTestAccount(api, { staff: { role: "librarian", fullName: "Lita Browse" } });
+      const day = 24 * 60 * 60 * 1000;
+      const { rows } = await api.db.query<{ id: string }>("select id from public.copies where book_id = $1", [gamma]);
+      for (const [i, copy] of rows.entries()) {
+        const out = new Date(api.clock.now().getTime() - (i + 2) * day);
+        await api.db.query(
+          "insert into public.loans (copy_id, member_id, confirmed_by, checked_out_at, due_at, returned_at) values ($1, $2, $3, $4, $5, $5)",
+          [copy.id, member.member.id, lita.userId, out, new Date(out.getTime() + day)],
+        );
+      }
+      await browse(inYears, 5);
+    });
+
+    it("lists the Books the filters keep, Most borrowed first, then the newest edition, then title A to Z", async () => {
+      const body = await browse(inYears, 5);
+      assert.equal(body.query, "");
+      assert.equal(body.total, 5);
+      assert.deepEqual(body.results.map((row) => row.id), [gamma, zeta, alpha, beta, lawBook]);
+    });
+
+    it("orders a browse the way the Member asks, except Best match, which needs words", async () => {
+      assert.deepEqual((await browse(`${inYears}&sort=title`, 5)).results.map((row) => row.id), [alpha, beta, gamma, lawBook, zeta]);
+      assert.deepEqual((await browse(`${inYears}&sort=best`, 5)).results.map((row) => row.id), [gamma, zeta, alpha, beta, lawBook]);
+    });
+
+    it("combines the filters: a Subject, the years and Available now", async () => {
+      assert.deepEqual((await browse(`${inYears}&subject=Law`, 1)).results.map((row) => row.id), [lawBook]);
+      const available = await browse(`${inYears}&availableNow=true`, 4);
+      assert.deepEqual([available.total, available.results.map((row) => row.id).includes(zeta)], [4, false]);
+    });
+
+    it("refuses a search with no words and no filter, saying words are needed", async () => {
+      for (const url of ["/catalog/search", "/catalog/search?q=%20", "/catalog/search?sort=title"]) {
+        const response = await fetch(`${api.baseUrl}${url}`, { headers: { authorization: `Bearer ${member.accessToken}` } });
+        assert.equal(response.status, 400, url);
+        const body = await response.json();
+        assert.deepEqual([body.error.code, body.error.message], ["invalid_request", "Type a title, an author, an ISBN or a call number to search."], url);
+      }
+    });
+  });
+
+  describe("pages (offset)", () => {
+    const word = uniqueWord("zp");
+    const Word = capitalize(word);
+    let first = "";
+    let second = "";
+    let newer = "";
+    let older = "";
+
+    before(async () => {
+      first = await addBook(`${Word} Anatomy`, ["Uno, Ana"], ["available"], { publicationYear: 2020 });
+      second = await addBook(`${Word} Botany`, ["Dos, Ben"], ["available"], { publicationYear: 2019 });
+      newer = await addBook(`${Word} Chemistry, 2nd ed.`, ["Tres, Cy"], ["available"], { edition: "2nd ed.", publicationYear: 2018 });
+      older = await addBook(`${Word} Chemistry`, ["Tres, Cy"], ["available"], { publicationYear: 2010 });
+      await resultsWithTotal(word, 4, "&latestEditionOnly=false");
+    });
+
+    it("cuts the page after editions are folded, so `total` counts rows and a work never splits across pages", async () => {
+      const page1 = await resultsWithTotal(word, 3, "&sort=title&limit=2");
+      assert.deepEqual([page1.total, page1.results.map((row) => row.id)], [3, [first, second]]);
+      const page2 = await resultsWithTotal(word, 3, "&sort=title&limit=2&offset=2");
+      assert.equal(page2.total, 3);
+      assert.deepEqual(page2.results.map((row) => [row.id, row.olderEditions.map((edition) => edition.id)]), [[newer, [older]]]);
+    });
+
+    it("answers an empty page past the last row, still saying how many matched", async () => {
+      const body = await resultsWithTotal(word, 3, "&offset=10");
+      assert.deepEqual([body.total, body.results], [3, []]);
+    });
+
+    it("refuses an offset that is not a whole number from 0", async () => {
+      for (const extra of ["&offset=-1", "&offset=1.5", "&offset=abc"]) {
+        const response = await search(word, member.accessToken, extra);
+        assert.equal(response.status, 400, extra);
+        assert.equal((await response.json()).error.message, "Check what you typed and try again.", extra);
+      }
+    });
+  });
+
   describe("invalid sort and switch values", () => {
     it("refuses them with a 400", async () => {
       for (const extra of ["&sort=oldest", "&sort=", "&availableNow=yes", "&availableNow=1", "&latestEditionOnly=no", "&latestEditionOnly=TRUE"]) {

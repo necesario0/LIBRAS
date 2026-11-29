@@ -1,4 +1,4 @@
-import { MOST_BORROWED_WINDOW_DAYS, SUBJECTS, arrangeCatalogResults, buildCatalogIndexAsync, pickSuggestions, subjectFor } from "@libras/shared";
+import { MOST_BORROWED_WINDOW_DAYS, SUBJECTS, arrangeCatalogResults, buildCatalogIndexAsync, pickSuggestions, subjectFor, tokenize } from "@libras/shared";
 import type {
   BookDetail,
   BookSearchResult,
@@ -23,10 +23,12 @@ interface Snapshot {
   index: CatalogIndex;
   /** Worked out from the call numbers when the index is built (nothing is stored), in table order. */
   subjects: Subject[];
+  /** Every indexed Book with its Subject: what a browse (no search words) starts from. */
+  books: Array<{ id: string; subject: Subject | null }>;
 }
 
 export interface CatalogSearchOutcome {
-  /** Rows after the Subject and Published filters, folding and Available now, before `limit`. */
+  /** Rows after the Subject and Published filters, folding and Available now, before `offset` and `limit`. */
   total: number;
   results: CatalogSearchRow[];
 }
@@ -99,31 +101,37 @@ export class CatalogSearch {
    * The rows for `query`: first only the Books in one of `subject` (when any is given) and published
    * from `publishedFrom` to `publishedTo`; then editions of one work folded when `latestEditionOnly`
    * (so a year filter can leave an older edition as the row); then only rows whose shown edition has
-   * a Copy on the shelf when `availableNow`, in the order `sort` asks for. At most `limit` rows;
-   * `total` counts them all.
+   * a Copy on the shelf when `availableNow`, in the order `sort` asks for. The page is the `limit` rows
+   * from `offset`, cut after folding so a work never splits across pages; `total` counts every row.
+   *
+   * An empty `query` is a browse: every indexed Book the filters keep, ties in any sort broken by
+   * the newest edition, then title A to Z (the schema has already turned Best match into Most borrowed).
    */
-  async search(query: string, { limit, subject, publishedFrom, publishedTo, ...filters }: CatalogSearchCriteria): Promise<CatalogSearchOutcome> {
-    const { index } = await this.#fresh();
-    const { hits } = index.search(query);
-    if (hits.length === 0) return { total: 0, results: [] };
+  async search(query: string, { limit, offset, subject, publishedFrom, publishedTo, ...filters }: CatalogSearchCriteria): Promise<CatalogSearchOutcome> {
+    const snapshot = await this.#fresh();
+    const subjects = new Set(subject);
+    const browsing = query === "";
+    const ids = browsing
+      ? snapshot.books.flatMap((book) => (subjects.size === 0 || (book.subject !== null && subjects.has(book.subject)) ? [book.id] : []))
+      : snapshot.index.search(query).hits.map((hit) => hit.bookId);
+    if (ids.length === 0) return { total: 0, results: [] };
 
-    const ids = hits.map((hit) => hit.bookId);
     const [rows, loansInWindow] = await Promise.all([
       this.#booksWithCopyCounts(ids),
       filters.sort === "borrowed" ? this.#loansInWindow(ids) : undefined,
     ]);
     const byId = new Map(rows.map((row) => [row.id, toResult(row)]));
-    const subjects = new Set(subject);
     const chosen = (book: BookSearchResult) =>
       (subjects.size === 0 || (book.subject !== null && subjects.has(book.subject))) &&
       (publishedFrom === undefined || (book.publicationYear !== null && book.publicationYear >= publishedFrom)) &&
       (publishedTo === undefined || (book.publicationYear !== null && book.publicationYear <= publishedTo));
-    // Best-match order. A Book deleted since the index was built is simply left out.
-    const ranked = ids.flatMap((id) => byId.get(id) ?? []).filter(chosen);
+    // Best-match order, or for a browse the order ties fall back on. A Book deleted since the index was built is simply left out.
+    const matched = ids.flatMap((id) => byId.get(id) ?? []).filter(chosen);
+    const ranked = browsing ? newestThenTitle(matched) : matched;
     const arranged = arrangeCatalogResults(ranked, { ...filters, loansInWindow });
     return {
       total: arranged.length,
-      results: arranged.slice(0, limit).map(({ book, olderEditions }) => ({ ...book, olderEditions })),
+      results: arranged.slice(offset, offset + limit).map(({ book, olderEditions }) => ({ ...book, olderEditions })),
     };
   }
 
@@ -221,11 +229,13 @@ export class CatalogSearch {
       callNumber: row.lc_call_number,
       accessionNumbers: row.accession_numbers,
     }));
-    const present = new Set(snapshot.books.map((row) => subjectFor(row.lc_call_number)));
+    const books = snapshot.books.map((row) => ({ id: row.id, subject: subjectFor(row.lc_call_number) }));
+    const present = new Set(books.map((book) => book.subject));
     const built: Snapshot = {
       revision: snapshot.revision,
       index: await buildCatalogIndexAsync(indexed),
       subjects: SUBJECTS.filter((subject) => present.has(subject)),
+      books,
     };
     this.#current = built; // the atomic swap: one assignment
     this.#logger.info(`Catalog search index built: ${indexed.length} Books, ${built.index.tokenCount} words (revision ${built.revision})`);
@@ -252,6 +262,18 @@ interface BookRow {
   lc_call_number: string | null;
   total_copies: number;
   available_copies: number;
+}
+
+/** Newest edition first (a Book with no year last), then title A to Z as the Title sort compares them, then id: the fixed order a browse breaks ties in. */
+function newestThenTitle(books: readonly BookSearchResult[]): BookSearchResult[] {
+  const sortTitle = new Map(books.map((book) => [book.id, tokenize(book.title).join(" ")]));
+  const titleOf = (book: BookSearchResult) => sortTitle.get(book.id) ?? "";
+  return [...books].sort(
+    (a, b) =>
+      (b.publicationYear ?? -Infinity) - (a.publicationYear ?? -Infinity) ||
+      (titleOf(a) < titleOf(b) ? -1 : titleOf(a) > titleOf(b) ? 1 : 0) ||
+      (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
+  );
 }
 
 function toResult(row: BookRow): BookSearchResult {
