@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, Text } from "react-native";
-import { colors, fontFamily, fontSize, lineHeightFor, radii, spacing } from "../theme/tokens";
+import { colors, fontFamily, fontSize, lineHeightFor, primaryButtonHeight, radii, spacing } from "../theme/tokens";
 
 /**
  * What the closing button of a search sheet knows about the results:
@@ -32,7 +32,7 @@ export function ShowResultsButton({ results, onPress, testID }: { results: Resul
 
 const styles = StyleSheet.create({
   show: {
-    minHeight: 50,
+    minHeight: primaryButtonHeight,
     paddingVertical: spacing.md,
     paddingHorizontal: spacing.lg,
     borderRadius: radii.pill,

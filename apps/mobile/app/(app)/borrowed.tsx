@@ -8,7 +8,7 @@ import { useAuth } from "../../src/auth/AuthContext";
 import { BookCover } from "../../src/components/BookCover";
 import { useScreenTop } from "../../src/hooks/useScreenTop";
 import { currentLoans, useLoans } from "../../src/loans/useLoans";
-import { cardShadow, colors, fontFamily, fontSize, lineHeightFor, radii, spacing } from "../../src/theme/tokens";
+import { cardShadow, colors, fontFamily, fontSize, lineHeightFor, primaryButtonHeight, radii, spacing } from "../../src/theme/tokens";
 
 function Fact({ label, value, color, testID }: { label: string; value: string; color: string; testID: string }) {
   return (
@@ -167,8 +167,8 @@ const styles = StyleSheet.create({
   spinner: { marginTop: 22, height: 120 },
   card: {
     alignSelf: "stretch",
-    marginTop: 20,
-    padding: 20,
+    marginTop: spacing.lg + spacing.xs,
+    padding: spacing.lg + spacing.xs,
     gap: spacing.lg,
     borderRadius: radii.option,
     borderWidth: 1,
@@ -202,7 +202,7 @@ const styles = StyleSheet.create({
   actions: { flexDirection: "row", alignItems: "center", gap: spacing.md, marginTop: spacing.xs },
   actionButton: {
     flex: 1,
-    minHeight: 50,
+    minHeight: primaryButtonHeight,
     borderRadius: radii.pill,
     paddingHorizontal: spacing.md,
     alignItems: "center",

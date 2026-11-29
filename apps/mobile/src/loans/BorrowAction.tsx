@@ -47,7 +47,7 @@ export function BorrowAction({
     return (
       <View style={styles.action} testID="borrow-at-limit">
         <Text style={styles.note}>
-          {`You have ${out} of ${policy.loanLimit} Loans out, which is your limit. Return a Copy to borrow another.`}
+          {`You have ${out} of ${policy.loanLimit} loans out, which is your limit. Return a copy to borrow another.`}
         </Text>
       </View>
     );

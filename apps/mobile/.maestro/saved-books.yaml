@@ -84,8 +84,8 @@ appId: ph.edu.umak.libras
     visible:
       id: saved-empty
     timeout: 15000
-- assertVisible: "No Saved books yet"
-- assertVisible: "Tap Save on any Book to keep it here for later."
+- assertVisible: "No saved books yet"
+- assertVisible: "Tap Save on any book to keep it here for later."
 - takeScreenshot: saved-books-saved-empty
 - tapOn:
     id: saved-empty-search

@@ -44,7 +44,7 @@ export default function VisitorScreen() {
           testID="visitor-id-number"
         />
         <SelectField
-          label="Type of Identification"
+          label="Type of identification"
           placeholder="Select ID type"
           options={VISITOR_ID_TYPES}
           value={draft.idType}
@@ -52,7 +52,7 @@ export default function VisitorScreen() {
           testID="visitor-id-type"
         />
         <TextField
-          label="University/Institution Name"
+          label="University or institution name"
           required
           placeholder="Enter your school or institution name"
           value={draft.institution}
@@ -82,5 +82,5 @@ export default function VisitorScreen() {
 }
 
 const styles = StyleSheet.create({
-  fields: { gap: spacing.xs + 1 },
+  fields: { gap: spacing.md },
 });

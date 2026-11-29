@@ -1,6 +1,6 @@
 import { SUBJECT_LC_CLASSES } from "@libras/shared";
 import type { CatalogSearchFilters, Subject, UmakCollege } from "@libras/shared";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import { BottomSheet } from "../components/BottomSheet";
 import { ChevronDownIcon } from "../components/OutlineIcons";
@@ -68,13 +68,19 @@ export function FiltersSheet({
   results: ResultsCount;
 }) {
   const [allExpanded, setAllExpanded] = useState(false);
+  const initializedForOpen = useRef(false);
 
-  // Open with "All subjects" collapsed unless a filter from it is already active.
+  // Open with "All subjects" collapsed unless a filter from it is already active
+  // (re-checks once if subjects finish loading after the sheet opens).
   useEffect(() => {
-    if (!visible) return;
-    const hasOtherChosen = subjects.status === "loaded" && filters.subjects.some((chosen) => subjects.others.includes(chosen));
-    setAllExpanded(hasOtherChosen);
-  }, [visible]);
+    if (!visible) {
+      initializedForOpen.current = false;
+      return;
+    }
+    if (initializedForOpen.current || subjects.status !== "loaded") return;
+    initializedForOpen.current = true;
+    setAllExpanded(filters.subjects.some((chosen) => subjects.others.includes(chosen)));
+  }, [visible, subjects, filters.subjects]);
 
   const toggleSubject = (subject: Subject) => {
     const on = filters.subjects.includes(subject);

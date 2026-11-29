@@ -104,9 +104,9 @@ const styles = StyleSheet.create({
   details: { flex: 1, gap: 2 },
   name: { fontFamily: fontFamily.medium, fontSize: fontSize.name, letterSpacing: -0.8, lineHeight: lineHeightFor(fontSize.name), color: colors.black },
   fact: { fontFamily: fontFamily.regular, fontSize: fontSize.small, letterSpacing: -0.4, lineHeight: lineHeightFor(fontSize.small), color: colors.textMuted },
-  menu: { marginTop: 14, gap: 10 },
+  menu: { marginTop: spacing.md + 2, gap: spacing.inset },
   signOut: {
-    marginTop: 14,
+    marginTop: spacing.md + 2,
     minHeight: minTouchTarget,
     paddingVertical: spacing.md,
     borderWidth: 1,

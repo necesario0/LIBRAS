@@ -72,5 +72,5 @@ export default function NameScreen() {
 }
 
 const styles = StyleSheet.create({
-  fields: { gap: spacing.xs + 1 },
+  fields: { gap: spacing.md },
 });

@@ -1,9 +1,9 @@
-import { useNavigation, useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import type { ComponentRef, ReactNode } from "react";
 import { Keyboard, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BackButton } from "../account/BackButton";
+import { useSignedOutBack } from "../hooks/useGoBack";
 import { useScreenTop } from "../hooks/useScreenTop";
 import { colors, fontFamily, fontSize, lineHeightFor, spacing } from "../theme/tokens";
 import { BookIllustration } from "./BookIllustration";
@@ -40,14 +40,12 @@ interface OnboardingScreenProps {
  * for the keyboard while it is open.
  */
 export function OnboardingScreen({ step, formGap, children }: OnboardingScreenProps) {
-  const router = useRouter();
-  const navigation = useNavigation();
   const insets = useSafeAreaInsets();
   const screenTop = useScreenTop();
   const keyboardVisible = useKeyboardVisible();
   // An open select list stops above the footer, which never moves.
   const footer = useRef<ComponentRef<typeof View>>(null);
-  const back = () => (navigation.canGoBack() ? router.back() : router.replace("/"));
+  const back = useSignedOutBack();
 
   return (
     <PopupFloorContext value={footer}>

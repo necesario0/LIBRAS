@@ -2,11 +2,10 @@ import { useLocalSearchParams, useNavigation, useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import type { ComponentRef } from "react";
 import { Linking, ScrollView, StyleSheet, Text, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { POLICY_DOCUMENTS, policyDocumentKind } from "@libras/shared";
 import type { PolicyDocumentKind } from "@libras/shared";
 import { BackButton } from "../src/account/BackButton";
-import { useScreenTop } from "../src/hooks/useScreenTop";
+import { useScreenBottom, useScreenTop } from "../src/hooks/useScreenTop";
 import { SegmentControl } from "../src/my-books/SegmentControl";
 import type { Segment } from "../src/my-books/SegmentControl";
 import { LEGAL_DOCUMENTS } from "../src/policies/legal-documents";
@@ -20,8 +19,8 @@ export default function TermsScreen() {
   const router = useRouter();
   const navigation = useNavigation();
   const params = useLocalSearchParams<{ doc?: string }>();
-  const insets = useSafeAreaInsets();
   const screenTop = useScreenTop();
+  const screenBottom = useScreenBottom();
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const requested = policyDocumentKind(params.doc);
   const [selected, setSelected] = useState<PolicyDocumentKind>(requested);
@@ -62,7 +61,7 @@ export default function TermsScreen() {
 
       <ScrollView
         ref={scrollRef}
-        contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.xxl }]}
+        contentContainerStyle={[styles.content, { paddingBottom: screenBottom }]}
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.meta}>

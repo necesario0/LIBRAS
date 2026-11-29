@@ -1,6 +1,5 @@
 import { ScrollView, StyleSheet, Text, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useScreenTop } from "../../src/hooks/useScreenTop";
+import { useScreenBottom, useScreenTop } from "../../src/hooks/useScreenTop";
 import { PushedHeader } from "../../src/navigation/PushedHeader";
 import { LIBRARY_INFO, LIBRARY_INFO_NOTE, libraryInfoHasExamples } from "../../src/settings/library-info";
 import { FactTable, SectionLabel } from "../../src/settings/SettingsParts";
@@ -12,12 +11,12 @@ import { colors, fontFamily, fontSize, spacing } from "../../src/theme/tokens";
  * examples until the library supplies the real ones, and the screen says so.
  */
 export default function LibraryInfoScreen() {
-  const insets = useSafeAreaInsets();
   const screenTop = useScreenTop();
+  const screenBottom = useScreenBottom();
   return (
     <View style={styles.screen}>
       <ScrollView
-        contentContainerStyle={[styles.content, { paddingTop: screenTop, paddingBottom: insets.bottom + spacing.xxl }]}
+        contentContainerStyle={[styles.content, { paddingTop: screenTop, paddingBottom: screenBottom }]}
         showsVerticalScrollIndicator={false}
       >
         <PushedHeader title="Library info" testID="library-info-back" />

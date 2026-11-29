@@ -61,7 +61,7 @@ appId: ph.edu.umak.libras
     visible:
       id: hold-placed
     timeout: 15000
-- assertVisible: "You have a Hold on this Book: waiting"
+- assertVisible: "You have a hold on this book: waiting"
 - assertNotVisible:
     id: hold-digital-id
 - tapOn:
@@ -98,15 +98,15 @@ appId: ph.edu.umak.libras
     id: my-books-loans-dot
 - assertVisible: ${output.heldTitle}
 - assertVisible: "Ready for pickup"
-- assertVisible: "A Copy is set aside for you"
-- assertVisible: "Show your Digital ID at the library desk by [A-Z][a-z]{2} [0-9]{1,2}, 20[0-9]{2}, [0-9]{1,2}:[0-9]{2} (AM|PM) to borrow it. After that your Hold expires."
+- assertVisible: "A copy is set aside for you"
+- assertVisible: "Show your Digital ID at the library desk by [A-Z][a-z]{2} [0-9]{1,2}, 20[0-9]{2}, [0-9]{1,2}:[0-9]{2} (AM|PM) to borrow it. After that your hold expires."
 - assertNotVisible: "Waiting"
 - takeScreenshot: hold-ready-list
 
 # A ready Hold can be cancelled too: the app asks once more, in other words.
 - tapOn:
     id: hold-cancel
-- assertVisible: "Give up the Copy that is set aside for you?"
+- assertVisible: "Give up the copy that is set aside for you?"
 - takeScreenshot: hold-ready-cancel-confirm
 - tapOn:
     id: hold-cancel-keep
@@ -144,8 +144,8 @@ appId: ph.edu.umak.libras
       id: hold-see-all
     direction: DOWN
     timeout: 15000
-- assertVisible: "You have a Hold on this Book: ready for pickup"
-- assertVisible: "A Copy is set aside for you until [A-Z][a-z]{2} [0-9]{1,2}, 20[0-9]{2}, [0-9]{1,2}:[0-9]{2} (AM|PM). Show your Digital ID at the library desk to borrow it."
+- assertVisible: "You have a hold on this book: ready for pickup"
+- assertVisible: "A copy is set aside for you until [A-Z][a-z]{2} [0-9]{1,2}, 20[0-9]{2}, [0-9]{1,2}:[0-9]{2} (AM|PM). Show your Digital ID at the library desk to borrow it."
 - takeScreenshot: hold-ready-book
 - tapOn:
     id: hold-see-all

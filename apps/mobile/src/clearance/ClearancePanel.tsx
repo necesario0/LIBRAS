@@ -41,7 +41,7 @@ function Blockers({ clearance, goodStanding }: { clearance: Clearance; goodStand
   return (
     <View style={styles.details}>
       {goodStanding.inGoodStanding ? (
-        <Text style={styles.note}>To be cleared, return your Loans and settle your Fines at the library desk.</Text>
+        <Text style={styles.note}>To be cleared, return your loans and settle your fines at the library desk.</Text>
       ) : (
         <Text style={styles.standing} accessibilityRole="alert" testID="profile-good-standing">
           {goodStandingNotice(goodStanding.reasons)}
@@ -63,7 +63,7 @@ function Blockers({ clearance, goodStanding }: { clearance: Clearance; goodStand
       ) : null}
       {unsettledFines.length > 0 ? (
         <View style={styles.group} testID="profile-clearance-fines">
-          <Text style={styles.groupTitle}>{`Unsettled ${plural(unsettledFines.length, "Fine")}`}</Text>
+          <Text style={styles.groupTitle}>{`Unsettled ${plural(unsettledFines.length, "fine")}`}</Text>
           {unsettledFines.map((fine) => (
             <Line
               key={fine.loanId}
@@ -123,7 +123,7 @@ export function ClearancePanel({ state, onRetry }: ClearancePanelProps) {
       {loaded === undefined ? null : loaded.clearance.cleared ? (
         <View style={styles.details}>
           <Text style={styles.note} testID="profile-clearance-note">
-            You have no Loans out and no unsettled Fines.
+            You have no loans out and no unsettled fines.
           </Text>
         </View>
       ) : (
@@ -142,7 +142,7 @@ const styles = StyleSheet.create({
     boxShadow: menuRowShadow,
     paddingVertical: spacing.md,
     paddingHorizontal: spacing.lg,
-    gap: 8,
+    gap: spacing.sm,
   },
   header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.sm },
   label: { fontFamily: fontFamily.medium, fontSize: fontSize.note, lineHeight: lineHeightFor(fontSize.note), color: colors.ink },

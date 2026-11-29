@@ -52,11 +52,10 @@ export const colors = {
   /** Shadow of the Home search bar (Figma: black at 25%). */
   shadow: "#000000",
   /**
-   * A Copy is available: text and fill of the status pill (Figma "92% match"
-   * pill). The text is the darker step of the frames' #12B76A, which read 2.3:1
-   * on the fill; this reads 5.1:1.
+   * A Copy is available: text and fill of the status pill. Unified with
+   * `availableText` (`#14772D`) so every green state uses one green token.
    */
-  success: "#067647",
+  success: "#14772D",
   successSurface: "#E5F6EC",
   /** A neutral status pill, for example no Copy available (Figma "74% match" pill). */
   pill: "#F1F1F3",
@@ -309,8 +308,8 @@ export const outlineButtonHeight = 61;
 /** Height of the yellow call to action of the borrow flow (Figma 617:3570). */
 export const callToActionHeight = 57;
 
-/** Height of the outlined "Home" button beside it (Figma 617:3547). */
-export const outlineActionHeight = 54;
+/** Height of the primary sheet and action pill CTAs (Show results, Successfully Borrowed actions). */
+export const primaryButtonHeight = 50;
 
 /** Height of the Home search bar. */
 export const searchBarHeight = 46;

@@ -103,7 +103,7 @@ appId: ph.edu.umak.libras
     visible:
       id: hold-place
     timeout: 15000
-- assertVisible: "No Copy is available right now"
+- assertVisible: "No copy is available right now"
 - takeScreenshot: holds-book-none-available
 - tapOn:
     id: hold-place
@@ -113,7 +113,7 @@ appId: ph.edu.umak.libras
     visible:
       id: hold-placed
     timeout: 15000
-- assertVisible: "You have a Hold on this Book: waiting"
+- assertVisible: "You have a hold on this book: waiting"
 - assertNotVisible:
     id: hold-place
 - takeScreenshot: holds-book-placed
@@ -153,7 +153,7 @@ appId: ph.edu.umak.libras
 # Cancelling asks once more, then moves the Hold out of the queue.
 - tapOn:
     id: hold-cancel
-- assertVisible: "Leave the queue for this Book?"
+- assertVisible: "Leave the queue for this book?"
 - takeScreenshot: holds-cancel-confirm
 - tapOn:
     id: hold-cancel-confirm

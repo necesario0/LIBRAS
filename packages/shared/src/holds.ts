@@ -40,16 +40,16 @@ export function holdPlaceInLine(position: number): string {
 
 /** The words the API and the app both show when a Hold cannot be placed or cancelled. */
 export const HOLD_MESSAGES = {
-  invalidRequest: "Open the Book again and try placing the Hold from there.",
-  invalidId: "This Hold could not be found. Open your Holds and try again.",
-  cannotBorrow: "Your Account Type cannot borrow, so it cannot place Holds. You can still see which Copies are available and visit the library.",
-  inLibraryNoHolds: "In-library accounts cannot place Holds. You can borrow available Copies at the library desk during library hours.",
-  copyAvailable: "A Copy of this Book is available now. Show your Digital ID to the librarian at the desk to borrow it instead of placing a Hold.",
-  alreadyHeld: "You already have a Hold on this Book. You can see it in your Holds.",
+  invalidRequest: "Open the book again and try placing the hold from there.",
+  invalidId: "This hold could not be found. Open your holds and try again.",
+  cannotBorrow: "Your account type cannot borrow, so it cannot place holds. You can still see which copies are available and visit the library.",
+  inLibraryNoHolds: "In-library accounts cannot place holds. You can borrow available copies at the library desk during library hours.",
+  copyAvailable: "A copy of this book is available now. Show your Digital ID to the librarian at the desk to borrow it instead of placing a hold.",
+  alreadyHeld: "You already have a hold on this book. You can see it in your holds.",
   bookOnLoan: "You have a copy of this book on loan, so you cannot place a hold on it. You can see it in My Books.",
-  holdNotFound: "This Hold could not be found. Open your Holds and try again.",
-  notCancellable: "This Hold can no longer be cancelled.",
-  changed: "This Hold changed while it was being cancelled, so nothing was cancelled. Open your Holds and try again.",
+  holdNotFound: "This hold could not be found. Open your holds and try again.",
+  notCancellable: "This hold can no longer be cancelled.",
+  changed: "This hold changed while it was being cancelled, so nothing was cancelled. Open your holds and try again.",
 } as const;
 
 /** One of the Member's Holds. */
