@@ -14,6 +14,7 @@ import { useHideTabBar } from "../../../src/navigation/TabBarVisibility";
 import { useTabBarSpace } from "../../../src/navigation/FloatingTabBar";
 import { SearchResultRow } from "../../../src/home/BookResultRow";
 import { AnnouncementBanner } from "../../../src/home/AnnouncementBanner";
+import { CirculationStrips } from "../../../src/home/CirculationStrips";
 import { HomeHeader } from "../../../src/home/HomeHeader";
 import { HomeShelves, ShelvesFailed, ShelvesLoading } from "../../../src/home/HomeShelves";
 import { NotificationBell } from "../../../src/home/NotificationBell";
@@ -37,6 +38,7 @@ import {
   anyFilterOn,
   catalogResultCount,
   catalogSortsFor,
+  circulationStrips,
   effectiveCatalogSort,
   memberCollege,
   subjectFilterOptions,
@@ -51,7 +53,10 @@ import {
  * Available now in your top Subject), drawn as grey placeholders until they
  * arrive (`ShelvesLoading`). A Member who is not in Good standing reads that
  * first, in the red `StandingNotice` above everything else. Loans, Holds and the Digital ID have
- * their own tabs, so Home is about finding Books. There is no menu. The bell at
+ * their own tabs, so Home is about finding Books; above the Announcement, a
+ * compact circulation strip names only what is due soon (Holds ready for
+ * pickup, Loans due today or tomorrow) and opens its segment of My Books.
+ * Overdue Loans are left to the `StandingNotice`. There is no menu. The bell at
  * the right of the header opens the Notifications screen, with a badge for the
  * unread count, read again whenever Home comes into view or the app returns to
  * the foreground. Pulling Home down reads all of it again: the shelves and the
@@ -124,6 +129,11 @@ export default function HomeScreen() {
   const standing = clearance.status === "loaded" ? clearance.goodStanding : undefined;
   const myBooks = useMyBooks();
   const refreshControl = useRefreshControl([home.reload, reloadClearance, refreshUnread, myBooks.reload]);
+  const strips = circulationStrips({
+    loans: myBooks.loans.status === "loaded" ? myBooks.loans.loans : [],
+    holds: myBooks.holds.status === "loaded" ? myBooks.holds.holds : [],
+    now: new Date(),
+  });
 
   // Search mode can stay open under another screen (Home is left through a Book sheet's links): the bar is hidden only while Home itself is showing.
   const homeShowing = useIsFocused();
@@ -231,6 +241,7 @@ export default function HomeScreen() {
               <StandingNotice title="You can’t borrow right now" reasons={standing.reasons} from="tab" testID="home-standing" />
             </View>
           ) : null}
+          <CirculationStrips strips={strips} onOpen={(segment) => router.navigate({ pathname: "/my-books", params: { segment } })} />
           {home.state.status === "loaded" && home.state.announcement !== null ? (
             // The shelf below brings its own 24 of space, as in the preview, so the screen's gap is taken back here.
             <View style={styles.banner}>

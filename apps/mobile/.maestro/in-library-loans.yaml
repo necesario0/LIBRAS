@@ -78,7 +78,7 @@ appId: ph.edu.umak.libras
     text: "Until 7:00 PM"
 - assertVisible:
     id: borrowed-count
-    text: "1 of 3"
+    text: "1 of 3 allowed"
 - scrollUntilVisible:
     element:
       id: borrowed-hours

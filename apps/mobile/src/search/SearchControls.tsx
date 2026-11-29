@@ -3,58 +3,16 @@ import type { CatalogSearchFilters, CatalogSort } from "@libras/shared";
 import { useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import { BackHandler, Platform, Pressable, StyleSheet, Text, View } from "react-native";
-import type { ReactNode } from "react";
+import { CHIP_HEIGHT, Chip } from "../components/Chip";
 import { CalendarIcon, CheckIcon, ChevronDownIcon, CrossIcon, SlidersIcon, SortIcon } from "../components/OutlineIcons";
 import { colors, fontFamily, fontSize, minTouchTarget, popupMenuShadow, radii, spacing } from "../theme/tokens";
 
-/** The chips' height, and how far below their top the Sort menu opens. */
-const CHIP_HEIGHT = 34;
+export { CHIP_TOUCH_INSET } from "../components/Chip";
+
+/** How far below the chips' top the Sort menu opens. */
 const MENU_TOP = CHIP_HEIGHT + 8;
 /** A filter chip under the row is drawn smaller still. */
 const FILTER_CHIP_HEIGHT = 28;
-
-/**
- * How far a chip's 48 pt tap reaches above and below the drawn chip. The tap
- * takes no room: the rows keep the spacing of the design. A screen that puts
- * the chips at the top of a scroll view pads its content by this much, so the
- * part above the first row is inside the scroll view and can be tapped.
- */
-export const CHIP_TOUCH_INSET = (minTouchTarget - CHIP_HEIGHT) / 2;
-
-function Chip({
-  on,
-  label,
-  onPress,
-  icon,
-  trailing,
-  testID,
-  expanded,
-}: {
-  on: boolean;
-  label: string;
-  onPress?: () => void;
-  icon?: ReactNode;
-  trailing?: ReactNode;
-  testID: string;
-  expanded?: boolean;
-}) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityState={{ selected: on, expanded, disabled: onPress === undefined }}
-      disabled={onPress === undefined}
-      onPress={onPress}
-      style={styles.chipTarget}
-      testID={testID}
-    >
-      <View style={[styles.chip, on && styles.chipOn]}>
-        {icon}
-        <Text style={styles.chipText}>{label}</Text>
-        {trailing}
-      </View>
-    </Pressable>
-  );
-}
 
 /** One filter that is on, under the controls: tapping it turns that filter off. */
 function FilterChip({ label, onRemove, testID }: { label: string; onRemove: () => void; testID: string }) {
@@ -220,20 +178,6 @@ export function SearchControls({
 
 const styles = StyleSheet.create({
   row: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
-  chipTarget: { height: minTouchTarget, justifyContent: "center", marginVertical: -CHIP_TOUCH_INSET },
-  chip: {
-    height: CHIP_HEIGHT,
-    paddingHorizontal: spacing.inset,
-    borderRadius: radii.pill,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.white,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-  },
-  chipOn: { backgroundColor: colors.accent, borderColor: colors.accent },
-  chipText: { fontFamily: fontFamily.medium, fontSize: fontSize.caption, lineHeight: 16, color: colors.black },
   filterChips: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 10 },
   filterChipTarget: { height: minTouchTarget, justifyContent: "center", marginVertical: -(minTouchTarget - FILTER_CHIP_HEIGHT) / 2 },
   filterChip: {

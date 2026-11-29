@@ -1,0 +1,45 @@
+# Taps an Add to calendar button and comes back to the screen it is on. The
+# phone's calendar app opens on a pre-filled new event (screenshot SHOT), which
+# is left unsaved; on an emulator image with no calendar app the screen shows
+# calendar-toast instead. Env: BUTTON_ID (the button), INDEX (which one, 0 for
+# the first), BACK_TO_ID (an element of the screen to come back to), SHOT.
+appId: ph.edu.umak.libras
+---
+- tapOn:
+    id: ${BUTTON_ID}
+    index: ${INDEX}
+- extendedWaitUntil:
+    visible:
+      id: calendar-toast
+    timeout: 4000
+    optional: true
+- runFlow:
+    when:
+      visible:
+        id: calendar-toast
+    commands:
+      - assertVisible: "No calendar app could open this. Add the date to your calendar yourself."
+      - takeScreenshot: ${SHOT}
+- runFlow:
+    when:
+      notVisible:
+        id: ${BACK_TO_ID}
+    commands:
+      - takeScreenshot: ${SHOT}
+      - back
+# A calendar app may ask whether to discard the unsaved event.
+- runFlow:
+    when:
+      visible: "(?i)(discard|keep editing).*"
+    commands:
+      - tapOn: "(?i)discard.*"
+- runFlow:
+    when:
+      notVisible:
+        id: ${BACK_TO_ID}
+    commands:
+      - back
+- extendedWaitUntil:
+    visible:
+      id: ${BACK_TO_ID}
+    timeout: 10000
