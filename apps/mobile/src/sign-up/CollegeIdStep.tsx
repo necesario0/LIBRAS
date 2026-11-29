@@ -70,7 +70,7 @@ export function CollegeIdStep({
           testID={`${testPrefix}-number`}
         />
         <SelectField
-          label="Select your college"
+          label="College"
           required
           placeholder="Select your college"
           options={UMAK_COLLEGES}
@@ -81,7 +81,8 @@ export function CollegeIdStep({
         />
         <TextField
           label="Contact number"
-          placeholder="Contact number (optional)"
+          hint="(optional)"
+          placeholder="Contact number"
           value={draft.contactNumber}
           onChangeText={(contactNumber) => update({ contactNumber })}
           error={errors.contactNumber}
@@ -98,5 +99,5 @@ export function CollegeIdStep({
 }
 
 const styles = StyleSheet.create({
-  fields: { gap: spacing.xs + 1 },
+  fields: { gap: spacing.md },
 });

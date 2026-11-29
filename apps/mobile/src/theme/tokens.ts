@@ -91,13 +91,15 @@ export const colors = {
   coverSpine: "rgba(255,255,255,0.35)",
   /** The chosen option of the Sort menu (approved Tier 3 preview). */
   menuChosen: "#FFF6E0",
+  /** Soft white fade band above the floating tab bar backdrop. */
+  tabFade: "rgba(255, 255, 255, 0.88)",
 } as const;
 
-/** The floating tab bar (approved Tier 3 preview: x 0, y 6, blur 18, black 18%). */
-export const tabBarShadow = "0px 6px 18px rgba(0, 0, 0, 0.18)";
+/** The floating tab bar (soft navy-tinted elevation). */
+export const tabBarShadow = "0px 6px 18px rgba(17, 28, 78, 0.10)";
 
-/** The rows of the Profile menu (Figma 921:13989: x 0, y 4, blur 6.5, black 25%). */
-export const menuRowShadow = "0px 4px 6.5px rgba(0, 0, 0, 0.25)";
+/** Unified soft navy-tinted elevation for Profile rows and Clearance card. */
+export const menuRowShadow = "0px 2px 8px rgba(17, 28, 78, 0.06)";
 
 /** A menu that pops up over the screen, such as Sort (approved Tier 3 preview: x 0, y 10, blur 30, black 20%). */
 export const popupMenuShadow = "0px 10px 30px rgba(0, 0, 0, 0.2)";

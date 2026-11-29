@@ -3,7 +3,7 @@ import type { ComponentRef, Ref } from "react";
 import { StyleSheet, Text, TextInput, View } from "react-native";
 import type { ReturnKeyTypeOptions, TextInputProps } from "react-native";
 import { FieldError, RevealToggle } from "../components/TextField";
-import { colors, fontFamily, fontSize, passwordFieldHeight, radii, spacing } from "../theme/tokens";
+import { colors, fontFamily, fontSize, lineHeightFor, passwordFieldHeight, radii, spacing } from "../theme/tokens";
 
 interface PasswordFieldProps {
   /** Shown above the field, and read out as the field's name. */
@@ -46,7 +46,14 @@ export function PasswordField({
   return (
     <View style={styles.group}>
       {labelHidden ? null : <Text style={styles.label}>{label}</Text>}
-      <View style={[styles.field, focused ? styles.fieldFocused : invalid ? styles.fieldInvalid : undefined]}>
+      <View
+        style={[
+          styles.field,
+          focused && styles.fieldFocused,
+          invalid && styles.fieldInvalid,
+          invalid && focused && styles.fieldInvalidFocused,
+        ]}
+      >
         <TextInput
           ref={inputRef}
           testID={testID}
@@ -74,19 +81,20 @@ export function PasswordField({
 
 const styles = StyleSheet.create({
   group: { gap: 6 },
-  label: { fontFamily: fontFamily.regular, fontSize: fontSize.caption, lineHeight: 16, color: colors.ink },
+  label: { fontFamily: fontFamily.medium, fontSize: fontSize.label, lineHeight: lineHeightFor(fontSize.label), color: colors.ink },
   field: {
     height: passwordFieldHeight,
-    borderRadius: radii.field,
+    borderRadius: radii.pill,
     borderWidth: 1.5,
     borderColor: "transparent",
-    backgroundColor: colors.pill,
+    backgroundColor: colors.surface,
     flexDirection: "row",
     alignItems: "center",
     paddingLeft: spacing.lg,
   },
   fieldFocused: { backgroundColor: colors.white, borderColor: colors.primary },
-  fieldInvalid: { backgroundColor: colors.dangerSurface, borderColor: colors.error },
+  fieldInvalid: { backgroundColor: colors.dangerSurface, borderColor: colors.danger },
+  fieldInvalidFocused: { backgroundColor: colors.white, borderColor: colors.danger },
   input: { flex: 1, height: "100%", paddingVertical: 0, paddingHorizontal: 0, fontFamily: fontFamily.regular, fontSize: fontSize.small, color: colors.ink },
   eye: { paddingHorizontal: spacing.lg, height: "100%" },
 });

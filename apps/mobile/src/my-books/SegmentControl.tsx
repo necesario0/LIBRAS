@@ -32,6 +32,7 @@ export function SegmentControl<Key extends string>({ segments, selected, onSelec
             accessibilityRole="tab"
             accessibilityState={{ selected: on }}
             accessibilityLabel={segment.dot ? `${segment.label}, needs your attention` : segment.label}
+            hitSlop={4}
             onPress={() => onSelect(segment.key)}
             style={[styles.segment, on && styles.on]}
             testID={segment.testID}
@@ -51,7 +52,7 @@ const styles = StyleSheet.create({
   control: { flexDirection: "row", gap: spacing.xs, padding: spacing.xs, borderRadius: radii.segments, backgroundColor: colors.surface },
   segment: {
     flex: 1,
-    height: 36,
+    minHeight: 40,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
@@ -60,7 +61,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "transparent",
   },
-  on: { backgroundColor: colors.accent, borderColor: colors.black },
+  on: { backgroundColor: colors.accent, borderColor: colors.accent },
   label: { fontFamily: fontFamily.medium, fontSize: fontSize.small, lineHeight: 17, color: colors.black },
-  dot: { width: DOT, height: DOT, borderRadius: DOT / 2, backgroundColor: colors.error },
+  dot: { width: DOT, height: DOT, borderRadius: DOT / 2, backgroundColor: colors.danger },
 });

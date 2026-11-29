@@ -51,7 +51,8 @@ export default function AlumniScreen() {
         />
         <TextField
           label="Contact number"
-          placeholder="Contact number (optional)"
+          hint="(optional)"
+          placeholder="Contact number"
           value={draft.contactNumber}
           onChangeText={(contactNumber) => update({ contactNumber })}
           error={errors.contactNumber}
@@ -68,5 +69,5 @@ export default function AlumniScreen() {
 }
 
 const styles = StyleSheet.create({
-  fields: { gap: spacing.xs + 1 },
+  fields: { gap: spacing.md },
 });

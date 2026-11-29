@@ -1,6 +1,7 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { emailSchema } from "@libras/shared";
 import { api } from "../../src/api";
 import { BookIllustration } from "../../src/components/BookIllustration";
@@ -10,7 +11,7 @@ import { TextField } from "../../src/components/TextField";
 import { useScreenTop } from "../../src/hooks/useScreenTop";
 import { useForgotPassword } from "../../src/password/ForgotPasswordContext";
 import { check } from "../../src/sign-up/validate";
-import { colors, fontFamily, fontSize, radii, spacing } from "../../src/theme/tokens";
+import { colors, fontFamily, fontSize, minTouchTarget, radii, spacing } from "../../src/theme/tokens";
 
 /**
  * The first step of Forgot password, opened from "Forgot password?" on
@@ -21,6 +22,7 @@ import { colors, fontFamily, fontSize, radii, spacing } from "../../src/theme/to
  */
 export default function ForgotPasswordEmailScreen() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const screenTop = useScreenTop();
   const { email: emailFromSignIn } = useLocalSearchParams<{ email?: string }>();
   const { email, setEmail } = useForgotPassword();
@@ -50,7 +52,7 @@ export default function ForgotPasswordEmailScreen() {
   return (
     <KeyboardAvoiding style={styles.screen}>
       <ScrollView
-        contentContainerStyle={[styles.content, { paddingTop: screenTop + 18 }]}
+        contentContainerStyle={[styles.content, { paddingTop: screenTop + 18, paddingBottom: insets.bottom + spacing.xl }]}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
@@ -87,7 +89,7 @@ export default function ForgotPasswordEmailScreen() {
             loading={sending}
             testID="forgot-password-continue"
           />
-          <Pressable onPress={() => router.back()} accessibilityRole="link" hitSlop={8} testID="forgot-password-back">
+          <Pressable onPress={() => router.back()} accessibilityRole="link" style={styles.backTarget} testID="forgot-password-back">
             <Text style={styles.back}>Back to sign in</Text>
           </Pressable>
         </View>
@@ -117,5 +119,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.screen,
   },
   form: { alignSelf: "stretch", paddingHorizontal: 22, marginTop: spacing.xxl, gap: spacing.xl },
+  backTarget: { minHeight: minTouchTarget, justifyContent: "center", alignItems: "center", paddingHorizontal: spacing.md },
   back: { fontFamily: fontFamily.regular, fontSize: fontSize.body, color: colors.textMuted, textAlign: "center" },
 });

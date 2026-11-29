@@ -45,12 +45,12 @@ export default function ChangePasswordScreen() {
 
   return (
     <NewPasswordForm
-      title="Change Password"
+      title="Change password"
       intro="Create a strong password to keep your LIBRAS account secure."
       submitLabel="Save changes"
       leadingFields={
         <PasswordField
-          label="Current Password"
+          label="Current password"
           placeholder="Enter current password"
           value={current}
           onChangeText={(text) => {

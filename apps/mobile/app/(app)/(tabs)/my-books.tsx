@@ -4,6 +4,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
 import { myBooksStartSegment } from "@libras/shared";
 import type { MyBooksSegment } from "@libras/shared";
+import { useAuth } from "../../../src/auth/AuthContext";
+import { useClearance } from "../../../src/clearance/useClearance";
 import { Toast } from "../../../src/components/Toast";
 import { useScreenTop } from "../../../src/hooks/useScreenTop";
 import { HoldsSegment } from "../../../src/my-books/HoldsSegment";
@@ -38,6 +40,9 @@ export default function MyBooksScreen() {
   const navigation = useNavigation<NavigationProp<{ "my-books": { segment?: string } }>>();
   const params = useLocalSearchParams<{ segment?: string }>();
   const { loans, holds, canBorrow, inLibraryOnly, attention, reload } = useMyBooks();
+  const { request } = useAuth();
+  const { state: clearance } = useClearance(request);
+  const goodStanding = clearance.status === "loaded" ? clearance.goodStanding : undefined;
   const screenTop = useScreenTop();
   const tabBarSpace = useTabBarSpace();
   const [chosen, setChosen] = useState<MyBooksSegment | undefined>(undefined);
@@ -128,7 +133,7 @@ export default function MyBooksScreen() {
             </View>
             {selected === undefined ? <ActivityIndicator color={colors.primary} style={styles.spinner} testID="my-books-loading" /> : null}
             {selected === "loans" ? <LoansSegment state={loans} reload={reload} /> : null}
-            {selected === "holds" ? <HoldsSegment state={holds} reload={reload} /> : null}
+            {selected === "holds" ? <HoldsSegment state={holds} reload={reload} goodStanding={goodStanding} /> : null}
             {selected === "saved" ? <SavedSegment onMessage={showMessage} /> : null}
           </>
         )}

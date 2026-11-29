@@ -1,5 +1,6 @@
 import { useRouter } from "expo-router";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { loanPolicyHelp } from "@libras/shared";
 import { useAuth } from "../../src/auth/AuthContext";
 import { DocumentIcon, ShieldIcon } from "../../src/components/OutlineIcons";
@@ -21,12 +22,16 @@ export default function HelpScreen() {
   const router = useRouter();
   const { request } = useAuth();
   const { state, reload } = useLoanPolicy(request);
+  const insets = useSafeAreaInsets();
   const screenTop = useScreenTop();
   const help = state.status === "loaded" ? loanPolicyHelp(state) : undefined;
 
   return (
     <View style={styles.screen}>
-      <ScrollView contentContainerStyle={[styles.content, { paddingTop: screenTop }]} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        contentContainerStyle={[styles.content, { paddingTop: screenTop, paddingBottom: insets.bottom + spacing.xxl }]}
+        showsVerticalScrollIndicator={false}
+      >
         <PushedHeader title="Help and policies" testID="help-back" />
         <View style={styles.body}>
           {state.status === "loading" ? <Text style={styles.paragraph} testID="help-loading">Loading your Loan Policy...</Text> : null}

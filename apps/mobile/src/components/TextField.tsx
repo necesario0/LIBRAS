@@ -2,7 +2,7 @@ import { useState } from "react";
 import type { ComponentRef, Ref } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import type { KeyboardTypeOptions, ReturnKeyTypeOptions, StyleProp, TextInputProps, ViewStyle } from "react-native";
-import { colors, controlHeight, fontFamily, fontSize, radii, spacing } from "../theme/tokens";
+import { colors, controlHeight, fontFamily, fontSize, lineHeightFor, radii, spacing } from "../theme/tokens";
 import { VisibilityIcon, VisibilityOffIcon } from "./icons";
 
 interface FieldLabelProps {
@@ -16,7 +16,7 @@ interface FieldLabelProps {
 /** The label above a field, with the red asterisk of a required one. */
 export function FieldLabel({ label, required, hint, size = fontSize.label }: FieldLabelProps) {
   return (
-    <Text style={[styles.label, { fontSize: size }]}>
+    <Text style={[styles.label, { fontSize: size, lineHeight: lineHeightFor(size) }]}>
       {label}
       {hint === undefined ? null : <Text style={styles.hint}>{` ${hint}`}</Text>}
       {required === true ? <Text style={styles.asterisk}>{" *"}</Text> : null}
@@ -133,7 +133,7 @@ export function TextField({
         style={[
           styles.field,
           focused && styles.fieldFocused,
-          (error !== undefined || invalid) && !focused && styles.fieldInvalid,
+          (error !== undefined || invalid) && styles.fieldInvalid,
         ]}
       >
         <TextInput
@@ -167,7 +167,7 @@ export function TextField({
 
 const styles = StyleSheet.create({
   group: { gap: spacing.xs + 1 },
-  label: { fontFamily: fontFamily.regular, color: colors.black },
+  label: { fontFamily: fontFamily.medium, color: colors.black },
   hint: { color: colors.hint },
   asterisk: { color: colors.error },
   field: {

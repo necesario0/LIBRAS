@@ -1,5 +1,5 @@
 import { ActivityIndicator, Pressable, StyleSheet, Text } from "react-native";
-import { colors, controlHeight, outlineButtonHeight, radii, typography } from "../theme/tokens";
+import { colors, fontFamily, minTouchTarget, outlineButtonHeight, radii, spacing, typography } from "../theme/tokens";
 
 type Tone = "primary" | "accent" | "muted" | "outline";
 
@@ -61,13 +61,15 @@ export function Button({ label, onPress, testID, tone = "primary", radius = radi
 
 const styles = StyleSheet.create({
   button: {
-    height: controlHeight,
+    minHeight: minTouchTarget,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.lg,
     alignItems: "center",
     justifyContent: "center",
     alignSelf: "stretch",
   },
-  outline: { height: outlineButtonHeight, borderWidth: 1, borderColor: colors.black },
+  outline: { minHeight: outlineButtonHeight, borderWidth: 1, borderColor: colors.black },
   disabled: { opacity: 0.5 },
-  label: { ...typography.body },
-  outlineLabel: { ...typography.note },
+  label: { ...typography.body, fontFamily: fontFamily.semiBold },
+  outlineLabel: { ...typography.note, fontFamily: fontFamily.semiBold },
 });

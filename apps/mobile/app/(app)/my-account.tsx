@@ -1,4 +1,4 @@
-import { ScrollView, StyleSheet, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ACCOUNT_TYPE_LABELS, memberFullName } from "@libras/shared";
 import { ReadOnlyField } from "../../src/account/ReadOnlyField";
@@ -6,7 +6,7 @@ import { useMember } from "../../src/auth/AuthContext";
 import { Avatar } from "../../src/components/Avatar";
 import { useScreenTop } from "../../src/hooks/useScreenTop";
 import { PushedHeader } from "../../src/navigation/PushedHeader";
-import { colors, spacing } from "../../src/theme/tokens";
+import { colors, fontFamily, fontSize, lineHeightFor, spacing } from "../../src/theme/tokens";
 
 const AVATAR = 105;
 
@@ -29,17 +29,18 @@ export default function MyAccountScreen() {
 
   return (
     <View style={[styles.screen, { paddingTop: screenTop }]}>
-      <PushedHeader title="My Account" testID="my-account-back" />
+      <PushedHeader title="My account" testID="my-account-back" />
 
-      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.xl }]} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.xxl }]} showsVerticalScrollIndicator={false}>
         <View style={styles.avatar}>
           <Avatar size={AVATAR} name={member} />
         </View>
         <View style={styles.fields}>
           <ReadOnlyField label="Full name" value={memberFullName(member)} testID="my-account-name" />
           <ReadOnlyField label="Email" value={member.email} testID="my-account-email" />
-          <ReadOnlyField label="Account Type (cannot be changed)" value={ACCOUNT_TYPE_LABELS[member.accountType]} testID="my-account-account-type" />
+          <ReadOnlyField label="Account type" value={ACCOUNT_TYPE_LABELS[member.accountType]} testID="my-account-account-type" last />
         </View>
+        <Text style={styles.note}>These account details are set at sign-up and cannot be changed in the app.</Text>
       </ScrollView>
     </View>
   );
@@ -47,7 +48,13 @@ export default function MyAccountScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.white },
-  content: { paddingTop: spacing.xl, gap: spacing.xl },
-  avatar: { alignItems: "center" },
-  fields: { paddingHorizontal: spacing.screen, gap: spacing.lg },
+  content: { paddingTop: spacing.xl, paddingHorizontal: spacing.home, gap: spacing.lg },
+  avatar: { alignItems: "center", marginBottom: spacing.xs },
+  fields: {},
+  note: {
+    fontFamily: fontFamily.regular,
+    fontSize: fontSize.small,
+    lineHeight: lineHeightFor(fontSize.small),
+    color: colors.textMuted,
+  },
 });

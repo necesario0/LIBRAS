@@ -7,7 +7,7 @@ import { BookIllustration } from "../src/components/BookIllustration";
 import { Button } from "../src/components/Button";
 import { ConsentText } from "../src/components/ConsentText";
 import { Wordmark } from "../src/components/Wordmark";
-import { colors, fontSize, fontFamily, radii, spacing } from "../src/theme/tokens";
+import { colors, fontSize, fontFamily, minTouchTarget, radii, spacing } from "../src/theme/tokens";
 
 /**
  * The root route. A signed-in Member who lands here (a fresh launch with a
@@ -57,7 +57,7 @@ function WelcomeScreen() {
           <Pressable
             onPress={() => router.push("/sign-in")}
             accessibilityRole="link"
-            hitSlop={8}
+            style={styles.signInTarget}
             testID="welcome-sign-in"
           >
             <Text style={styles.signIn}>already have an account?</Text>
@@ -81,7 +81,8 @@ const styles = StyleSheet.create({
     color: colors.black,
     textAlign: "center",
   },
-  actions: { alignSelf: "stretch", alignItems: "center", paddingHorizontal: spacing.screen, marginTop: 48, gap: spacing.md },
+  actions: { alignSelf: "stretch", alignItems: "center", paddingHorizontal: spacing.screen, marginTop: 48, gap: spacing.sm },
+  signInTarget: { minHeight: minTouchTarget, justifyContent: "center", paddingHorizontal: spacing.md },
   signIn: {
     fontFamily: fontFamily.regular,
     fontSize: fontSize.label,

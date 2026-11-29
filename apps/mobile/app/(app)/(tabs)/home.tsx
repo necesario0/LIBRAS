@@ -2,6 +2,7 @@ import { useFocusEffect, useIsFocused, useLocalSearchParams, useNavigation, useR
 import type { NavigationProp } from "expo-router/react-navigation";
 import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, BackHandler, Keyboard, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth, useMember } from "../../../src/auth/AuthContext";
 import { api } from "../../../src/api";
 import { useCatalogSearch } from "../../../src/catalog/useCatalogSearch";
@@ -69,6 +70,7 @@ export default function HomeScreen() {
   const member = useMember();
   const { request } = useAuth();
   const tabBarSpace = useTabBarSpace();
+  const insets = useSafeAreaInsets();
   const screenTop = useScreenTop();
   const search = useCatalogSearch(request);
   const [searchOn, setSearchOn] = useState(false);
@@ -213,7 +215,7 @@ export default function HomeScreen() {
 
       <ScrollView
         style={[styles.body, styles.modeBody]}
-        contentContainerStyle={[styles.bodyContent, styles.modeContent]}
+        contentContainerStyle={[styles.bodyContent, styles.modeContent, { paddingBottom: insets.bottom + spacing.xxl }]}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         showsVerticalScrollIndicator={false}

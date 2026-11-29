@@ -1,13 +1,14 @@
 import { useRouter } from "expo-router";
 import { ActivityIndicator, Text, View } from "react-native";
 import { isActiveHold } from "@libras/shared";
-import type { Hold } from "@libras/shared";
+import type { GoodStanding, Hold } from "@libras/shared";
 import { useAuth } from "../auth/AuthContext";
 import { Button } from "../components/Button";
 import { ClockIcon } from "../components/OutlineIcons";
 import { HoldRow } from "../holds/HoldRow";
 import { cancelHold, holdFailureMessage } from "../holds/useHolds";
 import type { HoldsState } from "../holds/useHolds";
+import { StandingNotice } from "../standing/StandingNotice";
 import { colors, radii } from "../theme/tokens";
 import { EmptyState } from "./EmptyState";
 import { panelStyles as styles } from "./panelStyles";
@@ -18,7 +19,15 @@ import { panelStyles as styles } from "./panelStyles";
  * expired, cancelled). A ready Hold shows the end of its Pickup Window and the
  * way to the Digital ID; a waiting or ready Hold can be cancelled.
  */
-export function HoldsSegment({ state, reload }: { state: HoldsState; reload: () => Promise<void> }) {
+export function HoldsSegment({
+  state,
+  reload,
+  goodStanding,
+}: {
+  state: HoldsState;
+  reload: () => Promise<void>;
+  goodStanding?: GoodStanding | undefined;
+}) {
   const router = useRouter();
   const { request } = useAuth();
 
@@ -52,12 +61,21 @@ export function HoldsSegment({ state, reload }: { state: HoldsState; reload: () 
       ) : null}
 
       {state.status === "loaded" && state.holds.length === 0 ? (
-        <EmptyState
-          icon={<ClockIcon color={colors.textMuted} size={28} />}
-          title="No Holds yet"
-          line="When a Book has no available Copy, open it and place a Hold to join the queue."
-          testID="holds-empty"
-        />
+        goodStanding !== undefined && !goodStanding.inGoodStanding ? (
+          <EmptyState
+            icon={<ClockIcon color={colors.textMuted} size={28} />}
+            title="No holds yet"
+            footer={<StandingNotice title="You can’t place a hold right now" reasons={goodStanding.reasons} from="tab" testID="holds-standing" />}
+            testID="holds-empty"
+          />
+        ) : (
+          <EmptyState
+            icon={<ClockIcon color={colors.textMuted} size={28} />}
+            title="No holds yet"
+            line="When a book has no available copy, open it and place a hold to join the queue."
+            testID="holds-empty"
+          />
+        )
       ) : null}
 
       {active.length > 0 ? (
