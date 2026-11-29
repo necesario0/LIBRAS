@@ -1,4 +1,4 @@
-import { MOST_BORROWED_WINDOW_DAYS, SUBJECTS, arrangeCatalogResults, buildCatalogIndexAsync, pickSuggestions, subjectFor, tokenize } from "@libras/shared";
+import { MOST_BORROWED_WINDOW_DAYS, SUBJECTS, arrangeCatalogResults, buildCatalogIndexAsync, pickSuggestions, subjectFor, tokenize, workKey } from "@libras/shared";
 import type {
   BookDetail,
   BookSearchResult,
@@ -25,6 +25,8 @@ interface Snapshot {
   subjects: Subject[];
   /** Every indexed Book with its Subject: what a browse (no search words) starts from. */
   books: Array<{ id: string; subject: Subject | null }>;
+  /** The Books of each work (`workKey`), for the other editions of a Book. */
+  works: Map<string, string[]>;
 }
 
 export interface CatalogSearchOutcome {
@@ -81,15 +83,50 @@ export class CatalogSearch {
     await this.#startRebuild();
   }
 
-  /** One Book with its Copy counts, summary and contents, read live from the database (not from the index), or undefined when there is no such Book. */
+  /**
+   * One Book with its Copy counts and texts, read live from the database (not from the index), or
+   * undefined when there is no such Book. With it: the other editions of its work (which Books
+   * share a work comes from the index, so a Book just added joins a moment later; their Copy
+   * counts are live), and its queue as plain counts and dates, read through the API's own
+   * connection so that no Member's Hold or Loan is ever named.
+   */
   async book(id: string): Promise<BookDetail | undefined> {
-    const [rows, texts] = await Promise.all([
+    const now = this.#clock.now();
+    const [rows, texts, queue, snapshot] = await Promise.all([
       this.#booksWithCopyCounts([id]),
-      this.#db.query<{ summary: string | null; contents: string | null }>("select summary, contents from public.books where id = $1", [id]),
+      this.#db.query<{ summary: string | null; contents: string | null; publisher: string | null }>(
+        "select summary, contents, publisher from public.books where id = $1",
+        [id],
+      ),
+      this.#db.query<{ waiting_holds: number; earliest_due_at: Date | null; has_overdue_loan: boolean }>(
+        `select (select count(*)::int from public.holds where book_id = $1 and status = 'waiting') as waiting_holds,
+                min(l.due_at) filter (where l.due_at >= $2) as earliest_due_at,
+                coalesce(bool_or(l.due_at < $2), false) as has_overdue_loan
+           from public.loans l
+           join public.copies c on c.id = l.copy_id
+          where c.book_id = $1 and l.returned_at is null`,
+        [id, now],
+      ),
+      this.#fresh(),
     ]);
     const row = rows[0];
     const text = texts.rows[0];
-    return row && text ? { ...toResult(row), summary: text.summary, contents: text.contents } : undefined;
+    const counts = queue.rows[0];
+    if (!row || !text || !counts) return undefined;
+    const book = toResult(row);
+    const work = workKey(book.title, book.authors);
+    const editionIds = (snapshot.works.get(work) ?? []).filter((other) => other !== id);
+    const editions = editionIds.length === 0 ? [] : (await this.#booksWithCopyCounts(editionIds)).map(toResult);
+    return {
+      ...book,
+      summary: text.summary,
+      contents: text.contents,
+      publisher: text.publisher,
+      otherEditions: newestThenTitle(editions.filter((edition) => workKey(edition.title, edition.authors) === work)),
+      waitingHoldCount: counts.waiting_holds,
+      earliestDueAt: counts.earliest_due_at?.toISOString() ?? null,
+      hasOverdueLoan: counts.has_overdue_loan,
+    };
   }
 
   /** The Subjects that have at least one Book, in table order, as of the current index. */
@@ -231,11 +268,19 @@ export class CatalogSearch {
     }));
     const books = snapshot.books.map((row) => ({ id: row.id, subject: subjectFor(row.lc_call_number) }));
     const present = new Set(books.map((book) => book.subject));
+    const works = new Map<string, string[]>();
+    for (const row of snapshot.books) {
+      const key = workKey(row.title, row.authors);
+      const ids = works.get(key);
+      if (ids) ids.push(row.id);
+      else works.set(key, [row.id]);
+    }
     const built: Snapshot = {
       revision: snapshot.revision,
       index: await buildCatalogIndexAsync(indexed),
       subjects: SUBJECTS.filter((subject) => present.has(subject)),
       books,
+      works,
     };
     this.#current = built; // the atomic swap: one assignment
     this.#logger.info(`Catalog search index built: ${indexed.length} Books, ${built.index.tokenCount} words (revision ${built.revision})`);

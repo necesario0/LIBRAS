@@ -266,12 +266,25 @@ export const BOOK_MESSAGES = {
 /** A Book id as it appears in `GET /catalog/books/:id`. */
 export const bookIdSchema = z.uuid(BOOK_MESSAGES.invalidId);
 
-/** One Book with its details and Copy counts: the fields a search result carries, plus the Book's own texts. */
+/**
+ * One Book with its details and Copy counts: the fields a search result carries, plus the Book's
+ * own texts, its other editions, and its queue as counts and dates that name no Member.
+ */
 export interface BookDetail extends BookSearchResult {
   /** What the Book is about, plain text as the library wrote it (line breaks kept). Null when the catalog has none. Search does not use it. */
   summary: string | null;
   /** The Book's table of contents, plain text as the library wrote it. Null when the catalog has none. Search does not use it. */
   contents: string | null;
+  /** The publisher as the library's accession list names it, for a citation. Null when the catalog has none. */
+  publisher: string | null;
+  /** The other Books of the same work (`workKey`) anywhere in the catalog, newest edition first (no year last). Empty when there are none. */
+  otherEditions: BookSearchResult[];
+  /** How many Holds wait in the Book's queue. A count only: never who placed them. */
+  waitingHoldCount: number;
+  /** The earliest due date still to come among the Book's Copies out on Loan (ISO 8601), or null when none is out or each one out is overdue. */
+  earliestDueAt: string | null;
+  /** Whether a Copy of the Book is out on a Loan past its due date. */
+  hasOverdueLoan: boolean;
 }
 
 /**
