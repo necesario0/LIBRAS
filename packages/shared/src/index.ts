@@ -64,6 +64,8 @@ export {
 } from "./library-hours.ts";
 export type { DailySchedule, LibraryHoursWindow, LibraryStatus } from "./library-hours.ts";
 export { contactLink } from "./contact-links.ts";
+export { CITATION_STYLES, CITATION_STYLE_LABELS, apaCitation, citation, mlaCitation } from "./citations.ts";
+export type { CitationStyle, CitedBook } from "./citations.ts";
 export type { AccountType } from "./accounts.ts";
 export { memberCollege, memberFullName } from "./members.ts";
 export { loanPolicyHelp } from "./loan-policy-help.ts";
