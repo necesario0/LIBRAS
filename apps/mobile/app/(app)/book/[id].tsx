@@ -43,7 +43,7 @@ export default function BookScreen() {
   const { request } = useAuth();
   const { height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  const { state, retry } = useBook(request, id);
+  const { state, retry, refresh } = useBook(request, id);
   // Whether the Member may borrow or place a Hold now; until it loads (or if it fails) the actions show as usual.
   const { state: standing } = useClearance(request);
   const goodStanding = standing.status === "loaded" ? standing.goodStanding : undefined;
@@ -218,7 +218,7 @@ export default function BookScreen() {
                   onCopyCitation={() => setCiting(true)}
                 />
                 <BorrowAction book={state.book} accountType={member.accountType} goodStanding={goodStanding} loans={loans} />
-                <HoldAction book={state.book} accountType={member.accountType} goodStanding={goodStanding} loans={loans} />
+                <HoldAction book={state.book} accountType={member.accountType} goodStanding={goodStanding} loans={loans} onPlaced={() => void refresh()} />
                 <OtherEditions editions={state.book.otherEditions} onOpen={(other) => router.replace({ pathname: "/book/[id]", params: { id: other } })} />
                 <CitationSheet
                   book={state.book}

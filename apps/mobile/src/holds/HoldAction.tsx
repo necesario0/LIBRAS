@@ -31,11 +31,14 @@ export function HoldAction({
   accountType,
   goodStanding,
   loans,
+  onPlaced,
 }: {
   book: BookDetail;
   accountType: AccountType;
   goodStanding: GoodStanding | undefined;
   loans: LoansState;
+  /** Called once a Hold is placed, so the Book page can read its queue again. */
+  onPlaced: () => void;
 }) {
   const router = useRouter();
   const { request } = useAuth();
@@ -83,6 +86,7 @@ export function HoldAction({
     try {
       await placeHold(request, book.id);
       await reload();
+      onPlaced();
     } catch (error) {
       setFailure(holdFailureMessage(error, "Your hold could not be placed. Please try again."));
     } finally {
