@@ -3,12 +3,14 @@ import type { ReactNode } from "react";
 import { Animated, KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { colors, fontFamily, fontSize, lineHeightFor, radii, spacing } from "../theme/tokens";
+import { ToastOutlet } from "./ToastProvider";
 
 /**
  * A bottom sheet over a dimmed screen, in the approved Tier 3 preview's style:
  * a pinned grabber and heading (with an optional action at its right, such as
  * Reset), scrollable content (capped at 86% of the screen), and an optional
- * pinned footer so primary actions stay reachable without scrolling.
+ * pinned footer so primary actions stay reachable without scrolling. A toast
+ * shown while it is open is drawn over it (`ToastOutlet`).
  */
 export function BottomSheet({
   visible,
@@ -69,6 +71,8 @@ export function BottomSheet({
             <View style={[styles.footer, { paddingBottom: insets.bottom + spacing.lg }]}>{footer}</View>
           )}
         </Animated.View>
+        {/* The sheet is a window of its own: a toast shown while it is open is drawn in it, over the sheet. */}
+        <ToastOutlet />
       </KeyboardAvoidingView>
     </Modal>
   );
