@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { randomInt, randomUUID } from "node:crypto";
 import { after, before, describe, it } from "node:test";
-import { HOME_SHELF_LENGTH } from "@libras/shared";
+import { HOME_SHELF_LENGTH, subjectFor } from "@libras/shared";
 import type { CopyStatus, HomeResponse, HomeShelf } from "@libras/shared";
 import { createTestAccount, createTestMember, createTestMemberOfType, signInDirect, startTestApi } from "../src/testing/index.ts";
 import type { TestApi, TestMember } from "../src/testing/index.ts";
@@ -231,8 +231,17 @@ describe("GET /home", () => {
     });
 
     it("is left out when the top Subject has nothing on the shelf", async () => {
+      // The local database may hold a seeded catalog: pick a Subject none of whose Books has a Copy on the shelf.
+      const { rows } = await api.db.query<{ lc_call_number: string | null }>(
+        `select distinct b.lc_call_number from public.books b join public.copies c on c.book_id = b.id where c.status = 'available'`,
+      );
+      const onShelf = new Set(rows.map((row) => subjectFor(row.lc_call_number)));
+      const call = ["RS 91 .X", "V 23 .X", "U 15 .X", "VK 555 .X", "Z 665 .X", "QE 28 .X", "RT 41 .X", "TX 911 .X", "GV 341 .X", "BJ 1012 .X"].find(
+        (candidate) => !onShelf.has(subjectFor(candidate)),
+      );
+      assert.ok(call, "every candidate Subject has a Copy on the shelf in this database");
       const member = await student("CCIS");
-      const out = await addBook(`Pharmacy out ${randomUUID()}`, ["on_loan"], { call: "RS 91 .X" });
+      const out = await addBook(`Nothing on the shelf ${randomUUID()}`, ["on_loan"], { call });
       await borrow(member, out, 1, 400);
       assert.equal(await shelf(member, "available_now"), undefined);
     });
