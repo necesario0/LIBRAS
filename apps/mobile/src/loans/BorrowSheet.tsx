@@ -57,7 +57,7 @@ function BorrowSteps({ book, due, onClose }: { book: BookDetail; due: string; on
           <Text style={styles.note}>Ask at the desk where it is shelved.</Text>
         ) : (
           <View style={styles.callNumber}>
-            <CallNumber value={book.lcCallNumber} testID="borrow-sheet-call-number" />
+            <CallNumber value={book.lcCallNumber} testID="borrow-sheet-call-number" toastTestID="borrow-sheet-toast" />
           </View>
         )}
       </Step>
