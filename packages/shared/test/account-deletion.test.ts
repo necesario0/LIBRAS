@@ -5,6 +5,7 @@ import type { ClearanceLoan, UnsettledFine } from "../src/index.ts";
 
 const loan = (bookTitle: string): ClearanceLoan => ({
   loanId: bookTitle,
+  bookId: `book-${bookTitle}`,
   bookTitle,
   accessionNumber: "LT-1",
   dueAt: "2026-11-19T15:59:59.999Z",
@@ -13,6 +14,7 @@ const loan = (bookTitle: string): ClearanceLoan => ({
 
 const fine = (amountCentavos: number): UnsettledFine => ({
   loanId: String(amountCentavos),
+  bookId: "settle-me",
   bookTitle: "Settle Me",
   accessionNumber: "LT-2",
   amountCentavos,

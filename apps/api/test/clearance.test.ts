@@ -31,11 +31,12 @@ describe("Clearance", () => {
   const clearanceAtDesk = async (member: TestMember): Promise<Clearance> => (await identifyAtDesk(lita, member)).member.clearance;
   /** The Librarian lends a new Copy of a new Book to the Member on 12 Nov at 10:00 in Manila: due the end of 19 Nov. */
   const lend = async (member: TestMember, title = "Not Yet Cleared") => {
-    const copy = (await h.addBook(title)).copies[0] as TestCopy;
+    const book = await h.addBook(title);
+    const copy = book.copies[0] as TestCopy;
     at("2026-11-12 10:00");
     const response = await h.lendAtDesk(lita, member, copy.barcode);
     assert.equal(response.status, 201, await response.clone().text());
-    return { copy, loanId: ((await response.json()) as ConfirmLoanResponse).loan.id };
+    return { bookId: book.id, copy, loanId: ((await response.json()) as ConfirmLoanResponse).loan.id };
   };
   const giveBack = async (copy: TestCopy): Promise<ReturnedLoan> => {
     const response = await h.send("POST", "/desk/returns", lita.accessToken, { copy: copy.barcode });
@@ -71,7 +72,7 @@ describe("Clearance", () => {
 
   it("does not clear a Member whose Loan is out and on time, and names the Loan", async () => {
     const ana = await createTestMember(h.api(), { firstName: "Ana", lastName: "Santos" });
-    const { copy, loanId } = await lend(ana);
+    const { bookId, copy, loanId } = await lend(ana);
     at("2026-11-15 12:00");
 
     const expected: Clearance = {
@@ -79,6 +80,7 @@ describe("Clearance", () => {
       loansOut: [
         {
           loanId,
+          bookId,
           bookTitle: "Not Yet Cleared",
           accessionNumber: copy.accessionNumber,
           dueAt: "2026-11-19T15:59:59.999Z",
@@ -120,7 +122,7 @@ describe("Clearance", () => {
       [ana, "paid"],
       [ben, "waived"],
     ] as const) {
-      const { copy, loanId } = await lend(member, `Late ${outcome}`);
+      const { bookId, copy, loanId } = await lend(member, `Late ${outcome}`);
       at("2026-11-21 15:00");
       const returned = await giveBack(copy);
       assert.equal(returned.fine?.amountCentavos, 2 * RATE);
@@ -132,6 +134,7 @@ describe("Clearance", () => {
         unsettledFines: [
           {
             loanId,
+            bookId,
             bookTitle: `Late ${outcome}`,
             accessionNumber: copy.accessionNumber,
             amountCentavos: 2 * RATE,
@@ -175,10 +178,10 @@ describe("Clearance", () => {
       assert.equal(clearance.loansOut.length, 1);
       assert.equal(clearance.unsettledFines.length, 1);
       for (const loan of clearance.loansOut) {
-        assert.deepEqual(Object.keys(loan).sort(), ["accessionNumber", "bookTitle", "dueAt", "loanId", "overdue"]);
+        assert.deepEqual(Object.keys(loan).sort(), ["accessionNumber", "bookId", "bookTitle", "dueAt", "loanId", "overdue"]);
       }
       for (const fine of clearance.unsettledFines) {
-        assert.deepEqual(Object.keys(fine).sort(), ["accessionNumber", "amountCentavos", "bookTitle", "daysLate", "loanId", "returnedAt"]);
+        assert.deepEqual(Object.keys(fine).sort(), ["accessionNumber", "amountCentavos", "bookId", "bookTitle", "daysLate", "loanId", "returnedAt"]);
       }
       assert.ok(!whole.includes(lita.userId), "the Librarian's id is not in what is read");
     }

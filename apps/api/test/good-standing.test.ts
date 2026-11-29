@@ -5,6 +5,7 @@ import { clearanceOf, goodStandingOf } from "../src/standing/index.ts";
 
 const loan = (overdue: boolean): ClearanceLoan => ({
   loanId: "loan",
+  bookId: "book",
   bookTitle: "A Book",
   accessionNumber: "LT-1",
   dueAt: "2026-11-19T15:59:59.999Z",
@@ -12,6 +13,7 @@ const loan = (overdue: boolean): ClearanceLoan => ({
 });
 const fine: UnsettledFine = {
   loanId: "late",
+  bookId: "book",
   bookTitle: "A Book",
   accessionNumber: "LT-2",
   amountCentavos: 500,

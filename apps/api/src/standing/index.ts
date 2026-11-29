@@ -22,6 +22,7 @@ export interface Standing {
 
 interface LoanOutRow {
   id: string;
+  book_id: string;
   title: string;
   accession_number: string;
   due_at: Date;
@@ -29,6 +30,7 @@ interface LoanOutRow {
 
 interface UnsettledFineRow {
   loan_id: string;
+  book_id: string;
   title: string;
   accession_number: string;
   amount_centavos: number;
@@ -46,7 +48,7 @@ interface UnsettledFineRow {
  */
 export async function readStanding(scope: IdentityScope, memberId: string, now: Date): Promise<Standing> {
   const loans = await scope.query<LoanOutRow>(
-    `select l.id, b.title, c.accession_number, l.due_at
+    `select l.id, b.id as book_id, b.title, c.accession_number, l.due_at
        from public.loans l
        join public.copies c on c.id = l.copy_id
        join public.books b on b.id = c.book_id
@@ -55,7 +57,7 @@ export async function readStanding(scope: IdentityScope, memberId: string, now: 
     [memberId],
   );
   const fines = await scope.query<UnsettledFineRow>(
-    `select f.loan_id, b.title, c.accession_number, f.amount_centavos, f.days_late, f.fixed_at
+    `select f.loan_id, b.id as book_id, b.title, c.accession_number, f.amount_centavos, f.days_late, f.fixed_at
        from public.fines f
        join public.loans l on l.id = f.loan_id
        join public.copies c on c.id = l.copy_id
@@ -67,6 +69,7 @@ export async function readStanding(scope: IdentityScope, memberId: string, now: 
   return {
     loansOut: loans.rows.map((row) => ({
       loanId: row.id,
+      bookId: row.book_id,
       bookTitle: row.title,
       accessionNumber: row.accession_number,
       dueAt: row.due_at.toISOString(),
@@ -74,6 +77,7 @@ export async function readStanding(scope: IdentityScope, memberId: string, now: 
     })),
     unsettledFines: fines.rows.map((row) => ({
       loanId: row.loan_id,
+      bookId: row.book_id,
       bookTitle: row.title,
       accessionNumber: row.accession_number,
       amountCentavos: row.amount_centavos,

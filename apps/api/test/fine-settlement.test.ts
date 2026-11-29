@@ -101,6 +101,7 @@ describe("Settling a Fine at the desk", () => {
     assert.deepEqual(identified.member.clearance.unsettledFines, [
       {
         loanId: first.id,
+        bookId: (await loanOf(ana, first.id)).bookId,
         bookTitle: "Settle Me",
         accessionNumber: first.accessionNumber,
         amountCentavos: RATE,
@@ -109,6 +110,7 @@ describe("Settling a Fine at the desk", () => {
       },
       {
         loanId: second.id,
+        bookId: (await loanOf(ana, second.id)).bookId,
         bookTitle: "Settle Me",
         accessionNumber: second.accessionNumber,
         amountCentavos: 3 * RATE,

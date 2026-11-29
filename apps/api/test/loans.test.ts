@@ -67,6 +67,7 @@ describe("Confirming a Loan at the desk", () => {
         loansOut: [
           {
             loanId: body.loan.id,
+            bookId: book.id,
             bookTitle: "Data Structures In Practice",
             accessionNumber: copy.accessionNumber,
             dueAt: "2026-11-19T15:59:59.999Z",

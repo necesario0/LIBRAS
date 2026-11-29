@@ -16,6 +16,7 @@ describe("a count with its noun", () => {
 describe("what a Member owes in unsettled Fines", () => {
   const fine = (amountCentavos: number): UnsettledFine => ({
     loanId: String(amountCentavos),
+    bookId: "a-book",
     bookTitle: "A Book",
     accessionNumber: "LT-1",
     amountCentavos,
