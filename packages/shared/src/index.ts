@@ -169,6 +169,7 @@ export {
   catalogResultCount,
   catalogSortsFor,
   effectiveCatalogSort,
+  isBrowse,
   COPY_STATUSES,
   catalogSearchQuerySchema,
   catalogSearchQueryString,

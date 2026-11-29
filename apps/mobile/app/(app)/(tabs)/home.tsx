@@ -259,8 +259,8 @@ export default function HomeScreen() {
         showsVerticalScrollIndicator={false}
       >
         <SearchControls
-          filters={{ ...search.filters, sort: effectiveCatalogSort(search.query, search.filters.sort) }}
-          sorts={catalogSortsFor(search.query)}
+          filters={{ ...search.filters, sort: effectiveCatalogSort(search.query, search.filters) }}
+          sorts={catalogSortsFor(search.query, search.filters)}
           onChange={search.setFilters}
           onOpenPublished={openPublished}
           onOpenFilters={openFilters}

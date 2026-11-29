@@ -35,14 +35,19 @@ export const CATALOG_SORT_LABELS: Record<CatalogSort, string> = {
 /** How a browse (filters with no search words) is ordered unless the Member picks another sort: Best match needs words. */
 export const BROWSE_SORT: CatalogSort = "borrowed";
 
-/** The sort a search runs with: Best match turns into Most borrowed while there are no words (a browse), as the API does. */
-export function effectiveCatalogSort(query: string, sort: CatalogSort): CatalogSort {
-  return query.trim() === "" && sort === "best" ? BROWSE_SORT : sort;
+/** Whether a search for `query` with these filters is a browse: no words, and a filter that narrows the catalog. */
+export function isBrowse(query: string, filters: CatalogSearchFilters): boolean {
+  return query.trim() === "" && anyFilterOn(filters);
 }
 
-/** The orders the Sort menu offers: all four with words, and all but Best match for a browse. */
-export function catalogSortsFor(query: string): CatalogSort[] {
-  return query.trim() === "" ? CATALOG_SORTS.filter((sort) => sort !== "best") : [...CATALOG_SORTS];
+/** The sort a search runs with: Best match turns into Most borrowed for a browse, as the API does. */
+export function effectiveCatalogSort(query: string, filters: CatalogSearchFilters): CatalogSort {
+  return isBrowse(query, filters) && filters.sort === "best" ? BROWSE_SORT : filters.sort;
+}
+
+/** The orders the Sort menu offers: all four, but no Best match for a browse. */
+export function catalogSortsFor(query: string, filters: CatalogSearchFilters): CatalogSort[] {
+  return isBrowse(query, filters) ? CATALOG_SORTS.filter((sort) => sort !== "best") : [...CATALOG_SORTS];
 }
 
 /**

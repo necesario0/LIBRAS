@@ -156,13 +156,20 @@ describe("search pages (offset)", () => {
 });
 
 describe("the sort a browse offers", () => {
-  it("shows Most borrowed for Best match while there are no words, and every sort once there are", () => {
-    assert.equal(effectiveCatalogSort("", "best"), "borrowed");
-    assert.equal(effectiveCatalogSort("  ", "best"), "borrowed");
-    assert.equal(effectiveCatalogSort("", "title"), "title");
-    assert.equal(effectiveCatalogSort("law", "best"), "best");
-    assert.deepEqual(catalogSortsFor(""), ["newest", "title", "borrowed"]);
-    assert.deepEqual(catalogSortsFor("law"), ["best", "newest", "title", "borrowed"]);
+  const law = filters({ subjects: ["Law"] });
+
+  it("shows Most borrowed for Best match while a filter browses with no words", () => {
+    assert.equal(effectiveCatalogSort("", law), "borrowed");
+    assert.equal(effectiveCatalogSort("  ", filters({ availableNow: true })), "borrowed");
+    assert.equal(effectiveCatalogSort("", { ...law, sort: "title" }), "title");
+    assert.deepEqual(catalogSortsFor("", law), ["newest", "title", "borrowed"]);
+  });
+
+  it("keeps Best match and every sort once there are words, or while nothing is browsed", () => {
+    assert.equal(effectiveCatalogSort("law", law), "best");
+    assert.equal(effectiveCatalogSort("", DEFAULT_CATALOG_SEARCH_FILTERS), "best");
+    assert.deepEqual(catalogSortsFor("law", law), ["best", "newest", "title", "borrowed"]);
+    assert.deepEqual(catalogSortsFor("", DEFAULT_CATALOG_SEARCH_FILTERS), ["best", "newest", "title", "borrowed"]);
   });
 });
 
