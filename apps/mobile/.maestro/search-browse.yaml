@@ -1,0 +1,154 @@
+# Browsing the catalog by filters alone (#67) and paging the results. With an
+# empty bar, a Published filter of one year browses that year's Books at once:
+# Most borrowed first (the Sort menu has no Best match without words), 20 at a
+# time, "Showing 20 of 23 results" over them and Load more under them. Words
+# typed later search with the same filter, in Best match order again.
+# Needs the end-to-end API on port 3000 (npm run e2e starts it).
+appId: ph.edu.umak.libras
+---
+- launchApp:
+    clearState: true
+- runScript:
+    file: scripts/create-members.js
+- runScript:
+    file: scripts/create-browse.js
+
+# Sign in (a UMAK Student).
+- extendedWaitUntil:
+    visible: "SIGN UP"
+    timeout: 30000
+- tapOn:
+    id: welcome-sign-in
+- tapOn:
+    id: sign-in-email
+- inputText: ${output.email}
+- tapOn:
+    id: sign-in-password
+- inputText: ${output.password}
+- hideKeyboard
+- tapOn:
+    id: sign-in-continue
+- extendedWaitUntil:
+    visible: "Hi, Cobby"
+    timeout: 20000
+
+# Search mode with nothing typed: Best match, recent searches, nothing browsed yet.
+- tapOn:
+    id: search-open
+- extendedWaitUntil:
+    visible:
+      id: search-published
+    timeout: 10000
+- assertVisible:
+    id: search-sort
+    text: "Best match"
+- hideKeyboard
+
+# Published: the one year of the fixture. The sheet counts the browse live.
+- tapOn:
+    id: search-published
+- extendedWaitUntil:
+    visible:
+      id: published-sheet
+    timeout: 10000
+- tapOn:
+    id: filter-published-custom
+- retry:
+    maxRetries: 3
+    commands:
+      - tapOn:
+          id: filter-published-from
+      - waitForAnimationToEnd:
+          timeout: 3000
+      - eraseText: 4
+      - inputText: ${output.year}
+      - assertVisible:
+          id: filter-published-from
+          text: ${output.year}
+- retry:
+    maxRetries: 3
+    commands:
+      - tapOn:
+          id: filter-published-to
+      - waitForAnimationToEnd:
+          timeout: 3000
+      - eraseText: 4
+      - inputText: ${output.year}
+      - assertVisible:
+          id: filter-published-to
+          text: ${output.year}
+- extendedWaitUntil:
+    visible:
+      id: published-show
+      text: "Show 23 results"
+    timeout: 15000
+- hideKeyboard
+- tapOn:
+    id: published-show
+- extendedWaitUntil:
+    notVisible:
+      id: published-sheet
+    timeout: 10000
+
+# The first page: 20 of 23, Most borrowed (ties by title, so Volume 01 leads).
+- extendedWaitUntil:
+    visible: "Showing 20 of 23 results"
+    timeout: 15000
+- assertVisible:
+    id: search-sort
+    text: "Most borrowed"
+- assertVisible: ${output.first}
+- takeScreenshot: search-browse-first-page
+- tapOn:
+    id: search-sort
+- extendedWaitUntil:
+    visible:
+      id: search-sort-menu
+    timeout: 5000
+- assertNotVisible:
+    id: search-sort-best
+- assertVisible:
+    id: search-sort-borrowed
+    checked: true
+- takeScreenshot: search-browse-sort-menu
+- tapOn:
+    id: search-sort
+
+# Load more brings the last 3.
+- scrollUntilVisible:
+    element:
+      id: search-load-more
+    direction: DOWN
+- takeScreenshot: search-browse-load-more
+- tapOn:
+    id: search-load-more
+- scrollUntilVisible:
+    element: ${output.last}
+    direction: DOWN
+- assertNotVisible:
+    id: search-load-more
+- scrollUntilVisible:
+    element: "23 results"
+    direction: UP
+
+# Words search with the same filter, in Best match order again.
+- runFlow:
+    file: subflows/search-for.yaml
+    env:
+      QUERY: ${output.word}
+- extendedWaitUntil:
+    visible: "Showing 20 of 23 results"
+    timeout: 15000
+- assertVisible:
+    id: search-sort
+    text: "Best match"
+- assertVisible:
+    id: search-published
+    text: "Published: ${output.year} to ${output.year}"
+
+# Leave search mode and sign out.
+- runFlow: subflows/leave-search.yaml
+- runFlow: subflows/sign-out.yaml
+- extendedWaitUntil:
+    visible: "SIGN UP"
+    timeout: 20000

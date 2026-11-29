@@ -88,6 +88,10 @@ appId: ph.edu.umak.libras
       id: book-sheet
     timeout: 15000
 - assertVisible: "None available"
+# The queue line: nobody waits, and no Loan of its Copy has a due date to tell.
+- assertVisible:
+    id: book-queue
+    text: "No one waiting"
 - takeScreenshot: book-none-available
 - tapOn:
     id: book-close
@@ -114,9 +118,12 @@ appId: ph.edu.umak.libras
 - assertVisible:
     id: book-detail-title
     text: ${output.longTitle}
+# Each author is a link of its own, all but the last followed by a semicolon.
 - assertVisible:
     id: book-detail-authors
-    text: ${output.longAuthors}
+- assertVisible: "${output.longAuthor1};"
+- assertVisible: "${output.longAuthor2};"
+- assertVisible: ${output.longAuthor3}
 - assertVisible: ${output.longEdition}
 - assertVisible: "2021"
 - assertVisible: "2 of 3 available"

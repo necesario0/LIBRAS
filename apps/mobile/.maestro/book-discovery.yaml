@@ -1,0 +1,249 @@
+# The Book page for academic work (#85): the call number and the ISBN copy on a
+# tap, Copy citation offers APA 7th and MLA 9th, each confirmed by the toast.
+# Other editions of the work are listed and open in place of the sheet (sheets
+# never stack). An author searches the catalog for that author and the Subject
+# pill browses the Subject (Most borrowed first), both on Home without the
+# keyboard. A Book whose only Copy is out shows how many wait and when a Copy
+# is due; a Member who already has a Copy out reads so, in place of "Place a
+# hold" when no Copy is on the shelf and above "Borrow at the desk" when one is.
+# Needs the end-to-end API on port 3000 (npm run e2e starts it).
+appId: ph.edu.umak.libras
+---
+- launchApp:
+    clearState: true
+- runScript:
+    file: scripts/create-members.js
+- runScript:
+    file: scripts/create-discovery.js
+
+# Sign in (a UMAK Student).
+- extendedWaitUntil:
+    visible: "SIGN UP"
+    timeout: 30000
+- tapOn:
+    id: welcome-sign-in
+- tapOn:
+    id: sign-in-email
+- inputText: ${output.email}
+- tapOn:
+    id: sign-in-password
+- inputText: ${output.password}
+- hideKeyboard
+- tapOn:
+    id: sign-in-continue
+- extendedWaitUntil:
+    visible: "Hi, Cobby"
+    timeout: 20000
+
+- runFlow:
+    file: subflows/search-for.yaml
+    env:
+      QUERY: ${output.word}
+- extendedWaitUntil:
+    visible: "${output.title}, 3rd ed\\."
+    timeout: 15000
+
+# The 3rd edition: copy the call number and the ISBN.
+- tapOn: "${output.title}, 3rd ed\\."
+- extendedWaitUntil:
+    visible:
+      id: book-sheet
+    timeout: 15000
+- tapOn:
+    id: book-call-number
+- extendedWaitUntil:
+    visible:
+      id: book-toast
+      text: "Call number copied"
+    timeout: 5000
+- takeScreenshot: book-discovery-call-number-copied
+- tapOn:
+    id: book-isbn
+- extendedWaitUntil:
+    visible:
+      id: book-toast
+      text: "ISBN copied"
+    timeout: 5000
+
+# Copy citation: both styles in full, each copied with its own toast.
+- tapOn:
+    id: book-copy-citation
+- extendedWaitUntil:
+    visible:
+      id: citation-sheet
+    timeout: 10000
+- assertVisible:
+    id: citation-apa-text
+    text: ${output.apa}
+- assertVisible:
+    id: citation-mla-text
+    text: ${output.mla}
+- takeScreenshot: book-discovery-citation-sheet
+- tapOn:
+    id: citation-apa
+- extendedWaitUntil:
+    visible:
+      id: book-toast
+      text: "APA 7th citation copied"
+    timeout: 5000
+- assertNotVisible:
+    id: citation-sheet
+- tapOn:
+    id: book-copy-citation
+- extendedWaitUntil:
+    visible:
+      id: citation-mla
+    timeout: 10000
+- tapOn:
+    id: citation-mla
+- extendedWaitUntil:
+    visible:
+      id: book-toast
+      text: "MLA 9th citation copied"
+    timeout: 5000
+
+# Other editions: the 2nd opens in place of the 3rd, and lists the 3rd in turn.
+- scrollUntilVisible:
+    element:
+      id: book-other-editions
+    direction: DOWN
+- scrollUntilVisible:
+    element: "${output.title}, 2nd ed\\."
+    direction: DOWN
+- takeScreenshot: book-discovery-other-editions
+- tapOn: "${output.title}, 2nd ed\\."
+- extendedWaitUntil:
+    visible:
+      id: book-edition
+      text: "2nd ed."
+    timeout: 15000
+- scrollUntilVisible:
+    element: "${output.title}, 3rd ed\\."
+    direction: DOWN
+- tapOn:
+    id: book-close
+- extendedWaitUntil:
+    visible:
+      id: search-results
+    timeout: 10000
+- assertNotVisible:
+    id: book-sheet
+
+# An author searches the catalog for that author, filters cleared, keyboard down.
+- tapOn: "${output.title}, 3rd ed\\."
+- extendedWaitUntil:
+    visible:
+      id: book-author-0
+    timeout: 15000
+- tapOn:
+    id: book-author-0
+- extendedWaitUntil:
+    notVisible:
+      id: book-sheet
+    timeout: 10000
+- extendedWaitUntil:
+    visible:
+      id: search-input
+      text: ${output.author}
+    timeout: 10000
+- extendedWaitUntil:
+    visible: "1 result · older editions folded in"
+    timeout: 15000
+- assertVisible:
+    id: search-sort
+    text: "Best match"
+- assertVisible:
+    id: search-filters
+    text: "Filters"
+- takeScreenshot: book-discovery-author-search
+
+# The Subject pill browses the Subject, Most borrowed first.
+- tapOn: "${output.title}, 3rd ed\\."
+- extendedWaitUntil:
+    visible:
+      id: book-subject-link
+    timeout: 15000
+- tapOn:
+    id: book-subject-link
+- extendedWaitUntil:
+    notVisible:
+      id: book-sheet
+    timeout: 10000
+- extendedWaitUntil:
+    visible:
+      id: "search-filter-subject-Computer Science"
+    timeout: 10000
+- assertVisible: "Filters (1)"
+- assertVisible:
+    id: search-sort
+    text: "Most borrowed"
+- extendedWaitUntil:
+    visible:
+      id: search-results
+    timeout: 15000
+- assertVisible:
+    id: search-count
+    text: "(Showing [0-9]+ of [0-9]+ results|[0-9]+ results?).*"
+- takeScreenshot: book-discovery-subject-browse
+- tapOn:
+    id: "search-filter-subject-Computer Science"
+
+# The Member's only Copy of Kinetics is out with them: the queue line, and the notice in place of a Hold.
+- runFlow:
+    file: subflows/search-for.yaml
+    env:
+      QUERY: ${output.word}
+- extendedWaitUntil:
+    visible: ${output.kineticsTitle}
+    timeout: 15000
+- tapOn: ${output.kineticsTitle}
+- extendedWaitUntil:
+    visible:
+      id: book-queue
+    timeout: 15000
+- assertVisible:
+    id: book-queue
+    text: "No one waiting - next copy due [A-Z][a-z]{2} [0-9]{1,2}"
+- extendedWaitUntil:
+    visible:
+      id: book-current-loan
+    timeout: 15000
+- assertVisible: "You have this book out"
+- assertNotVisible:
+    id: hold-place
+- takeScreenshot: book-discovery-queue-and-current-loan
+- tapOn:
+    id: book-close
+- extendedWaitUntil:
+    visible:
+      id: search-results
+    timeout: 10000
+
+# Optics has a Copy on the shelf too: the notice sits above "Borrow at the desk", and leads to My Books.
+- tapOn: ${output.opticsTitle}
+- extendedWaitUntil:
+    visible:
+      id: book-current-loan
+    timeout: 15000
+- assertNotVisible:
+    id: book-queue
+- assertVisible:
+    id: book-borrow
+    below:
+      id: book-current-loan
+- takeScreenshot: book-discovery-current-loan-borrow
+- tapOn:
+    id: book-current-loan-link
+- extendedWaitUntil:
+    visible:
+      id: my-books-title
+    timeout: 15000
+- extendedWaitUntil:
+    visible: ${output.opticsTitle}
+    timeout: 15000
+
+# Sign out.
+- runFlow: subflows/sign-out.yaml
+- extendedWaitUntil:
+    visible: "SIGN UP"
+    timeout: 20000

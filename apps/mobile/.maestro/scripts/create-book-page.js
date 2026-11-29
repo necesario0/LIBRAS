@@ -5,6 +5,7 @@
 //   noneWord, noneTitle                               the Book with no Copy available
 //   longWord, longTitle, longAuthors, longEdition     a Book with a long title and three authors,
 //                                                     shaped like one in the real catalog
+//   longAuthor1, longAuthor2, longAuthor3             each of its authors
 //   visitorEmail, visitorPassword                     the Visitor
 //
 // Needs the end-to-end API on port 3000 (npm run e2e starts it).
@@ -69,6 +70,9 @@ output.noneTitle = noneTitle;
 output.longWord = longWord;
 output.longTitle = longTitle;
 output.longAuthors = longAuthors.join("; ");
+output.longAuthor1 = longAuthors[0];
+output.longAuthor2 = longAuthors[1];
+output.longAuthor3 = longAuthors[2];
 output.longEdition = "2021 edition";
 output.visitorEmail = visitor.email;
 output.visitorPassword = visitor.password;
