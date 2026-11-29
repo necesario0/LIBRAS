@@ -3,6 +3,7 @@ import { LIBRARY_UTC_OFFSET_HOURS } from "./library-hours.ts";
 import { formatLibraryTime, hasExactDueTime, isCurrentLoan, isLoanOverdue, libraryDaysBetween } from "./loans.ts";
 import type { Loan } from "./loans.ts";
 import { counted } from "./plural.ts";
+import { tokenize } from "./search/catalog-index.ts";
 
 /**
  * My Books: the app's tab for the Member's Loans and Holds (and Saved books). These rules decide what it opens on and when its tab shows a dot.
@@ -93,4 +94,26 @@ export function circulationStrips({ loans, holds, now }: { loans: readonly Loan[
   }
 
   return strips;
+}
+
+/** The Returned history offers a search once it holds more than this many Loans. */
+export const RETURNED_SEARCH_THRESHOLD = 5;
+
+/** The Returned history opens collapsed while the Member has Loans out (they come first), and expanded when nothing is out. */
+export function returnedHistoryOpensExpanded(currentLoanCount: number): boolean {
+  return currentLoanCount === 0;
+}
+
+/**
+ * The search of the Returned history, on the phone: the returned Loans whose
+ * Book or authors have a word starting with each word typed, in any order,
+ * ignoring case and accents. An empty search keeps them all.
+ */
+export function searchReturnedLoans(loans: readonly Loan[], query: string): Loan[] {
+  const wanted = tokenize(query);
+  if (wanted.length === 0) return [...loans];
+  return loans.filter((loan) => {
+    const words = tokenize([loan.bookTitle, ...loan.bookAuthors].join(" "));
+    return wanted.every((part) => words.some((word) => word.startsWith(part)));
+  });
 }
