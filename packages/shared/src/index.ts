@@ -346,3 +346,5 @@ export type {
 } from "./notifications.ts";
 export { LIBRARY_LOCATION, holdCalendarEvent, loanCalendarEvent } from "./calendar.ts";
 export type { CalendarEvent } from "./calendar.ts";
+export { borrowedHeading, borrowedReminder, deskSessionLoans } from "./desk-session-loans.ts";
+export type { DeskSessionLoan } from "./desk-session-loans.ts";
