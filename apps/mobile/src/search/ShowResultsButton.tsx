@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, Text } from "react-native";
-import { colors, fontFamily, fontSize, radii } from "../theme/tokens";
+import { colors, fontFamily, fontSize, lineHeightFor, radii, spacing } from "../theme/tokens";
 
 /**
  * What the closing button of a search sheet knows about the results:
@@ -32,13 +32,18 @@ export function ShowResultsButton({ results, onPress, testID }: { results: Resul
 
 const styles = StyleSheet.create({
   show: {
-    marginTop: 22,
-    minHeight: 48,
-    paddingVertical: 12,
-    borderRadius: radii.formButton,
+    minHeight: 50,
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.lg,
+    borderRadius: radii.pill,
     backgroundColor: colors.primary,
     alignItems: "center",
     justifyContent: "center",
   },
-  showText: { fontFamily: fontFamily.semiBold, fontSize: fontSize.note, lineHeight: 19, color: colors.white },
+  showText: {
+    fontFamily: fontFamily.semiBold,
+    fontSize: fontSize.note,
+    lineHeight: lineHeightFor(fontSize.note),
+    color: colors.white,
+  },
 });

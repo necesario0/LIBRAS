@@ -5,7 +5,7 @@ import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { BottomSheet } from "../components/BottomSheet";
 import { ShowResultsButton } from "./ShowResultsButton";
 import type { ResultsCount } from "./ShowResultsButton";
-import { colors, fontFamily, fontSize, radii, segmentShadow, spacing } from "../theme/tokens";
+import { colors, controlHeight, fontFamily, fontSize, lineHeightFor, radii, segmentShadow, spacing } from "../theme/tokens";
 
 /** The four Published choices, in order. */
 const PUBLISHED_CHOICES = [
@@ -92,7 +92,14 @@ export function PublishedSheet({
   };
 
   return (
-    <BottomSheet visible={visible} title="Published" onClose={onClose} closeLabel="Close Published" testID="published-sheet">
+    <BottomSheet
+      visible={visible}
+      title="Published"
+      onClose={onClose}
+      closeLabel="Close Published"
+      testID="published-sheet"
+      footer={<ShowResultsButton results={results} onPress={onClose} testID="published-show" />}
+    >
       <View style={styles.section}>
         <View style={styles.segments}>
           {PUBLISHED_CHOICES.map(({ key, label }) => {
@@ -103,12 +110,11 @@ export function PublishedSheet({
                 accessibilityRole="button"
                 accessibilityState={{ selected: on }}
                 onPress={() => choose(key)}
+                hitSlop={4}
                 style={[styles.segment, on && styles.segmentOn]}
                 testID={`filter-published-${key}`}
               >
-                <Text style={styles.segmentText} numberOfLines={1} adjustsFontSizeToFit>
-                  {label}
-                </Text>
+                <Text style={[styles.segmentText, on && styles.segmentTextOn]}>{label}</Text>
               </Pressable>
             );
           })}
@@ -124,6 +130,7 @@ export function PublishedSheet({
                 onChangeText={(text) => editRange(text, toText)}
                 keyboardType="number-pad"
                 maxLength={4}
+                hitSlop={YEAR_HIT_SLOP}
                 style={styles.year}
                 testID="filter-published-from"
               />
@@ -135,6 +142,7 @@ export function PublishedSheet({
                 onChangeText={(text) => editRange(fromText, text)}
                 keyboardType="number-pad"
                 maxLength={4}
+                hitSlop={YEAR_HIT_SLOP}
                 style={styles.year}
                 testID="filter-published-to"
               />
@@ -147,30 +155,58 @@ export function PublishedSheet({
           </>
         ) : null}
       </View>
-
-      <ShowResultsButton results={results} onPress={onClose} testID="published-show" />
     </BottomSheet>
   );
 }
 
+const YEAR_HIT_SLOP = { top: 2, bottom: 2, left: 0, right: 0 } as const;
+
 const styles = StyleSheet.create({
-  section: { marginTop: 20, gap: spacing.md },
-  segments: { flexDirection: "row", backgroundColor: colors.surface, borderRadius: radii.publishedChoices, padding: 3, gap: 3 },
-  segment: { flex: 1, alignItems: "center", justifyContent: "center", borderRadius: radii.publishedChoice, paddingVertical: spacing.sm, paddingHorizontal: 2 },
-  segmentOn: { backgroundColor: colors.white, boxShadow: segmentShadow },
-  segmentText: { fontFamily: fontFamily.medium, fontSize: fontSize.resultNote, lineHeight: 15, color: colors.black },
-  range: { flexDirection: "row", alignItems: "center", gap: 10 },
-  rangeText: { fontFamily: fontFamily.regular, fontSize: fontSize.action, lineHeight: 16, color: colors.black },
-  year: {
-    width: 84,
-    height: 38,
-    borderRadius: radii.field,
-    backgroundColor: colors.surface,
-    paddingHorizontal: 14,
-    paddingVertical: 0,
-    fontFamily: fontFamily.regular,
-    fontSize: fontSize.label,
-    color: colors.black,
+  section: { marginTop: spacing.sm, gap: spacing.lg },
+  segments: { flexDirection: "row", backgroundColor: colors.surface, borderRadius: radii.publishedChoices, padding: spacing.xs, gap: spacing.xs },
+  segment: {
+    flex: 1,
+    minHeight: controlHeight,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: radii.publishedChoice,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.xs,
   },
-  error: { fontFamily: fontFamily.regular, fontSize: fontSize.caption, lineHeight: 16, color: colors.danger },
+  segmentOn: { backgroundColor: colors.white, boxShadow: segmentShadow },
+  segmentText: {
+    fontFamily: fontFamily.medium,
+    fontSize: fontSize.caption,
+    lineHeight: lineHeightFor(fontSize.caption),
+    color: colors.ink,
+    textAlign: "center",
+  },
+  segmentTextOn: { fontFamily: fontFamily.semiBold },
+  range: { flexDirection: "row", alignItems: "center", gap: 10 },
+  rangeText: {
+    fontFamily: fontFamily.medium,
+    fontSize: fontSize.small,
+    lineHeight: lineHeightFor(fontSize.small),
+    color: colors.ink,
+  },
+  year: {
+    flex: 1,
+    height: controlHeight,
+    borderRadius: radii.yearInput,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 0,
+    textAlign: "center",
+    fontFamily: fontFamily.medium,
+    fontSize: fontSize.label,
+    color: colors.ink,
+  },
+  error: {
+    fontFamily: fontFamily.regular,
+    fontSize: fontSize.caption,
+    lineHeight: lineHeightFor(fontSize.caption),
+    color: colors.danger,
+  },
 });

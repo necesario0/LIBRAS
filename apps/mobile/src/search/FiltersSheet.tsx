@@ -1,11 +1,13 @@
 import { SUBJECT_LC_CLASSES } from "@libras/shared";
 import type { CatalogSearchFilters, Subject, UmakCollege } from "@libras/shared";
+import { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import { BottomSheet } from "../components/BottomSheet";
+import { ChevronDownIcon } from "../components/OutlineIcons";
 import { Toggle } from "../components/Toggle";
 import { ShowResultsButton } from "./ShowResultsButton";
 import type { ResultsCount } from "./ShowResultsButton";
-import { colors, fontFamily, fontSize, radii, spacing } from "../theme/tokens";
+import { colors, fontFamily, fontSize, lineHeightFor, minTouchTarget, radii, spacing } from "../theme/tokens";
 
 /** What the Subject part of the sheet lists: still loading, failed, or the options (the college's first). */
 export type SubjectOptions =
@@ -13,31 +15,36 @@ export type SubjectOptions =
   | { status: "error"; message: string }
   | { status: "loaded"; college: Subject[]; others: Subject[] };
 
+/** Strips verbose "(not ...)" exclusion clauses for compact mobile chips without changing shared Subject data. */
+function compactLcClasses(covers: string): string {
+  return covers.replace(/\s*\(not [^)]+\)/g, "");
+}
+
 function SubjectOption({ subject, on, onPress }: { subject: Subject; on: boolean; onPress: () => void }) {
+  const classes = compactLcClasses(SUBJECT_LC_CLASSES[subject]);
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ selected: on }}
-      accessibilityLabel={`${subject}, LC classes ${SUBJECT_LC_CLASSES[subject]}`}
+      accessibilityLabel={`${subject}, LC classes ${classes}`}
       onPress={onPress}
       style={[styles.option, on && styles.optionOn]}
       testID={`filter-subject-${subject}`}
     >
-      <Text style={styles.optionText}>{subject}</Text>
-      <Text style={[styles.optionClasses, on && styles.optionClassesOn]}>{SUBJECT_LC_CLASSES[subject]}</Text>
+      <Text style={[styles.optionText, on && styles.optionTextOn]}>
+        {subject}
+        {"  "}
+        <Text style={[styles.optionClasses, on && styles.optionClassesOn]}>{classes}</Text>
+      </Text>
     </Pressable>
   );
 }
 
 /**
- * The Filters bottom sheet of search mode (approved Tier 3 preview, less
- * Published, which has its own chip and sheet since 2026-11-21): the Subjects
- * that have Books (the Member's college's first, each with the LC classes it
- * covers) and the Latest edition only switch. A change applies at once, so the
- * button under it shows how many results the filters leave, live, or reads
- * "Done" before any search (the filters then wait for the next one). It closes
- * the sheet, as do the scrim and Android back. Reset turns the sheet's filters
- * off (Available now and Published keep their own chips).
+ * The Filters bottom sheet of search mode: the Latest edition only switch,
+ * followed by Subjects that have Books (the Member's college's open by default,
+ * with all other subjects behind an expandable row), and a pinned footer CTA
+ * showing live result counts (or "Done" before any search).
  */
 export function FiltersSheet({
   visible,
@@ -59,6 +66,15 @@ export function FiltersSheet({
   college: UmakCollege | null;
   results: ResultsCount;
 }) {
+  const [allExpanded, setAllExpanded] = useState(false);
+
+  // Open with "All subjects" collapsed unless a filter from it is already active.
+  useEffect(() => {
+    if (!visible) return;
+    const hasOtherChosen = subjects.status === "loaded" && filters.subjects.some((chosen) => subjects.others.includes(chosen));
+    setAllExpanded(hasOtherChosen);
+  }, [visible]);
+
   const toggleSubject = (subject: Subject) => {
     const on = filters.subjects.includes(subject);
     onChange({ subjects: on ? filters.subjects.filter((chosen) => chosen !== subject) : [...filters.subjects, subject] });
@@ -72,6 +88,8 @@ export function FiltersSheet({
     </View>
   );
 
+  const hasCollegeGroup = subjects.status === "loaded" && college !== null && subjects.college.length > 0;
+
   return (
     <BottomSheet
       visible={visible}
@@ -80,30 +98,13 @@ export function FiltersSheet({
       closeLabel="Close filters"
       testID="filters-sheet"
       headAction={
-        <Pressable accessibilityRole="button" onPress={onReset} hitSlop={8} testID="filters-reset">
+        <Pressable accessibilityRole="button" onPress={onReset} hitSlop={12} testID="filters-reset">
           <Text style={styles.link}>Reset</Text>
         </Pressable>
       }
+      footer={<ShowResultsButton results={results} onPress={onClose} testID="filters-show" />}
     >
-      <View style={styles.section}>
-        <Text style={styles.label}>SUBJECT</Text>
-        {subjects.status === "loading" ? <ActivityIndicator color={colors.primary} style={styles.spinner} testID="filters-subjects-loading" /> : null}
-        {subjects.status === "error" ? (
-          <Text style={styles.note} testID="filters-subjects-error">
-            {subjects.message}
-          </Text>
-        ) : null}
-        {subjects.status === "loaded" && college !== null && subjects.college.length > 0 ? (
-          <>
-            <Text style={styles.groupLabel}>{`For ${college}`}</Text>
-            {options(subjects.college)}
-            <Text style={styles.groupLabel}>All Subjects</Text>
-          </>
-        ) : null}
-        {subjects.status === "loaded" ? options(subjects.others) : null}
-      </View>
-
-      <View style={[styles.section, styles.toggleRow]}>
+      <View style={styles.toggleRow}>
         <View style={styles.toggleText}>
           <Text style={styles.toggleTitle}>Latest edition only</Text>
           <Text style={styles.toggleNote}>Older editions of the same book fold into one row.</Text>
@@ -116,36 +117,142 @@ export function FiltersSheet({
         />
       </View>
 
-      <ShowResultsButton results={results} onPress={onClose} testID="filters-show" />
+      <View style={styles.section}>
+        <Text style={styles.label}>SUBJECT</Text>
+        {subjects.status === "loading" ? <ActivityIndicator color={colors.primary} style={styles.spinner} testID="filters-subjects-loading" /> : null}
+        {subjects.status === "error" ? (
+          <Text style={styles.note} testID="filters-subjects-error">
+            {subjects.message}
+          </Text>
+        ) : null}
+        {hasCollegeGroup ? (
+          <>
+            <Text style={styles.groupLabel}>{`For ${college}`}</Text>
+            {options(subjects.college)}
+            {subjects.others.length > 0 ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityState={{ expanded: allExpanded }}
+                onPress={() => setAllExpanded((open) => !open)}
+                style={styles.expandRow}
+                testID="filters-all-subjects-toggle"
+              >
+                <Text style={styles.expandLabel}>
+                  {allExpanded ? `Hide all subjects (${subjects.others.length})` : `Show all subjects (${subjects.others.length})`}
+                </Text>
+                <View style={allExpanded ? styles.chevronOpen : undefined}>
+                  <ChevronDownIcon color={colors.textMuted} size={18} />
+                </View>
+              </Pressable>
+            ) : null}
+            {allExpanded ? options(subjects.others) : null}
+          </>
+        ) : null}
+        {subjects.status === "loaded" && !hasCollegeGroup ? options(subjects.others) : null}
+      </View>
     </BottomSheet>
   );
 }
 
 const styles = StyleSheet.create({
-  link: { fontFamily: fontFamily.medium, fontSize: fontSize.action, lineHeight: 16, color: colors.primary, paddingVertical: spacing.xs },
-  section: { marginTop: 20, gap: spacing.sm },
-  label: { fontFamily: fontFamily.semiBold, fontSize: fontSize.listLabel, lineHeight: 14, letterSpacing: 0.84, color: colors.textMuted },
-  groupLabel: { fontFamily: fontFamily.regular, fontSize: fontSize.caption, lineHeight: 16, color: colors.textMuted },
-  spinner: { alignSelf: "flex-start", marginVertical: spacing.sm },
-  note: { fontFamily: fontFamily.regular, fontSize: fontSize.caption, lineHeight: 16, color: colors.textSecondary },
-  options: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
-  option: {
+  link: {
+    fontFamily: fontFamily.semiBold,
+    fontSize: fontSize.label,
+    lineHeight: lineHeightFor(fontSize.label),
+    color: colors.primary,
+    paddingVertical: spacing.xs,
+  },
+  toggleRow: {
     flexDirection: "row",
-    alignItems: "baseline",
-    gap: 6,
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: spacing.md,
+    paddingTop: spacing.xs,
+    paddingBottom: spacing.md,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.surface,
+  },
+  toggleText: { flex: 1, gap: 2 },
+  toggleTitle: {
+    fontFamily: fontFamily.medium,
+    fontSize: fontSize.listRow,
+    lineHeight: lineHeightFor(fontSize.listRow),
+    color: colors.ink,
+  },
+  toggleNote: {
+    fontFamily: fontFamily.regular,
+    fontSize: fontSize.caption,
+    lineHeight: lineHeightFor(fontSize.caption),
+    color: colors.textMuted,
+  },
+  section: { marginTop: spacing.lg, gap: spacing.sm },
+  label: {
+    fontFamily: fontFamily.semiBold,
+    fontSize: fontSize.caption,
+    lineHeight: lineHeightFor(fontSize.caption),
+    letterSpacing: 0.6,
+    color: colors.textMuted,
+  },
+  groupLabel: {
+    fontFamily: fontFamily.regular,
+    fontSize: fontSize.caption,
+    lineHeight: lineHeightFor(fontSize.caption),
+    color: colors.textMuted,
+  },
+  spinner: { alignSelf: "flex-start", marginVertical: spacing.sm },
+  note: {
+    fontFamily: fontFamily.regular,
+    fontSize: fontSize.caption,
+    lineHeight: lineHeightFor(fontSize.caption),
+    color: colors.textSecondary,
+  },
+  options: { flexDirection: "row", flexWrap: "wrap", alignItems: "flex-start", gap: spacing.sm },
+  option: {
+    maxWidth: "100%",
+    minHeight: 40,
+    justifyContent: "center",
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.white,
     borderRadius: radii.option,
-    paddingVertical: 6,
-    paddingHorizontal: 11,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.md,
   },
-  optionOn: { backgroundColor: colors.accent, borderColor: colors.black },
-  optionText: { fontFamily: fontFamily.regular, fontSize: fontSize.action, lineHeight: 16, color: colors.black },
-  optionClasses: { fontFamily: fontFamily.monoLabel, fontSize: fontSize.lcClasses, lineHeight: 12, color: colors.textMuted },
-  optionClassesOn: { color: colors.black },
-  toggleRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.md },
-  toggleText: { flex: 1, gap: 2 },
-  toggleTitle: { fontFamily: fontFamily.medium, fontSize: fontSize.listRow, lineHeight: 19, color: colors.black },
-  toggleNote: { fontFamily: fontFamily.regular, fontSize: fontSize.resultNote, lineHeight: 15, color: colors.textMuted },
+  optionOn: { backgroundColor: colors.accent, borderColor: colors.accent },
+  optionText: {
+    fontFamily: fontFamily.regular,
+    fontSize: fontSize.action,
+    lineHeight: lineHeightFor(fontSize.action),
+    color: colors.ink,
+  },
+  optionTextOn: { fontFamily: fontFamily.semiBold },
+  optionClasses: {
+    fontFamily: fontFamily.monoLabel,
+    fontSize: fontSize.tag,
+    lineHeight: lineHeightFor(fontSize.tag),
+    color: colors.textMuted,
+  },
+  optionClassesOn: { color: colors.ink },
+  expandRow: {
+    marginTop: spacing.xs,
+    minHeight: minTouchTarget,
+    paddingVertical: spacing.sm + 2,
+    paddingHorizontal: spacing.md + 2,
+    borderRadius: radii.option,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: spacing.sm,
+  },
+  expandLabel: {
+    fontFamily: fontFamily.semiBold,
+    fontSize: fontSize.small,
+    lineHeight: lineHeightFor(fontSize.small),
+    color: colors.ink,
+    flexShrink: 1,
+  },
+  chevronOpen: { transform: [{ rotate: "180deg" }] },
 });

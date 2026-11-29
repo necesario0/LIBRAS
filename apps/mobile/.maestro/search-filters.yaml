@@ -54,10 +54,6 @@ appId: ph.edu.umak.libras
     timeout: 15000
 - tapOn:
     id: "filter-subject-Computer Science"
-- scrollUntilVisible:
-    element:
-      id: filters-show
-    direction: DOWN
 - assertVisible:
     id: filters-show
     text: "Done"
@@ -114,50 +110,38 @@ appId: ph.edu.umak.libras
     visible: "For CCIS"
     timeout: 15000
 - assertVisible: "SUBJECT"
+- assertVisible: "Latest edition only"
 - assertVisible:
     id: "filter-subject-Computer Science"
     below: "For CCIS"
-- assertVisible: "QA75-QA76.9, Q334-Q342"
+- assertVisible: ".*QA75-QA76.9, Q334-Q342.*"
 - assertVisible:
     id: "filter-subject-Mathematics"
     below: "For CCIS"
-- assertVisible: "All Subjects"
 - assertVisible:
-    text: "All Subjects"
+    id: filters-all-subjects-toggle
     below:
       id: "filter-subject-Computer Science"
 - takeScreenshot: search-filters-sheet
 
-# Computer Science, then Law: the button counts the results live.
+# Computer Science, then Law (inside All subjects): the pinned button counts results live.
 - tapOn:
     id: "filter-subject-Computer Science"
-- scrollUntilVisible:
-    element:
-      id: filters-show
-    direction: DOWN
 - extendedWaitUntil:
     visible: "Show 1 result"
     timeout: 15000
-# Up to the heading of the list, not just to Law: Law can show while "All
-# Subjects" is still above the top, and then "below" cannot be checked.
+- tapOn:
+    id: filters-all-subjects-toggle
 - scrollUntilVisible:
     element:
-      text: "All Subjects"
-    direction: UP
-- assertVisible:
-    id: "filter-subject-Law"
-    below: "All Subjects"
+      id: "filter-subject-Law"
+    direction: DOWN
 - tapOn:
     id: "filter-subject-Law"
-- scrollUntilVisible:
-    element:
-      id: filters-show
-    direction: DOWN
 - extendedWaitUntil:
     visible: "Show 2 results"
     timeout: 15000
 - assertNotVisible: "PUBLISHED"
-- assertVisible: "Latest edition only"
 - takeScreenshot: search-filters-sheet-chosen
 - tapOn:
     id: filters-show
@@ -252,11 +236,10 @@ appId: ph.edu.umak.libras
     maxRetries: 3
     commands:
       - tapOn:
-          id: published-sheet-title
-      - tapOn:
           id: filter-published-from
       - waitForAnimationToEnd:
           timeout: 3000
+      - eraseText: 4
       - inputText: "2000"
       - assertVisible:
           id: filter-published-from
@@ -265,11 +248,10 @@ appId: ph.edu.umak.libras
     maxRetries: 3
     commands:
       - tapOn:
-          id: published-sheet-title
-      - tapOn:
           id: filter-published-to
       - waitForAnimationToEnd:
           timeout: 3000
+      - eraseText: 4
       - inputText: "2005"
       - assertVisible:
           id: filter-published-to
@@ -285,11 +267,10 @@ appId: ph.edu.umak.libras
     maxRetries: 3
     commands:
       - tapOn:
-          id: published-sheet-title
-      - tapOn:
           id: filter-published-from
       - waitForAnimationToEnd:
           timeout: 3000
+      - eraseText: 4
       - inputText: "2010"
       - assertVisible:
           id: filter-published-from
@@ -304,11 +285,12 @@ appId: ph.edu.umak.libras
     maxRetries: 3
     commands:
       - tapOn:
-          id: published-sheet-title
+          id: filter-published-to
       - tapOn:
           id: filter-published-from
       - waitForAnimationToEnd:
           timeout: 3000
+      - eraseText: 4
       - inputText: "2000"
       - assertVisible:
           id: filter-published-from
@@ -333,18 +315,17 @@ appId: ph.edu.umak.libras
 - tapOn:
     id: search-filters
 - extendedWaitUntil:
-    visible: "All Subjects"
+    visible:
+      id: filters-all-subjects-toggle
     timeout: 15000
+- tapOn:
+    id: filters-all-subjects-toggle
 - scrollUntilVisible:
     element:
       id: "filter-subject-Law"
     direction: DOWN
 - tapOn:
     id: "filter-subject-Law"
-- scrollUntilVisible:
-    element:
-      id: filters-show
-    direction: DOWN
 - extendedWaitUntil:
     visible: "Show 0 results"
     timeout: 15000
@@ -375,10 +356,6 @@ appId: ph.edu.umak.libras
     visible:
       id: filters-sheet
     timeout: 10000
-- scrollUntilVisible:
-    element:
-      id: filter-latest-edition
-    direction: DOWN
 - assertVisible:
     id: filter-latest-edition
     checked: true

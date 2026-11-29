@@ -102,8 +102,8 @@ export const menuRowShadow = "0px 4px 6.5px rgba(0, 0, 0, 0.25)";
 /** A menu that pops up over the screen, such as Sort (approved Tier 3 preview: x 0, y 10, blur 30, black 20%). */
 export const popupMenuShadow = "0px 10px 30px rgba(0, 0, 0, 0.2)";
 
-/** The chosen Published choice of the Filters sheet (approved Tier 3 preview: x 0, y 1, blur 3, black 15%). */
-export const segmentShadow = "0px 1px 3px rgba(0, 0, 0, 0.15)";
+/** The chosen Published choice of the Published sheet (soft navy-tinted elevation). */
+export const segmentShadow = "0px 1px 2px rgba(17, 28, 78, 0.08)";
 
 /** The knob of an on and off switch (approved Tier 3 preview: x 0, y 1, blur 3, black 30%). */
 export const switchKnobShadow = "0px 1px 3px rgba(0, 0, 0, 0.3)";
@@ -218,8 +218,12 @@ export const radii = {
   outlineButton: 46,
   /** The Home search bar. */
   search: 65,
-  /** The sheet that holds a Book page. */
-  sheet: 38,
+  /** The sheet that holds a Book page or search filters. */
+  sheet: 26,
+  /** Unified pill radius for primary CTAs and rounded controls. */
+  pill: 999,
+  /** Rounded rectangle radius for compact year inputs in the Published sheet. */
+  yearInput: 12,
   /** The yellow call to action of the borrow flow ("Borrow", "View My Books", Figma 617:3570). */
   callToAction: 34,
   /** A Book cover on the Book page and on Successfully Borrowed. */
