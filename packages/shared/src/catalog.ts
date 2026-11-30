@@ -291,7 +291,7 @@ export interface CatalogSearchResponse {
  * The line over the results: "12 results", "1 result", or "Showing 20 of 64 results" while more
  * can be loaded, and whether older editions were folded into the rows shown.
  */
-export function catalogResultCount(response: { total: number; results: ReadonlyArray<{ olderEditions: readonly unknown[] }> }): string {
+export function catalogResultCount(response: Pick<CatalogSearchResponse, "total" | "results">): string {
   const { total, results } = response;
   const count = total === 1 ? "1 result" : total > results.length ? `Showing ${results.length} of ${total} results` : `${total} results`;
   return results.some((row) => row.olderEditions.length > 0) ? `${count} · older editions folded in` : count;

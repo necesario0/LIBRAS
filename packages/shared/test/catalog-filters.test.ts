@@ -11,7 +11,7 @@ import {
   effectiveCatalogSort,
   publishedFilterLabel,
 } from "../src/catalog.ts";
-import type { CatalogSearchFilters } from "../src/catalog.ts";
+import type { BookSearchResult, CatalogSearchFilters, CatalogSearchRow } from "../src/catalog.ts";
 
 /** What the API reads from the query string the app sends. */
 function readBack(queryString: string) {
@@ -174,8 +174,20 @@ describe("the sort a browse offers", () => {
 });
 
 describe("catalogResultCount: the line over the results", () => {
-  const rows = (count: number, folded = false) =>
-    Array.from({ length: count }, (_, i) => ({ olderEditions: folded && i === 0 ? [{}] : [] }));
+  const book = (id: string): BookSearchResult => ({
+    id,
+    title: `Book ${id}`,
+    authors: [],
+    edition: null,
+    publicationYear: null,
+    isbn: null,
+    lcCallNumber: null,
+    subject: null,
+    availableCopies: 1,
+    totalCopies: 1,
+  });
+  const rows = (count: number, folded = false): CatalogSearchRow[] =>
+    Array.from({ length: count }, (_, i) => ({ ...book(`b${i}`), olderEditions: folded && i === 0 ? [book("older")] : [] }));
 
   it("counts every result when all are shown", () => {
     assert.equal(catalogResultCount({ total: 1, results: rows(1) }), "1 result");
