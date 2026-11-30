@@ -5,6 +5,8 @@
 # Books dot is gone, and the Book page no longer sets a Copy aside: the Copy is available again.
 # Needs the end-to-end API on port 3000 (npm run e2e starts it).
 appId: ph.edu.umak.libras
+tags:
+  - holds
 ---
 - launchApp:
     clearState: true

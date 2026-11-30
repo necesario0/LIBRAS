@@ -13,6 +13,8 @@
 # Needs the end-to-end API on port 3000 (npm run e2e starts it). The emulator reaches
 # the API at 10.0.2.2, which airplane mode cuts off.
 appId: ph.edu.umak.libras
+tags:
+  - offline
 ---
 - runFlow:
     file: subflows/airplane-mode.yaml

@@ -4,6 +4,8 @@
 # Successfully Borrowed and My Books > Loans (non-renewable, with attention dot).
 # Also checks outside library hours checkout is refused at the API.
 appId: ph.edu.umak.libras
+tags:
+  - loans
 ---
 - launchApp:
     clearState: true

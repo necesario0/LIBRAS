@@ -12,6 +12,8 @@
 # is not in Good standing.
 # Needs the end-to-end API on port 3000 (npm run e2e starts it).
 appId: ph.edu.umak.libras
+tags:
+  - loans
 ---
 - launchApp:
     clearState: true

@@ -4,6 +4,8 @@
 # Visitor is not offered one: their tab is "Saved", with no segments.
 # Needs the end-to-end API on port 3000 (npm run e2e starts it).
 appId: ph.edu.umak.libras
+tags:
+  - holds
 ---
 - launchApp:
     clearState: true

@@ -3,6 +3,8 @@
 # "Open forms.gle" and opens the phone's browser, outside the app; coming back lands on the same screen.
 # Needs the end-to-end API on port 3000 (npm run e2e starts it).
 appId: ph.edu.umak.libras
+tags:
+  - home
 ---
 - launchApp:
     clearState: true

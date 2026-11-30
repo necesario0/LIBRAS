@@ -5,6 +5,8 @@
 # do instead, with no Loan numbers.
 # Needs the end-to-end API on port 3000 (npm run e2e starts it).
 appId: ph.edu.umak.libras
+tags:
+  - settings
 ---
 - launchApp:
     clearState: true

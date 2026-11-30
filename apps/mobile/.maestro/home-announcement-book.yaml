@@ -1,6 +1,8 @@
 # An Announcement that links to a Book: the button says "View book" and opens the Book page over the Announcement
 # screen; closing the page returns to the Announcement. Needs the end-to-end API on port 3000 (npm run e2e starts it).
 appId: ph.edu.umak.libras
+tags:
+  - home
 ---
 - launchApp:
     clearState: true

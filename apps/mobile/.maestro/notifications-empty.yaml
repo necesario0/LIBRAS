@@ -2,6 +2,8 @@
 # no badge, and the Notifications screen says in one line what will show there.
 # Needs the end-to-end API on port 3000 (npm run e2e starts it).
 appId: ph.edu.umak.libras
+tags:
+  - notifications
 ---
 - launchApp:
     clearState: true

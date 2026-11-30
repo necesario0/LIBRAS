@@ -1,6 +1,8 @@
 # With no Announcement running there is no banner and no placeholder: Home goes straight from the search bar to
 # the shelves. Needs the end-to-end API on port 3000 (npm run e2e starts it).
 appId: ph.edu.umak.libras
+tags:
+  - home
 ---
 - launchApp:
     clearState: true

@@ -4,6 +4,8 @@
 # the new one signs in, and an unverified account is sent to verification.
 # Needs the end-to-end API on port 3000 (npm run e2e starts it).
 appId: ph.edu.umak.libras
+tags:
+  - auth
 ---
 - launchApp:
     clearState: true
