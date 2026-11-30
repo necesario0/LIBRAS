@@ -163,6 +163,18 @@ npm run e2e -w @libras/mobile -- --tag home      # only the flows tagged home (r
 
 `npm run e2e` starts the end-to-end API (the one that captures emails; it refuses to run if another API already holds port 3000), starts the emulator if no device is connected, installs `build/libras.apk` and runs the flows in one `maestro test` call (`--tag` becomes `--include-tags`). It stops what it started. The emulator resumes from its Quick Boot snapshot; set `LIBRAS_COLD_BOOT=1` to boot it from scratch (`-no-snapshot`), for example when the snapshot went bad. It also runs `adb reverse` for the API port (`PORT`, default 3000) and for `tcp:54321`: the local API gives Announcement images at the local Supabase address (`http://127.0.0.1:54321`), which the device can only reach through that forward, and an APK built with `EXPO_PUBLIC_API_URL=http://127.0.0.1:3000` reaches the API the same way on the emulator and on a USB phone. Run the same commands when you try the app against a local API by hand. The flows run at the default text size: `npm run e2e` sets the device's font scale to 1.0 for the run and puts the device's own setting back afterwards, since at a larger size a tap into a long field lands mid-text and `eraseText` leaves part of it. Check larger text sizes by eye. It is not part of `npm test` because it needs an emulator.
 
+The emulator runs without a window (`-no-window`) unless `LIBRAS_EMULATOR_WINDOW=1` is set: the window brings the host clipboard, and on the API 26 image a copy in `book-discovery.yaml` could crash the clipboard service (`DeadSystemException`) and fail the flows after it. With the window shown, turn off clipboard sharing in the emulator's settings. For the run, `npm run e2e` also sets the three animation scales to 0 and puts them back afterwards.
+
+### Run time
+
+Measured on 2026-12-01 on the `Medium_Phone` AVD (API 26, x86, 16 GB Windows laptop), after `npm run db:reset`, with an end-to-end test APK and a Quick Boot snapshot: all 34 flows in **about 47.5 minutes** wall clock (46m50s in the flows, the rest booting and installing), down from about 112 minutes before the fast sign-in link and the trimmed flows. The slowest are `sign-in` (3m20), `loans` (2m46), `change-password` (2m39), `offline-cache` (2m23), `search-filters` (2m17) and `hold-ready` (2m12). On API 26, Maestro spends about 2.6 s on every tap (its view-hierarchy dump), whatever the flow does, so most of what is left is the number of taps.
+
+Use `--tag` while working on one area (the four `home` flows take about 2 minutes together) and run the whole suite before a pull request.
+
+### Recommended AVD
+
+For a faster run, create an API 34 or 35 AVD with an x86_64 Google APIs image (Android Studio > Device Manager > Create device > Pixel 7 or Medium Phone > the API 34 or 35 "Google APIs" x86_64 image, or `sdkmanager "system-images;android-35;google_apis;x86_64"` then `avdmanager create avd -n Pixel_API_35 -k "system-images;android-35;google_apis;x86_64" -d pixel_7`), build the APK for it (`LIBRAS_ABIS=x86_64 npm run build:apk -w @libras/mobile`) and run with `LIBRAS_AVD=Pixel_API_35`. A newer image should cut the per-tap cost, but that is not measured yet: the times above are from API 26, the AVD the flows are known to pass on, so run the whole suite once and update this section after switching.
+
 Checks that need no emulator: `npm run typecheck` and `npm run lint` from the repo root.
 
 ## Expo limitations that affect Tier 1
