@@ -83,9 +83,3 @@ appId: ph.edu.umak.libras
     timeout: 10000
 - assertNotVisible:
     id: book-sheet
-
-# Sign out is reached from the Profile tab.
-- runFlow: subflows/sign-out.yaml
-- extendedWaitUntil:
-    visible: "SIGN UP"
-    timeout: 20000

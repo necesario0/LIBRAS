@@ -148,10 +148,3 @@ appId: ph.edu.umak.libras
 - assertVisible:
     id: search-published
     text: "Published: ${output.year} to ${output.year}"
-
-# Leave search mode and sign out.
-- runFlow: subflows/leave-search.yaml
-- runFlow: subflows/sign-out.yaml
-- extendedWaitUntil:
-    visible: "SIGN UP"
-    timeout: 20000

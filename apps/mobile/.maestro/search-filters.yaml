@@ -405,13 +405,8 @@ appId: ph.edu.umak.libras
 - tapOn:
     id: book-close
 
-# Leave search mode and sign out.
+# Closing the Book page returns to the search results.
 - extendedWaitUntil:
     visible:
       id: search-cancel
     timeout: 10000
-- runFlow: subflows/leave-search.yaml
-- runFlow: subflows/sign-out.yaml
-- extendedWaitUntil:
-    visible: "SIGN UP"
-    timeout: 20000

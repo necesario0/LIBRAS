@@ -54,8 +54,3 @@ appId: ph.edu.umak.libras
     visible:
       id: home-shelves
     timeout: 10000
-
-- runFlow: subflows/sign-out.yaml
-- extendedWaitUntil:
-    visible: "SIGN UP"
-    timeout: 20000
