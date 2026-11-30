@@ -4,7 +4,8 @@
 # Notification is recorded. Nothing changes until they pull Home down: then the
 # red Good standing notice shows, the bell has a badge of 1, and the My Books tab
 # has its dot (Home reloads the shelves, Good standing, the unread count and the
-# Loans and Holds behind the dot).
+# Loans and Holds behind the dot). Announcements are removed first: one left
+# running by an earlier flow would be an unread Notification too.
 # Needs the end-to-end API on port 3000 (npm run e2e starts it).
 appId: ph.edu.umak.libras
 tags:
@@ -12,6 +13,7 @@ tags:
 ---
 - launchApp:
     clearState: true
+- runScript: scripts/clear-announcements.js
 - runScript: scripts/create-loans.js
 
 # The UMAK Student signs in. The emulator sometimes doubles the first character
