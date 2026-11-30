@@ -13,6 +13,7 @@ import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
 import { AuthProvider, useAuth } from "../src/auth/AuthContext";
+import { E2E_SIGN_IN_ENABLED } from "../src/auth/e2eSignIn";
 import { StartupError } from "../src/auth/StartupError";
 import { colors } from "../src/theme/tokens";
 
@@ -47,6 +48,8 @@ export default function RootLayout() {
  *   navigator and sends the Member to the welcome screen, and a link to one of
  *   them while signed out goes nowhere.
  * - sign-in, sign-up and forgot-password: only while signed out.
+ * - e2e-sign-in: only while signed out, and only in an end-to-end test build
+ *   (`E2E_SIGN_IN_ENABLED`); in any other build a link to it goes nowhere.
  * - the root route, terms and status: always. The root route sends a signed-in
  *   Member to `/home` and shows the welcome screen to everyone else.
  * While the stored session is being checked at launch the splash screen stays up.
@@ -73,6 +76,9 @@ function Navigator() {
         <Stack.Screen name="sign-in" />
         <Stack.Screen name="sign-up" />
         <Stack.Screen name="forgot-password" />
+      </Stack.Protected>
+      <Stack.Protected guard={!signedIn && E2E_SIGN_IN_ENABLED}>
+        <Stack.Screen name="e2e-sign-in" />
       </Stack.Protected>
       <Stack.Screen name="terms" />
       <Stack.Screen name="status" />
