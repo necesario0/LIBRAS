@@ -153,6 +153,25 @@ const queryOffset = z
   .optional()
   .transform((value) => (value === undefined ? 0 : Number(value)));
 
+/** The filters a read query string carries, as the app holds them: a year range reads back as a custom Published range. */
+function queryFilters(query: {
+  sort: CatalogSort;
+  availableNow: boolean;
+  latestEditionOnly: boolean;
+  subject: Subject[];
+  publishedFrom?: number | undefined;
+  publishedTo?: number | undefined;
+}): CatalogSearchFilters {
+  const { publishedFrom: from, publishedTo: to } = query;
+  return {
+    sort: query.sort,
+    availableNow: query.availableNow,
+    latestEditionOnly: query.latestEditionOnly,
+    subjects: query.subject,
+    published: from === undefined && to === undefined ? { kind: "any" } : { kind: "between", from: from ?? PUBLISHED_YEAR_MIN, to: to ?? PUBLISHED_YEAR_MAX },
+  };
+}
+
 /**
  * The query string of `GET /catalog/search`. `subject` may repeat (a Book in any
  * of them matches); `publishedFrom` and `publishedTo` are years, both included.
@@ -188,17 +207,9 @@ export const catalogSearchQuerySchema = z
   .refine((query) => query.publishedFrom === undefined || query.publishedTo === undefined || query.publishedFrom <= query.publishedTo, {
     error: CATALOG_SEARCH_MESSAGES.invalid,
   })
-  .refine(
-    (query) =>
-      query.q !== "" ||
-      query.availableNow ||
-      query.subject.length > 0 ||
-      query.publishedFrom !== undefined ||
-      query.publishedTo !== undefined ||
-      !query.latestEditionOnly,
-    { error: CATALOG_SEARCH_MESSAGES.queryRequired },
-  )
-  .transform((query) => (query.q === "" && query.sort === "best" ? { ...query, sort: BROWSE_SORT } : query));
+  // No words is a browse, which needs a filter that narrows the catalog, and has no best match: as the app decides (`isBrowse`).
+  .refine((query) => query.q !== "" || anyFilterOn(queryFilters(query)), { error: CATALOG_SEARCH_MESSAGES.queryRequired })
+  .transform((query) => ({ ...query, sort: effectiveCatalogSort(query.q, queryFilters(query)) }));
 
 /** A search as the API runs it once the query string is read: everything but the query text. */
 export type CatalogSearchCriteria = Omit<z.output<typeof catalogSearchQuerySchema>, "q">;
