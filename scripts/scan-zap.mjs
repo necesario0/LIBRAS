@@ -37,6 +37,8 @@ async function untilHealthy(timeoutMs = 60_000) {
   const deadline = performance.now() + timeoutMs;
   for (;;) {
     try {
+      // The API under scan on the loopback address: no TLS there.
+      // nosemgrep: typescript.react.security.react-insecure-request.react-insecure-request
       const response = await fetch(`${API_URL}/health`);
       if (response.ok) return;
     } catch {
