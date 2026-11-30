@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { describe, it } from "node:test";
 import {
   emulatorArgs,
+  e2eDeviceSettings,
   isAbiCompatible,
   maestroTestArgs,
   parseAdbDevices,
@@ -153,8 +154,8 @@ describe("maestroTestArgs", () => {
 });
 
 describe("emulatorArgs", () => {
-  it("uses Quick Boot by default", () => {
-    assert.deepEqual(emulatorArgs("Medium_Phone", {}), ["-avd", "Medium_Phone", "-no-boot-anim", "-no-audio"]);
+  it("uses Quick Boot and no window by default", () => {
+    assert.deepEqual(emulatorArgs("Medium_Phone", {}), ["-avd", "Medium_Phone", "-no-window", "-no-boot-anim", "-no-audio"]);
   });
 
   it("cold boots without the snapshot when LIBRAS_COLD_BOOT=1", () => {
@@ -162,8 +163,24 @@ describe("emulatorArgs", () => {
       "-avd",
       "Medium_Phone",
       "-no-snapshot",
+      "-no-window",
       "-no-boot-anim",
       "-no-audio",
+    ]);
+  });
+
+  it("shows the window when LIBRAS_EMULATOR_WINDOW=1", () => {
+    assert.deepEqual(emulatorArgs("Medium_Phone", { LIBRAS_EMULATOR_WINDOW: "1" }), ["-avd", "Medium_Phone", "-no-boot-anim", "-no-audio"]);
+  });
+});
+
+describe("e2eDeviceSettings", () => {
+  it("sets the default text size and turns the three animation scales off", () => {
+    assert.deepEqual(e2eDeviceSettings(), [
+      { namespace: "system", key: "font_scale", value: "1.0" },
+      { namespace: "global", key: "window_animation_scale", value: "0" },
+      { namespace: "global", key: "transition_animation_scale", value: "0" },
+      { namespace: "global", key: "animator_duration_scale", value: "0" },
     ]);
   });
 });

@@ -111,8 +111,32 @@ export function maestroTestArgs(maestroDir, args, existsFn) {
 /**
  * The emulator command line for an AVD. It resumes from the Quick Boot snapshot, which takes seconds; set
  * LIBRAS_COLD_BOOT=1 to boot from scratch (slower, but clears a snapshot that went bad).
+ *
+ * It runs without a window, which also leaves out the host clipboard: with a window the emulator shares the
+ * clipboard with the computer, and on API 26 a clipboard update from the computer that lands while the app
+ * copies (the Book page's call number, ISBN and citations) crashes Android's clipboard service
+ * (DeadSystemException), and every flow after it in the same Maestro run fails. Set LIBRAS_EMULATOR_WINDOW=1
+ * to watch the run; turn off clipboard sharing in the emulator's Extended controls > Settings then.
  */
 export function emulatorArgs(avd, env) {
   const coldBoot = env.LIBRAS_COLD_BOOT === "1" ? ["-no-snapshot"] : [];
-  return ["-avd", avd, ...coldBoot, "-no-boot-anim", "-no-audio"];
+  const window = env.LIBRAS_EMULATOR_WINDOW === "1" ? [] : ["-no-window"];
+  return ["-avd", avd, ...coldBoot, ...window, "-no-boot-anim", "-no-audio"];
+}
+
+/**
+ * The device settings a run uses, whatever the phone is set to; the runner puts the phone's own values back
+ * afterwards.
+ * - The default text size: at a larger size a long field's text is wider than the field, a tap lands mid-text
+ *   and eraseText leaves the part after the cursor, and screens scroll differently. Check larger sizes by eye.
+ * - No animations: Maestro waits for the screen to settle after each step, and with animations off it settles
+ *   at once (the usual setting for UI tests).
+ */
+export function e2eDeviceSettings() {
+  return [
+    { namespace: "system", key: "font_scale", value: "1.0" },
+    { namespace: "global", key: "window_animation_scale", value: "0" },
+    { namespace: "global", key: "transition_animation_scale", value: "0" },
+    { namespace: "global", key: "animator_duration_scale", value: "0" },
+  ];
 }
