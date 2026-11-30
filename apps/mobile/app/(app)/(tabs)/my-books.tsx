@@ -118,6 +118,8 @@ export default function MyBooksScreen() {
         style={styles.scroll}
         contentContainerStyle={[styles.content, { paddingTop: screenTop, paddingBottom: tabBarSpace }]}
         showsVerticalScrollIndicator={false}
+        // The Returned search's clear button clears on the first tap, with the keyboard up.
+        keyboardShouldPersistTaps="handled"
         refreshControl={refreshControl}
         testID="my-books-scroll"
       >
