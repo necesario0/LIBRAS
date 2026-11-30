@@ -138,11 +138,13 @@ appId: ph.edu.umak.libras
     text: "Saved"
 - tapOn:
     id: book-save
+# The toast's message sits beside book-toast in the accessibility tree, not inside it:
+# wait for the message, then check the toast.
 - extendedWaitUntil:
-    visible:
-      id: book-toast
-      text: "We could not remove this Book.*"
+    visible: "We could not remove this Book.*"
     timeout: 30000
+- assertVisible:
+    id: book-toast
 - assertVisible:
     id: book-save-label
     text: "Saved"
