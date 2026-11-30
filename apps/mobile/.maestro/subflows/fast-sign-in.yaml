@@ -1,0 +1,9 @@
+# Signs ${EMAIL} in with ${PASSWORD} through the end-to-end test link
+# libras://e2e-sign-in (app/e2e-sign-in.tsx), without the sign-in form; the
+# caller waits for whatever should come next. Call it while signed out, on the
+# welcome screen. The link works only in an APK built with EXPO_PUBLIC_E2E=1
+# against an http API (npm run build:apk does that). The form itself is tested
+# by sign-in.yaml and change-password.yaml, which use subflows/sign-in.yaml.
+appId: ph.edu.umak.libras
+---
+- openLink: libras://e2e-sign-in?email=${encodeURIComponent(EMAIL)}&password=${encodeURIComponent(PASSWORD)}

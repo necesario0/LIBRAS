@@ -17,7 +17,7 @@ tags:
     visible: "SIGN UP"
     timeout: 30000
 - runFlow:
-    file: subflows/sign-in.yaml
+    file: subflows/fast-sign-in.yaml
     env:
       EMAIL: ${output.email}
       PASSWORD: ${output.password}
@@ -129,7 +129,7 @@ tags:
 
 # A Visitor sees the Book and is told they cannot borrow.
 - runFlow:
-    file: subflows/sign-in.yaml
+    file: subflows/fast-sign-in.yaml
     env:
       EMAIL: ${output.visitorEmail}
       PASSWORD: ${output.visitorPassword}

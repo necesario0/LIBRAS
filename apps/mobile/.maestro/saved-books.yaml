@@ -18,7 +18,7 @@ tags:
     visible: "SIGN UP"
     timeout: 30000
 - runFlow:
-    file: subflows/sign-in.yaml
+    file: subflows/fast-sign-in.yaml
     env:
       EMAIL: ${output.email}
       PASSWORD: ${output.password}
@@ -315,7 +315,7 @@ tags:
     visible: "SIGN UP"
     timeout: 20000
 - runFlow:
-    file: subflows/sign-in.yaml
+    file: subflows/fast-sign-in.yaml
     env:
       EMAIL: ${output.visitorEmail}
       PASSWORD: ${output.visitorPassword}
