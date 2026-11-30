@@ -77,3 +77,42 @@ export function resolveFlowTargets(maestroDir, args, existsFn) {
   }
   return targets;
 }
+
+/**
+ * The arguments after `maestro test` for the CLI arguments of `npm run e2e`, so the whole run is one Maestro
+ * invocation (one JVM, one driver install):
+ * - none: every flow in `.maestro`;
+ * - flow names (`sign-in smoke`): those flows, failing fast when one does not exist;
+ * - `--tag <tag>` or `--tag=<tag>`, repeatable: every flow in `.maestro` tagged with any of them.
+ * Flow names and tags cannot be mixed.
+ */
+export function maestroTestArgs(maestroDir, args, existsFn) {
+  const tags = [];
+  const flows = [];
+  for (let i = 0; i < args.length; i++) {
+    const arg = args[i];
+    if (arg === "--tag" || arg.startsWith("--tag=")) {
+      const tag = arg === "--tag" ? args[++i] : arg.slice("--tag=".length);
+      if (!tag || tag.startsWith("-")) throw new Error("--tag needs a tag, for example --tag smoke");
+      tags.push(tag);
+    } else if (arg.startsWith("-")) {
+      throw new Error(`Unknown option ${arg}. Pass flow names or --tag <tag>.`);
+    } else {
+      flows.push(arg);
+    }
+  }
+  if (tags.length > 0 && flows.length > 0) {
+    throw new Error("Pass either flow names or --tag, not both.");
+  }
+  if (tags.length > 0) return ["--include-tags", tags.join(","), maestroDir];
+  return resolveFlowTargets(maestroDir, flows, existsFn);
+}
+
+/**
+ * The emulator command line for an AVD. It resumes from the Quick Boot snapshot, which takes seconds; set
+ * LIBRAS_COLD_BOOT=1 to boot from scratch (slower, but clears a snapshot that went bad).
+ */
+export function emulatorArgs(avd, env) {
+  const coldBoot = env.LIBRAS_COLD_BOOT === "1" ? ["-no-snapshot"] : [];
+  return ["-avd", avd, ...coldBoot, "-no-boot-anim", "-no-audio"];
+}

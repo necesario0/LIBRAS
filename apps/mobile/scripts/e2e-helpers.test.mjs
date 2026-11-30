@@ -1,7 +1,14 @@
 import assert from "node:assert/strict";
 import { join } from "node:path";
 import { describe, it } from "node:test";
-import { isAbiCompatible, parseAdbDevices, resolveFlowTargets, selectCompatibleDevice } from "./e2e-helpers.mjs";
+import {
+  emulatorArgs,
+  isAbiCompatible,
+  maestroTestArgs,
+  parseAdbDevices,
+  resolveFlowTargets,
+  selectCompatibleDevice,
+} from "./e2e-helpers.mjs";
 
 describe("parseAdbDevices", () => {
   it("parses online, offline, and CRLF lines while skipping the header", () => {
@@ -100,5 +107,63 @@ describe("resolveFlowTargets", () => {
       () => resolveFlowTargets(dir, ["smoke", "missing-flow"], (path) => path.endsWith("smoke.yaml")),
       /Maestro flow not found:.*missing-flow\.yaml/,
     );
+  });
+});
+
+describe("maestroTestArgs", () => {
+  const dir = join("apps", "mobile", ".maestro");
+  const exists = () => true;
+
+  it("runs the whole .maestro directory in one invocation when no arguments are given", () => {
+    assert.deepEqual(maestroTestArgs(dir, [], exists), [dir]);
+  });
+
+  it("runs every named flow in one invocation", () => {
+    assert.deepEqual(maestroTestArgs(dir, ["sign-in", "smoke.yaml"], exists), [
+      join(dir, "sign-in.yaml"),
+      join(dir, "smoke.yaml"),
+    ]);
+  });
+
+  it("turns --tag into --include-tags over the whole directory", () => {
+    assert.deepEqual(maestroTestArgs(dir, ["--tag", "smoke"], exists), ["--include-tags", "smoke", dir]);
+  });
+
+  it("accepts --tag=<tag> and joins repeated tags with commas", () => {
+    assert.deepEqual(maestroTestArgs(dir, ["--tag=home", "--tag", "search"], exists), [
+      "--include-tags",
+      "home,search",
+      dir,
+    ]);
+  });
+
+  it("rejects --tag without a tag", () => {
+    assert.throws(() => maestroTestArgs(dir, ["--tag"], exists), /--tag needs a tag/);
+    assert.throws(() => maestroTestArgs(dir, ["--tag="], exists), /--tag needs a tag/);
+    assert.throws(() => maestroTestArgs(dir, ["--tag", "--tag", "smoke"], exists), /--tag needs a tag/);
+  });
+
+  it("rejects tags mixed with flow names, which would be ambiguous", () => {
+    assert.throws(() => maestroTestArgs(dir, ["sign-in", "--tag", "auth"], exists), /either flow names or --tag/);
+  });
+
+  it("rejects an unknown option instead of reading it as a flow name", () => {
+    assert.throws(() => maestroTestArgs(dir, ["--tags", "smoke"], exists), /Unknown option --tags/);
+  });
+});
+
+describe("emulatorArgs", () => {
+  it("uses Quick Boot by default", () => {
+    assert.deepEqual(emulatorArgs("Medium_Phone", {}), ["-avd", "Medium_Phone", "-no-boot-anim", "-no-audio"]);
+  });
+
+  it("cold boots without the snapshot when LIBRAS_COLD_BOOT=1", () => {
+    assert.deepEqual(emulatorArgs("Medium_Phone", { LIBRAS_COLD_BOOT: "1" }), [
+      "-avd",
+      "Medium_Phone",
+      "-no-snapshot",
+      "-no-boot-anim",
+      "-no-audio",
+    ]);
   });
 });

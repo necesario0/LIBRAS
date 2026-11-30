@@ -7,13 +7,15 @@
 // device (preferring an emulator), otherwise the AVD named by LIBRAS_AVD
 // (default Medium_Phone) is started and stopped again.
 // Arguments name one or more flows to run (`sign-in smoke` runs .maestro/sign-in.yaml
-// then .maestro/smoke.yaml on the same emulator); the default is all of them.
+// and .maestro/smoke.yaml), or pick flows by their Maestro tags (`--tag smoke`, repeatable);
+// the default is all of them. Either way Maestro runs once, on the same device.
+// The emulator resumes from its Quick Boot snapshot; LIBRAS_COLD_BOOT=1 boots it from scratch.
 import { spawn, spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { apkAbis } from "./apk-abis.mjs";
-import { isAbiCompatible, parseAdbDevices, resolveFlowTargets, selectCompatibleDevice } from "./e2e-helpers.mjs";
+import { emulatorArgs, isAbiCompatible, maestroTestArgs, parseAdbDevices, selectCompatibleDevice } from "./e2e-helpers.mjs";
 import { androidEnv } from "./env.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -21,7 +23,8 @@ const repoRoot = join(root, "..", "..");
 const { env, isWindows } = androidEnv();
 const avd = process.env.LIBRAS_AVD ?? "Medium_Phone";
 const apk = join(root, "build", "libras.apk");
-const apiUrl = `http://127.0.0.1:${process.env.PORT ?? 3000}`;
+const apiPort = process.env.PORT ?? "3000";
+const apiUrl = `http://127.0.0.1:${apiPort}`;
 
 /** The port of the local Supabase API (`[api] port` in supabase/config.toml), where Storage serves the Announcement images. */
 function localSupabasePort() {
@@ -138,7 +141,7 @@ async function cleanup() {
 
 async function main() {
   if (!existsSync(apk)) throw new Error(`${apk} not found. Run npm run build:apk -w @libras/mobile first.`);
-  const targets = resolveFlowTargets(join(root, ".maestro"), process.argv.slice(2), existsSync);
+  const maestroArgs = maestroTestArgs(join(root, ".maestro"), process.argv.slice(2), existsSync);
   const apkAbiList = apkAbis(apk);
 
   serial ??= findDevice({ apkAbiList, logSkips: true });
@@ -175,7 +178,7 @@ async function main() {
   if (!serial) {
     console.log(`Starting the emulator ${avd} ...`);
     startedEmulator = true;
-    const emulator = spawn("emulator", ["-avd", avd, "-no-snapshot", "-no-boot-anim", "-no-audio"], {
+    const emulator = spawn("emulator", emulatorArgs(avd, process.env), {
       env,
       shell: isWindows,
       stdio: "ignore",
@@ -202,25 +205,20 @@ async function main() {
   fontScaleBefore = scale === undefined || scale === "" || scale === "null" ? "1.0" : scale;
   adb("shell", "settings", "put", "system", "font_scale", "1.0");
 
-  // The API gives the app Announcement images at the local Supabase address (http://127.0.0.1:54321), which on the
-  // device is the device itself: forward that port to this machine so the images load as they do from hosted Storage.
-  const supabasePort = localSupabasePort();
-  if (adb("reverse", `tcp:${supabasePort}`, `tcp:${supabasePort}`).status !== 0) throw new Error(`adb reverse of port ${supabasePort} failed`);
+  // On the device 127.0.0.1 is the device itself: forward the API port and the local Supabase port (the API gives the
+  // app Announcement images at http://127.0.0.1:54321) to this machine. An APK built for http://127.0.0.1:3000 then
+  // reaches the API the same way on the emulator and on a USB phone, and the images load as from hosted Storage.
+  for (const port of [apiPort, localSupabasePort()]) {
+    if (adb("reverse", `tcp:${port}`, `tcp:${port}`).status !== 0) throw new Error(`adb reverse of port ${port} failed`);
+  }
 
   console.log("Installing the APK ...");
   const install = spawnSync("adb", ["-s", serial, "install", "-r", apk], { env, stdio: "inherit", shell: isWindows });
   if (install.status !== 0) throw new Error("adb install failed");
 
   console.log("Running Maestro ...");
-  // `npm run e2e -w @libras/mobile -- sign-in smoke` runs each named flow sequentially on the same emulator.
-  for (const target of targets) {
-    const result = sh("maestro", ["--device", serial, "test", target], { stdio: "inherit" });
-    if ((result.status ?? 1) !== 0) {
-      process.exitCode = result.status ?? 1;
-      return;
-    }
-  }
-  process.exitCode = 0;
+  const result = sh("maestro", ["--device", serial, "test", ...maestroArgs], { stdio: "inherit" });
+  process.exitCode = result.status ?? 1;
 }
 
 try {

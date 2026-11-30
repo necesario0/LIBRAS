@@ -7,7 +7,7 @@
   "scripts": {
     "start": "expo start",
     "typecheck": "tsc -p tsconfig.json",
-    "test": "node --import ./test/register.mjs --test \"test/*.test.ts\"",
+    "test": "node --import ./test/register.mjs --test \"test/*.test.ts\" \"scripts/*.test.mjs\"",
     "prebuild": "expo prebuild --platform android",
     "build:apk": "node scripts/build-apk.mjs",
     "build:apk:hosted": "node scripts/build-apk-hosted.mjs",
