@@ -61,7 +61,12 @@ post("/holds", { bookId: heldBook.id }, accessToken);
 // Saved newest first: the summary Book is saved last, so it is at the top of Saved.
 const toSave = [pageBook.id, summaryBook.id];
 for (let i = 0; i < toSave.length; i++) {
-  const saved = http.request(base + "/members/me/saved-books/" + encodeURIComponent(toSave[i]), { method: "PUT", headers: { Authorization: "Bearer " + accessToken } });
+  // Maestro's HTTP client refuses a PUT without a body; the API ignores it.
+  const saved = http.request(base + "/members/me/saved-books/" + encodeURIComponent(toSave[i]), {
+    method: "PUT",
+    headers: { Authorization: "Bearer " + accessToken, "Content-Type": "application/json" },
+    body: "{}",
+  });
   if (!saved.ok) throw new Error("The Book was not saved: " + saved.status + " " + saved.body);
 }
 
