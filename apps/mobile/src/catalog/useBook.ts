@@ -39,7 +39,7 @@ async function offlineBook(memberId: string, id: string): Promise<BookState | un
 
 /** What the Book page shows when the Book could not be fetched and nothing is kept. */
 function failedBook(error: unknown): BookState {
-  const message = error instanceof ApiError ? error.message : "This Book is not available right now. Please try again.";
+  const message = error instanceof ApiError ? error.message : "This book is not available right now. Please try again.";
   const missing = error instanceof ApiError && (error.code === "book_not_found" || error.code === "invalid_request");
   return missing ? { status: "missing", message } : { status: "error", message };
 }

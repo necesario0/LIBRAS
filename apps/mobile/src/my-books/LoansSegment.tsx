@@ -44,7 +44,7 @@ export function LoansSegment({ state, reload }: { state: LoansState; reload: () 
     } catch (error) {
       // The Loan may have changed since the list was loaded: show the refusal, then the fresh reason in the row.
       void reload();
-      throw new Error(loanFailureMessage(error, "This Book could not be renewed. Please try again."), { cause: error });
+      throw new Error(loanFailureMessage(error, "This book could not be renewed. Please try again."), { cause: error });
     }
     await reload();
   };

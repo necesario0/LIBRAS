@@ -56,7 +56,7 @@ export function LoanRow({ loan, onRenew, onOpenBook, onAddToCalendar }: LoanRowP
     try {
       await onRenew(loan);
     } catch (error) {
-      setFailure(error instanceof Error ? error.message : "This Book could not be renewed. Please try again.");
+      setFailure(error instanceof Error ? error.message : "This book could not be renewed. Please try again.");
     } finally {
       setBusy(false);
       setConfirming(false);

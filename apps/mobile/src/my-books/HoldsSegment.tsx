@@ -40,7 +40,7 @@ export function HoldsSegment({
     } catch (error) {
       // The Hold may have changed since the list was loaded: show the refusal, then the truth.
       void reload();
-      throw new Error(holdFailureMessage(error, "Your Hold could not be cancelled. Please try again."), { cause: error });
+      throw new Error(holdFailureMessage(error, "Your hold could not be cancelled. Please try again."), { cause: error });
     }
     await reload();
   };

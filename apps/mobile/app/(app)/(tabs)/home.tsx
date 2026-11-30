@@ -122,7 +122,7 @@ export default function HomeScreen() {
   const college = memberCollege(member);
   // The shelves are read again each time Home comes into view, so they follow what was borrowed meanwhile.
   const home = useFocusedFetch({ request, fetch: api.getHome, failure: "The shelves could not be loaded." });
-  const subjects = useFetch({ request, fetch: api.getSubjects, failure: "The Subjects could not be loaded. Close the filters and try again." });
+  const subjects = useFetch({ request, fetch: api.getSubjects, failure: "The subjects could not be loaded. Close the filters and try again." });
   const { unread, refresh: refreshUnread } = useUnreadNotifications();
   // Read with the shelves, so a Member who is not in Good standing learns it on Home, before the desk.
   const { state: clearance, reload: reloadClearance } = useClearance(request);

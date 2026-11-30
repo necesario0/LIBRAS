@@ -25,7 +25,7 @@ export function holdFailureMessage(error: unknown, fallback: string): string {
  * on `reload`. A failed refresh keeps the Holds already shown.
  */
 export function useHolds(request: AuthorizedRequest) {
-  return useFocusedFetch({ request, fetch: api.getHolds, failure: "Your Holds could not be loaded. Please try again." });
+  return useFocusedFetch({ request, fetch: api.getHolds, failure: "Your holds could not be loaded. Please try again." });
 }
 
 /** Places a Hold on a Book. Resolves with the Hold; rejects with an `ApiError` carrying the refusal. */
