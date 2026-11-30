@@ -21,7 +21,13 @@ appId: ph.edu.umak.libras
     id: welcome-sign-in
 - tapOn:
     id: sign-in-email
-- inputText: ${output.email}
+# The emulator sometimes doubles the first character typed after a tap: check and retype.
+- retry:
+    maxRetries: 3
+    commands:
+      - eraseText: 80
+      - inputText: ${output.email}
+      - assertVisible: ${output.email}
 - tapOn:
     id: sign-in-password
 - inputText: ${output.password}
@@ -120,8 +126,17 @@ appId: ph.edu.umak.libras
       id: search-load-more
     direction: DOWN
 - takeScreenshot: search-browse-load-more
-- tapOn:
-    id: search-load-more
+# The list can still be gliding from the scroll when Maestro aims, so a tap may
+# land under the button: tap again until it goes (no more pages after this one).
+- retry:
+    maxRetries: 3
+    commands:
+      - tapOn:
+          id: search-load-more
+      - extendedWaitUntil:
+          notVisible:
+            id: search-load-more
+          timeout: 10000
 - scrollUntilVisible:
     element: ${output.last}
     direction: DOWN

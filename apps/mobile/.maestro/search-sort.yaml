@@ -19,7 +19,13 @@ appId: ph.edu.umak.libras
     id: welcome-sign-in
 - tapOn:
     id: sign-in-email
-- inputText: ${output.email}
+# The emulator sometimes doubles the first character typed after a tap: check and retype.
+- retry:
+    maxRetries: 3
+    commands:
+      - eraseText: 80
+      - inputText: ${output.email}
+      - assertVisible: ${output.email}
 - tapOn:
     id: sign-in-password
 - inputText: ${output.password}

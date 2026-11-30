@@ -6,7 +6,7 @@ import { BookCover } from "../components/BookCover";
 import { RowAction } from "../components/RowConfirmation";
 import { BookTexts } from "./BookTexts";
 import { useCopy } from "./useCopy";
-import { colors, fontFamily, fontSize, lineHeightFor, minTouchTarget, radii, spacing } from "../theme/tokens";
+import { colors, fontFamily, fontSize, lineHeightFor, radii, spacing } from "../theme/tokens";
 
 /** The toast the Book page confirms a copy with. */
 export const BOOK_TOAST_ID = "book-toast";
@@ -210,7 +210,7 @@ const styles = StyleSheet.create({
   subjectTag: { backgroundColor: colors.selected, borderColor: colors.selected },
   subjectText: { fontFamily: fontFamily.semiBold, color: colors.brandInk },
   // The call number and Copy citation side by side, under each other on a narrow screen.
-  classification: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: spacing.inset, minHeight: minTouchTarget },
+  classification: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: spacing.inset },
   details: { gap: 7, alignSelf: "flex-start" },
   detailsHeading: { fontFamily: fontFamily.regular, fontSize: fontSize.body, lineHeight: lineHeightFor(fontSize.body), letterSpacing: -0.64, color: colors.black },
   detailsBody: { fontFamily: fontFamily.regular, fontSize: fontSize.body, lineHeight: lineHeightFor(fontSize.body), letterSpacing: -0.64, color: colors.textBody },

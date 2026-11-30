@@ -24,7 +24,13 @@ appId: ph.edu.umak.libras
     id: welcome-sign-in
 - tapOn:
     id: sign-in-email
-- inputText: ${output.email}
+# The emulator sometimes doubles the first character typed after a tap: check and retype.
+- retry:
+    maxRetries: 3
+    commands:
+      - eraseText: 80
+      - inputText: ${output.email}
+      - assertVisible: ${output.email}
 - tapOn:
     id: sign-in-password
 - inputText: ${output.password}
@@ -44,6 +50,9 @@ appId: ph.edu.umak.libras
     timeout: 15000
 
 # The 3rd edition: copy the call number and the ISBN.
+# The toast's message is not a child of book-toast in the accessibility tree
+# (Android lists it beside the pill): each check waits for the message, then
+# checks the toast.
 - tapOn: "${output.title}, 3rd ed\\."
 - extendedWaitUntil:
     visible:
@@ -52,18 +61,18 @@ appId: ph.edu.umak.libras
 - tapOn:
     id: book-call-number
 - extendedWaitUntil:
-    visible:
-      id: book-toast
-      text: "Call number copied"
+    visible: "Call number copied"
     timeout: 5000
+- assertVisible:
+    id: book-toast
 - takeScreenshot: book-discovery-call-number-copied
 - tapOn:
     id: book-isbn
 - extendedWaitUntil:
-    visible:
-      id: book-toast
-      text: "ISBN copied"
+    visible: "ISBN copied"
     timeout: 5000
+- assertVisible:
+    id: book-toast
 
 # Copy citation: both styles in full, each copied with its own toast.
 - tapOn:
@@ -82,10 +91,10 @@ appId: ph.edu.umak.libras
 - tapOn:
     id: citation-apa
 - extendedWaitUntil:
-    visible:
-      id: book-toast
-      text: "APA 7th citation copied"
+    visible: "APA 7th citation copied"
     timeout: 5000
+- assertVisible:
+    id: book-toast
 - assertNotVisible:
     id: citation-sheet
 - tapOn:
@@ -97,10 +106,10 @@ appId: ph.edu.umak.libras
 - tapOn:
     id: citation-mla
 - extendedWaitUntil:
-    visible:
-      id: book-toast
-      text: "MLA 9th citation copied"
+    visible: "MLA 9th citation copied"
     timeout: 5000
+- assertVisible:
+    id: book-toast
 
 # Other editions: the 2nd opens in place of the 3rd, and lists the 3rd in turn.
 - scrollUntilVisible:
