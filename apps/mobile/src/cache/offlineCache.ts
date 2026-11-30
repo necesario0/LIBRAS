@@ -1,5 +1,14 @@
-import { formatLibraryDate, formatLibraryDay, formatLibraryTime } from "@libras/shared";
-import type { BookDetailResponse, Hold, Loan, MyHoldsResponse, MyLoansResponse, MySavedBooksResponse } from "@libras/shared";
+import {
+  bookDetailResponseSchema,
+  formatLibraryDate,
+  formatLibraryDay,
+  formatLibraryTime,
+  myHoldsResponseSchema,
+  myLoansResponseSchema,
+  mySavedBooksResponseSchema,
+} from "@libras/shared";
+import { z } from "zod";
+import type { AnswerSchema, BookDetailResponse, Hold, Loan, MyHoldsResponse, MyLoansResponse, MySavedBooksResponse } from "@libras/shared";
 
 /** The part of AsyncStorage the cache uses: the app passes AsyncStorage itself, the unit tests a map. */
 export interface CacheStorage {
@@ -23,6 +32,16 @@ export interface CachedLists {
 }
 export type CachedList = keyof CachedLists;
 
+/** The index of the kept Book pages: their ids, most recently opened first. */
+const BOOK_IDS = z.array(z.string());
+
+/** How each list is checked when it is read back. */
+const LIST_SCHEMAS: { [K in CachedList]: AnswerSchema<CachedLists[K]> } = {
+  loans: myLoansResponseSchema,
+  holds: myHoldsResponseSchema,
+  savedBooks: mySavedBooksResponseSchema,
+};
+
 /** What the Book page shows offline of a Book whose page is not kept: what the Member's Saved book, Loan or Hold says of it. */
 export interface OfflineBookSummary {
   bookId: string;
@@ -30,6 +49,11 @@ export interface OfflineBookSummary {
   /** One entry per author, "Surname, Given". */
   authors: string[];
   lcCallNumber: string | null;
+}
+
+/** The summary of a Book a kept Loan or Hold names. */
+function summaryOf(entry: Loan | Hold, cachedAt: string): Cached<OfflineBookSummary> {
+  return { data: { bookId: entry.bookId, title: entry.bookTitle, authors: entry.bookAuthors, lcCallNumber: entry.lcCallNumber }, cachedAt };
 }
 
 /** How many Book pages the cache keeps: the ones opened most recently. */
@@ -59,11 +83,15 @@ export function createOfflineCache(storage: CacheStorage, now: () => Date = () =
     return queue;
   }
 
-  async function read<T>(name: string): Promise<Cached<T> | undefined> {
+  /**
+   * What is kept under `name`, its answer checked with `schema`: storage is outside the app, so an
+   * entry that is not valid JSON, or not the answer it should be, is taken for none.
+   */
+  async function read<T>(name: string, schema: AnswerSchema<T>): Promise<Cached<T> | undefined> {
     try {
       const raw = await storage.getItem(name);
       if (raw === null) return undefined;
-      return JSON.parse(raw) as Cached<T>;
+      return z.object({ data: schema, cachedAt: z.iso.datetime() }).safeParse(JSON.parse(raw)).data;
     } catch {
       return undefined;
     }
@@ -72,8 +100,7 @@ export function createOfflineCache(storage: CacheStorage, now: () => Date = () =
   /** The ids of the Book pages kept, most recently opened first. */
   async function bookIds(memberId: string): Promise<string[]> {
     try {
-      const parsed: unknown = JSON.parse((await storage.getItem(key(memberId, "books"))) ?? "[]");
-      return Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === "string") : [];
+      return BOOK_IDS.safeParse(JSON.parse((await storage.getItem(key(memberId, "books"))) ?? "[]")).data ?? [];
     } catch {
       return [];
     }
@@ -93,7 +120,7 @@ export function createOfflineCache(storage: CacheStorage, now: () => Date = () =
       });
     },
     readList<K extends CachedList>(memberId: string, list: K): Promise<Cached<CachedLists[K]> | undefined> {
-      return read(key(memberId, list));
+      return read(key(memberId, list), LIST_SCHEMAS[list]);
     },
     /** Keeps a Book page, as the most recently opened, and forgets the oldest past `BOOK_CACHE_LIMIT`. */
     saveBook(memberId: string, page: BookDetailResponse): Promise<void> {
@@ -109,23 +136,21 @@ export function createOfflineCache(storage: CacheStorage, now: () => Date = () =
       });
     },
     readBook(memberId: string, bookId: string): Promise<Cached<BookDetailResponse> | undefined> {
-      return read(key(memberId, `book.${bookId}`));
+      return read(key(memberId, `book.${bookId}`), bookDetailResponseSchema);
     },
     /** The Book as the Member's kept Saved books, Loans or Holds name it (in that order), for a Book whose page is not kept. */
     async readBookSummary(memberId: string, bookId: string): Promise<Cached<OfflineBookSummary> | undefined> {
-      const saved = await read<MySavedBooksResponse>(key(memberId, "savedBooks"));
+      const saved = await read(key(memberId, "savedBooks"), mySavedBooksResponseSchema);
       const book = saved?.data.savedBooks.find((entry) => entry.bookId === bookId);
       if (saved !== undefined && book !== undefined) {
-        return { data: { bookId, title: book.title, authors: book.authors, lcCallNumber: book.lcCallNumber ?? null }, cachedAt: saved.cachedAt };
+        return { data: { bookId, title: book.title, authors: book.authors, lcCallNumber: book.lcCallNumber }, cachedAt: saved.cachedAt };
       }
-      for (const list of ["loans", "holds"] as const) {
-        const cached = await read<MyLoansResponse | MyHoldsResponse>(key(memberId, list));
-        const entries: readonly (Loan | Hold)[] = cached === undefined ? [] : "loans" in cached.data ? cached.data.loans : cached.data.holds;
-        const entry = entries.find((candidate) => candidate.bookId === bookId);
-        if (cached !== undefined && entry !== undefined) {
-          return { data: { bookId, title: entry.bookTitle, authors: entry.bookAuthors, lcCallNumber: entry.lcCallNumber ?? null }, cachedAt: cached.cachedAt };
-        }
-      }
+      const lent = await read(key(memberId, "loans"), myLoansResponseSchema);
+      const loan = lent?.data.loans.find((entry) => entry.bookId === bookId);
+      if (lent !== undefined && loan !== undefined) return summaryOf(loan, lent.cachedAt);
+      const held = await read(key(memberId, "holds"), myHoldsResponseSchema);
+      const hold = held?.data.holds.find((entry) => entry.bookId === bookId);
+      if (held !== undefined && hold !== undefined) return summaryOf(hold, held.cachedAt);
       return undefined;
     },
     /** Forgets everything kept, for every Member, and keeps nothing more until `open`. Never throws. */

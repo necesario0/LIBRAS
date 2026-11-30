@@ -109,6 +109,24 @@ describe("offline cache", () => {
     assert.equal(await cache.readList(ANA, "loans"), undefined);
   });
 
+  it("takes an entry that is not the answer it should be for none: storage is not trusted", async () => {
+    const storage = memoryStorage();
+    const cache = createOfflineCache(storage);
+    cache.open(ANA);
+    await cache.saveList(ANA, "loans", loans());
+    await cache.saveList(ANA, "holds", { holds: [] });
+    await cache.saveBook(ANA, bookPage("b1"));
+    const keyOf = (part: string) => [...storage.entries.keys()].find((name) => name.endsWith(part)) ?? "";
+    storage.entries.set(keyOf(".loans"), JSON.stringify({ data: { loans: "none" }, cachedAt: "2026-11-30T01:00:00.000Z" }));
+    storage.entries.set(keyOf(".holds"), JSON.stringify({ data: { holds: [] }, cachedAt: "yesterday" }));
+    storage.entries.set(keyOf(".book.b1"), JSON.stringify({ data: { book: { id: "b1" }, saved: false }, cachedAt: "2026-11-30T01:00:00.000Z" }));
+
+    assert.equal(await cache.readList(ANA, "loans"), undefined);
+    assert.equal(await cache.readList(ANA, "holds"), undefined);
+    assert.equal(await cache.readBook(ANA, "b1"), undefined);
+    assert.equal(await cache.readBookSummary(ANA, "book-1"), undefined);
+  });
+
   it("keeps the last 30 Book pages opened, dropping the one opened longest ago", async () => {
     const time = clock("2026-11-30T01:00:00.000Z");
     const storage = memoryStorage();
