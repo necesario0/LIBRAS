@@ -138,7 +138,7 @@ To build against the hosted API on Render, run `npm run build:apk:hosted -w @lib
 
 ## End-to-end test
 
-`npm run e2e` runs every flow directly in `.maestro/`: 42 of them. Steps several flows share are in `.maestro/subflows/`, and the scripts that make their data through the end-to-end API are in `.maestro/scripts/` (for example `create-member.js`). Each flow starts with a comment that says what it checks.
+`npm run e2e` runs every flow directly in `.maestro/`: 42 of them. Steps several flows share are in `.maestro/subflows/` (flows that sign in on the way to their screen use `sign-in.yaml`, which checks each field after typing and retypes it, since the emulator sometimes doubles the first character), and the scripts that make their data through the end-to-end API are in `.maestro/scripts/` (for example `create-member.js`). Each flow starts with a comment that says what it checks.
 
 - **Start, sign-up and sign-in:** `smoke.yaml` (the `libras://status` screen shows the health result); `sign-up-umak-student.yaml`, `sign-up-umak-student-a.yaml`, `sign-up-faculty.yaml`, `sign-up-ntp-employee.yaml`, `sign-up-visitor.yaml` and `sign-up-alumni.yaml` (each Account Type through the real screens, the verification code read from the emails the end-to-end API captured, see `apps/api/README.md`); `sign-in.yaml` (stay signed in across a restart, sign out, protected screens unreachable, wrong credentials, Forgot password, unverified account).
 - **Home:** `home-shelves.yaml`, `home-shelves-visitor.yaml`, `home-announcement.yaml`, `home-announcement-book.yaml`, `home-announcement-broken-poster.yaml`, `home-no-announcement.yaml` and `home-refresh.yaml` (pull-to-refresh: Good standing, the bell's badge and the My Books dot).
