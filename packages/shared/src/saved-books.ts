@@ -10,6 +10,8 @@ export interface SavedBook {
   title: string;
   /** One entry per author, "Surname, Given". */
   authors: string[];
+  /** The Book's Library of Congress call number, where it stands on the shelf. Null when the catalog has none. */
+  lcCallNumber: string | null;
   /** Copies that can be borrowed now. */
   availableCopies: number;
   totalCopies: number;

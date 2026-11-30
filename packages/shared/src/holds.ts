@@ -59,6 +59,8 @@ export interface Hold {
   bookTitle: string;
   /** One entry per author, "Surname, Given". */
   bookAuthors: string[];
+  /** The Book's Library of Congress call number, where it stands on the shelf. Null when the catalog has none. */
+  lcCallNumber: string | null;
   status: HoldStatus;
   /** When the Hold was placed, ISO 8601, by the API's clock. */
   placedAt: string;

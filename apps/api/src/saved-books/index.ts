@@ -10,6 +10,7 @@ interface SavedBookRow {
   book_id: string;
   title: string;
   authors: string[];
+  lc_call_number: string | null;
   saved_at: Date;
   total_copies: number;
   available_copies: number;
@@ -23,7 +24,7 @@ interface SavedBookRow {
 export async function listSavedBooks(deps: AppDeps, identity: Identity): Promise<SavedBook[]> {
   const rows = await withIdentity(deps.db, identity, async (scope) => {
     const result = await scope.query<SavedBookRow>(
-      `select s.book_id, b.title, b.authors, s.saved_at,
+      `select s.book_id, b.title, b.authors, b.lc_call_number, s.saved_at,
               count(c.id)::int as total_copies,
               (count(c.id) filter (where c.status = 'available'))::int as available_copies
          from public.saved_books s
@@ -38,6 +39,7 @@ export async function listSavedBooks(deps: AppDeps, identity: Identity): Promise
     bookId: row.book_id,
     title: row.title,
     authors: row.authors,
+    lcCallNumber: row.lc_call_number,
     availableCopies: row.available_copies,
     totalCopies: row.total_copies,
     savedAt: row.saved_at.toISOString(),

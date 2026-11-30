@@ -83,6 +83,7 @@ describe("Confirming a Loan at the desk", () => {
         bookId: book.id,
         bookTitle: "Data Structures In Practice",
         bookAuthors: ["Reyes, Ana"],
+        lcCallNumber: null,
         accessionNumber: copy.accessionNumber,
         checkedOutAt: "2026-11-12T02:00:00.000Z",
         dueAt: "2026-11-19T15:59:59.999Z",
@@ -660,6 +661,26 @@ describe("My Loans", () => {
         [later.id, "2026-11-19T15:59:59.999Z", null, true],
         [returned.id, "2026-11-17T15:59:59.999Z", "2026-11-13T02:00:00.000Z", false],
       ],
+    );
+  });
+
+  it("gives each Loan its Book's call number, or null when the Book has none", async () => {
+    const member = await createTestMember(h.api());
+    const shelved = await h.addBook("Call Number Shelf");
+    const unshelved = await h.addBook("No Call Number");
+    await h.api().db.query("update public.books set lc_call_number = $2 where id = $1", [shelved.id, "KF889 .S56 2020"]);
+    h.api().clock.set("2026-11-12T02:00:00.000Z");
+    const first = await lend(member, shelved.copies[0] as TestCopy);
+    const second = await lend(member, unshelved.copies[0] as TestCopy);
+
+    const loans = await h.loansOf(member);
+
+    assert.deepEqual(
+      new Map(loans.map((loan) => [loan.id, loan.lcCallNumber])),
+      new Map([
+        [first.id, "KF889 .S56 2020"],
+        [second.id, null],
+      ]),
     );
   });
 

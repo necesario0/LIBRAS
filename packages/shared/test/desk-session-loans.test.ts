@@ -14,6 +14,7 @@ function loan(name: string, minutes: number, fields: { returned?: boolean; dueAt
     bookId: crypto.randomUUID(),
     bookTitle: `Book ${name}`,
     bookAuthors: [],
+    lcCallNumber: null,
     accessionNumber: "TX0001",
     checkedOutAt: new Date(START + minutes * MINUTE_MS).toISOString(),
     dueAt: fields.dueAt ?? "2026-11-25T15:59:59.999Z",

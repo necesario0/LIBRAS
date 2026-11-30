@@ -19,6 +19,7 @@ interface HoldRow {
   book_id: string;
   title: string;
   authors: string[];
+  lc_call_number: string | null;
   status: HoldStatus;
   placed_at: Date;
   pickup_ends_at: Date | null;
@@ -30,6 +31,7 @@ function toHold(row: HoldRow, queuePosition: number | null = null): Hold {
     bookId: row.book_id,
     bookTitle: row.title,
     bookAuthors: row.authors,
+    lcCallNumber: row.lc_call_number,
     status: row.status,
     placedAt: row.placed_at.toISOString(),
     pickupEndsAt: row.pickup_ends_at === null ? null : row.pickup_ends_at.toISOString(),
@@ -111,7 +113,7 @@ export async function placeHold(deps: AppDeps, member: MemberProfile, bookId: st
            values ($1, $2, $3, $4, $5)
            returning id, book_id, status, placed_at, pickup_ends_at
          )
-         select h.id, h.book_id, b.title, b.authors, h.status, h.placed_at, h.pickup_ends_at
+         select h.id, h.book_id, b.title, b.authors, b.lc_call_number, h.status, h.placed_at, h.pickup_ends_at
            from inserted h join public.books b on b.id = h.book_id`,
         [bookId, member.id, placedAt, HOLD_WEIGHT_HOURS[member.accountType], holdScore(placedAt, member.accountType)],
       );
@@ -135,7 +137,7 @@ export async function listHolds(deps: AppDeps, identity: Identity): Promise<Hold
   await expireDueHolds(deps, { memberId: identity.userId });
   const rows = await withIdentity(deps.db, identity, async (scope) => {
     const result = await scope.query<HoldRow>(
-      `select h.id, h.book_id, b.title, b.authors, h.status, h.placed_at, h.pickup_ends_at
+      `select h.id, h.book_id, b.title, b.authors, b.lc_call_number, h.status, h.placed_at, h.pickup_ends_at
          from public.holds h join public.books b on b.id = h.book_id
         order by (h.status in ('waiting', 'ready')) desc, h.placed_at desc, h.seq desc`,
     );
@@ -162,7 +164,7 @@ const CANCEL_SQL = `
     update public.holds set status = 'cancelled', cancelled_at = $2 where id = $1
     returning id, book_id, status, placed_at, pickup_ends_at
   )
-  select h.id, h.book_id, b.title, b.authors, h.status, h.placed_at, h.pickup_ends_at
+  select h.id, h.book_id, b.title, b.authors, b.lc_call_number, h.status, h.placed_at, h.pickup_ends_at
     from updated h join public.books b on b.id = h.book_id`;
 
 /**

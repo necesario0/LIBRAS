@@ -4,7 +4,7 @@ import { RETURNED_SEARCH_THRESHOLD, availableSavedBooks, returnedHistoryOpensExp
 import type { Loan, SavedBook } from "../src/index.ts";
 
 function saved(title: string, availableCopies: number): SavedBook {
-  return { bookId: title, title, authors: [], availableCopies, totalCopies: 2, savedAt: "2026-11-15T02:00:00.000Z" };
+  return { bookId: title, title, authors: [], lcCallNumber: null, availableCopies, totalCopies: 2, savedAt: "2026-11-15T02:00:00.000Z" };
 }
 
 function returned(id: string, bookTitle: string, bookAuthors: string[]): Loan {
@@ -13,6 +13,7 @@ function returned(id: string, bookTitle: string, bookAuthors: string[]): Loan {
     bookId: crypto.randomUUID(),
     bookTitle,
     bookAuthors,
+    lcCallNumber: null,
     accessionNumber: "TX0001",
     checkedOutAt: "2026-11-01T02:00:00.000Z",
     dueAt: "2026-11-08T15:59:59.999Z",

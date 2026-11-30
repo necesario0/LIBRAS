@@ -16,6 +16,7 @@ export interface LoanRow extends FineColumns {
   book_id: string;
   title: string;
   authors: string[];
+  lc_call_number: string | null;
   accession_number: string;
   checked_out_at: Date;
   due_at: Date;
@@ -25,7 +26,7 @@ export interface LoanRow extends FineColumns {
 
 /** Loans with their Copy, Book and fixed Fine, as `LoanRow`s: `l` is the Loan. Add a `where`. */
 export const LOAN_SELECT = `
-  select l.id, l.copy_id, c.book_id, b.title, b.authors, c.accession_number,
+  select l.id, l.copy_id, c.book_id, b.title, b.authors, b.lc_call_number, c.accession_number,
          l.checked_out_at, l.due_at, l.returned_at, l.renewal_count,
          ${FINE_COLUMNS}
     from public.loans l
@@ -66,6 +67,7 @@ export function toLoan({
     bookId: row.book_id,
     bookTitle: row.title,
     bookAuthors: row.authors,
+    lcCallNumber: row.lc_call_number,
     accessionNumber: row.accession_number,
     checkedOutAt: row.checked_out_at.toISOString(),
     dueAt: row.due_at.toISOString(),

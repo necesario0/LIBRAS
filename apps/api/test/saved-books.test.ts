@@ -73,6 +73,24 @@ describe("Saved books", () => {
     assert.deepEqual(await list(), []);
   });
 
+  it("lists each Saved book with its call number, or null when the Book has none", async () => {
+    const shelved = await addBook("Shelved");
+    const unshelved = await addBook("Unshelved");
+    await api.db.query("update public.books set lc_call_number = $2 where id = $1", [shelved, "QA76.73 .J38 2024"]);
+    api.clock.set("2026-11-20T10:00:00.000Z");
+    await save(unshelved, ben);
+    api.clock.advance({ minutes: 1 });
+    await save(shelved, ben);
+
+    assert.deepEqual(
+      (await list(ben)).filter((entry) => entry.bookId === shelved || entry.bookId === unshelved).map((entry) => [entry.bookId, entry.lcCallNumber]),
+      [
+        [shelved, "QA76.73 .J38 2024"],
+        [unshelved, null],
+      ],
+    );
+  });
+
   it("lists the newest Saved book first", async () => {
     const [a, b, c] = [await addBook("First"), await addBook("Second"), await addBook("Third")] as [string, string, string];
     api.clock.set("2026-11-20T09:00:00.000Z");

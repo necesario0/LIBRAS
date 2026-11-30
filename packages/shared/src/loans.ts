@@ -87,6 +87,8 @@ export interface Loan {
   bookTitle: string;
   /** One entry per author, "Surname, Given". */
   bookAuthors: string[];
+  /** The Book's Library of Congress call number, where it stands on the shelf. Null when the catalog has none. */
+  lcCallNumber: string | null;
   /** The accession number of the Copy that is out. */
   accessionNumber: string;
   /** When the Librarian confirmed the Loan, ISO 8601, by the API's clock. */
