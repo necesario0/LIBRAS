@@ -40,6 +40,13 @@ const ROOT = "libras.offline.";
 /** The current layout. A change to what is stored moves this on, so the app never reads an older shape. */
 const PREFIX = `${ROOT}v1.`;
 
+/**
+ * The offline read cache: what the API last answered for the signed-in Member's
+ * My Books lists and recently opened Book pages, so they can still be read where
+ * the library's Wi-Fi does not reach. It keeps answers only for the Member it was
+ * `open`ed for, and `wipe` forgets every Member's answers and keeps nothing more
+ * until the next `open`. Nothing but an API answer is ever written to it.
+ */
 export function createOfflineCache(storage: CacheStorage, now: () => Date = () => new Date()) {
   let member: string | undefined;
   // Writes and wipes run one after another, so a wipe never races a write that started before it.
@@ -73,9 +80,11 @@ export function createOfflineCache(storage: CacheStorage, now: () => Date = () =
   }
 
   return {
+    /** A Member has signed in (or the app restored their session): their answers are kept from now on. */
     open(memberId: string) {
       member = memberId;
     },
+    /** Keeps the API's answer for one My Books list of the Member. */
     saveList<K extends CachedList>(memberId: string, list: K, data: CachedLists[K]): Promise<void> {
       const cachedAt = now().toISOString();
       return enqueue(async () => {
@@ -119,6 +128,7 @@ export function createOfflineCache(storage: CacheStorage, now: () => Date = () =
       }
       return undefined;
     },
+    /** Forgets everything kept, for every Member, and keeps nothing more until `open`. Never throws. */
     wipe(): Promise<void> {
       member = undefined;
       return enqueue(async () => {
