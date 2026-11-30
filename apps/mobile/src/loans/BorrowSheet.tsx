@@ -109,7 +109,7 @@ const styles = StyleSheet.create({
   stepBody: { flex: 1, gap: spacing.xs, paddingTop: 3 },
   stepTitle: { fontFamily: fontFamily.semiBold, fontSize: fontSize.note, lineHeight: lineHeightFor(fontSize.note), color: colors.black },
   note: { fontFamily: fontFamily.regular, fontSize: fontSize.small, lineHeight: lineHeightFor(fontSize.small), color: colors.textMuted },
-  callNumber: { marginTop: spacing.xs },
+  callNumber: { marginTop: spacing.xs, alignItems: "flex-start" },
   bright: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   brightText: { flex: 1, fontFamily: fontFamily.regular, fontSize: fontSize.caption, lineHeight: lineHeightFor(fontSize.caption), color: colors.textMuted },
 });

@@ -5,7 +5,8 @@ import { useCopy } from "./useCopy";
 /**
  * A Book's LC call number in its blue pill (Figma 1187:1479): where the Copy stands on the shelf.
  * The Book page and the Borrow sheet show it. Tapping it copies the call number, confirmed by a
- * toast named `toastTestID`.
+ * toast named `toastTestID`. The parent decides how it lines up (on the Book page, centered with
+ * Copy citation).
  */
 export function CallNumber({ value, testID, toastTestID }: { value: string; testID?: string; toastTestID: string }) {
   const copy = useCopy(toastTestID);
@@ -27,7 +28,6 @@ export function CallNumber({ value, testID, toastTestID }: { value: string; test
 
 const styles = StyleSheet.create({
   pill: {
-    alignSelf: "flex-start",
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.sm,
