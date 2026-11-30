@@ -23,7 +23,7 @@ export default function AnnouncementScreen() {
   const screenBottom = useScreenBottom();
   const screenTop = useScreenTop();
   const { width } = useWindowDimensions();
-  const { state, reload } = useFetch({ request, fetch: api.getHome, failure: "The Announcement could not be loaded." });
+  const { state, reload } = useFetch({ request, fetch: api.getHome, failure: "The announcement could not be loaded." });
   const [zoomed, setZoomed] = useState(false);
   useEffect(() => {
     void reload();

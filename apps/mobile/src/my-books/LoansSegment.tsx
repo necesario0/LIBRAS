@@ -189,6 +189,6 @@ const returned = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   input: { flex: 1, minWidth: 0, height: "100%", paddingVertical: 0, fontFamily: fontFamily.regular, fontSize: fontSize.label, color: colors.black },
-  clear: { alignSelf: "stretch", width: 40, marginRight: -spacing.sm, paddingRight: spacing.sm, alignItems: "flex-end", justifyContent: "center" },
+  clear: { alignSelf: "stretch", width: minTouchTarget, marginRight: -spacing.sm, paddingRight: spacing.sm, alignItems: "flex-end", justifyContent: "center" },
   noMatch: { marginTop: spacing.md, fontFamily: fontFamily.regular, fontSize: fontSize.small, lineHeight: lineHeightFor(fontSize.small), color: colors.textMuted },
 });

@@ -56,7 +56,7 @@ function Blockers({
   onOpenBook: (bookId: string) => void;
 }) {
   const { loansOut, unsettledFines } = clearance;
-  // A string only: an API from before Clearance named the Book sends no bookId at all (as with a Hold's queuePosition).
+  // A string only: an API from before Clearance named the Book sends no bookId at all.
   const opener = ({ bookId }: { bookId?: string }) => (typeof bookId === "string" ? () => onOpenBook(bookId) : undefined);
   return (
     <View style={styles.details}>

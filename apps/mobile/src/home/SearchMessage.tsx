@@ -3,7 +3,7 @@ import { Button } from "../components/Button";
 import { MagnifierIcon } from "../components/OutlineIcons";
 import { RowAction } from "../components/RowConfirmation";
 import type { LoadMoreState } from "../catalog/useCatalogSearch";
-import { colors, fontFamily, fontSize, radii, spacing } from "../theme/tokens";
+import { colors, fontFamily, fontSize, lineHeightFor, radii, spacing } from "../theme/tokens";
 
 /**
  * The search ran and nothing matched. A normal answer: neutral colours, no retry.
@@ -88,5 +88,5 @@ const styles = StyleSheet.create({
   body: { fontFamily: fontFamily.regular, fontSize: fontSize.label, lineHeight: 19, color: colors.textSecondary },
   action: { marginTop: spacing.sm },
   more: { marginTop: spacing.lg, gap: spacing.sm },
-  moreFailed: { fontFamily: fontFamily.regular, fontSize: fontSize.label, lineHeight: 19, color: colors.danger, textAlign: "center" },
+  moreFailed: { fontFamily: fontFamily.regular, fontSize: fontSize.label, lineHeight: lineHeightFor(fontSize.label), color: colors.danger, textAlign: "center" },
 });
