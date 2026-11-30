@@ -149,15 +149,31 @@ appId: ph.edu.umak.libras
     id: library-info-status
 - assertNotVisible:
     id: library-info-toast
-# Tapping the email opens the mail app (or says no app can): come back to Library info.
+# Tapping the email hands it to the mail app, or says no app can. Which mail app
+# the phone has, and what it shows first (the emulator's Gmail opens with an
+# update sheet), is not part of this flow: LIBRAS is brought back to the front
+# as it was, without a restart, and is still on Library info.
 - tapOn:
     id: library-info-contact-email
+- waitForAnimationToEnd:
+    timeout: 5000
+- runFlow:
+    when:
+      visible:
+        id: library-info-toast
+    commands:
+      - assertVisible: "No app on this phone can open it"
 - runFlow:
     when:
       notVisible:
-        id: library-info-status
+        id: library-info-toast
     commands:
-      - back
+      - extendedWaitUntil:
+          notVisible:
+            id: library-info-status
+          timeout: 10000
+- launchApp:
+    stopApp: false
 - extendedWaitUntil:
     visible:
       id: library-info-status
