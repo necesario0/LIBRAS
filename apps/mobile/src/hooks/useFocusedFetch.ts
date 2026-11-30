@@ -1,36 +1,66 @@
 import { useFocusEffect } from "expo-router";
 import { useCallback, useRef, useState } from "react";
-import { ApiError } from "../api/client";
+import { ApiError, isNetworkError } from "../api/client";
 import type { AuthorizedRequest } from "../auth/authorized-request";
+import type { Cached } from "../cache/offlineCache";
 
 /**
  * What a screen shows of something the API answers with an object `T`:
  * - `loading`: first fetch;
- * - `loaded`: the answer's fields;
+ * - `loaded`: the answer's fields. With `offline`, the library service could not be reached and
+ *   they are the last answer kept on the phone, from `offline.updatedAt`;
  * - `error`: it could not be fetched. `message` is safe to show.
  */
-export type FetchState<T extends object> = { status: "loading" } | ({ status: "loaded" } & T) | { status: "error"; message: string };
+export type FetchState<T extends object> =
+  | { status: "loading" }
+  | ({ status: "loaded"; offline?: { updatedAt: string } } & T)
+  | { status: "error"; message: string };
+
+/** Where a fetch keeps its last answer for when the library service cannot be reached (`useOfflineList`). */
+export interface OfflineSource<T> {
+  save(answer: T): Promise<void>;
+  read(): Promise<Cached<T> | undefined>;
+}
 
 /**
  * Fetches with the Member's session on `reload`. An answer that arrives after
  * a newer fetch started is dropped, and a failed refresh keeps what is already
  * shown. `failure` is the message for an error that is not the API's own.
+ *
+ * With `offline`, each answer is also kept on the phone, and when the library
+ * service cannot be reached (not when it answers with an error) the last one
+ * kept is shown, marked `offline`. Nothing else is ever written to it.
  */
-export function useFetch<T extends object>(request: AuthorizedRequest, fetch: (accessToken: string) => Promise<T>, failure: string) {
+export function useFetch<T extends object>(
+  request: AuthorizedRequest,
+  fetch: (accessToken: string) => Promise<T>,
+  failure: string,
+  offline?: OfflineSource<T>,
+) {
   const [state, setState] = useState<FetchState<T>>({ status: "loading" });
   const requestRef = useRef(request);
   requestRef.current = request;
   const fetchRef = useRef(fetch);
   fetchRef.current = fetch;
+  const offlineRef = useRef(offline);
+  offlineRef.current = offline;
   const latest = useRef(0);
 
   const reload = useCallback(async () => {
     const id = ++latest.current;
+    const source = offlineRef.current;
     try {
       const body = await requestRef.current((token) => fetchRef.current(token));
       if (id === latest.current) setState({ ...body, status: "loaded" });
+      void source?.save(body);
     } catch (error) {
       if (id !== latest.current) return;
+      const kept = source !== undefined && isNetworkError(error) ? await source.read() : undefined;
+      if (id !== latest.current) return;
+      if (kept !== undefined) {
+        setState({ ...kept.data, status: "loaded", offline: { updatedAt: kept.cachedAt } });
+        return;
+      }
       const message = error instanceof ApiError ? error.message : failure;
       setState((current) => (current.status === "loaded" ? current : { status: "error", message }));
     }
@@ -47,8 +77,9 @@ export function useFocusedFetch<T extends object>(
   request: AuthorizedRequest,
   fetch: (accessToken: string) => Promise<T>,
   failure: string,
+  offline?: OfflineSource<T>,
 ) {
-  const fetched = useFetch(request, fetch, failure);
+  const fetched = useFetch(request, fetch, failure, offline);
   const { reload } = fetched;
 
   useFocusEffect(

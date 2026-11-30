@@ -13,12 +13,15 @@ interface SavedBookRowProps {
 }
 
 /**
- * One Saved book (approved Tier 3 preview): the cover, the title, the author
- * and the availability pill. Tapping the row opens the Book; the filled
- * bookmark at the right removes it from Saved.
+ * One Saved book (approved Tier 3 preview): the cover, the title, the author,
+ * the call number (where it stands on the shelf, when the catalog has one) and
+ * the availability pill. Tapping the row opens the Book; the filled bookmark
+ * at the right removes it from Saved.
  */
 export function SavedBookRow({ book, onOpen, onRemove }: SavedBookRowProps) {
   const available = book.availableCopies > 0;
+  // A string only: an API from before the call number was added sends none (undefined).
+  const { lcCallNumber }: { lcCallNumber?: string | null } = book;
   return (
     <View style={styles.row} testID={`saved-${book.bookId}`}>
       <Pressable accessibilityRole="button" onPress={() => onOpen(book)} style={styles.open} testID="saved-open">
@@ -30,6 +33,12 @@ export function SavedBookRow({ book, onOpen, onRemove }: SavedBookRowProps) {
           <Text style={styles.authors} numberOfLines={1}>
             {book.authors.length > 0 ? book.authors.join("; ") : "Unknown author"}
           </Text>
+          {typeof lcCallNumber === "string" && lcCallNumber !== "" ? (
+            <Text style={styles.callNumber} accessibilityLabel={`Call number ${lcCallNumber}`} testID="saved-call-number">
+              <Text style={styles.callNumberLabel}>CALL NO. </Text>
+              {lcCallNumber}
+            </Text>
+          ) : null}
           <View style={styles.pill}>
             <StatusPill label={bookAvailabilityLabel(book)} tone={available ? "available" : "neutral"} testID="saved-availability" />
           </View>
@@ -55,6 +64,8 @@ const styles = StyleSheet.create({
   text: { flex: 1, gap: 3 },
   title: { fontFamily: fontFamily.medium, fontSize: fontSize.label, lineHeight: lineHeightFor(fontSize.label), color: colors.black },
   authors: { fontFamily: fontFamily.regular, fontSize: fontSize.caption, lineHeight: lineHeightFor(fontSize.caption), color: colors.textMuted },
+  callNumber: { fontFamily: fontFamily.mono, fontSize: fontSize.caption, lineHeight: lineHeightFor(fontSize.caption), color: colors.black },
+  callNumberLabel: { fontFamily: fontFamily.monoLabel, color: colors.textMuted },
   pill: { alignSelf: "flex-start", marginTop: spacing.xs },
   remove: { padding: spacing.xs },
 });

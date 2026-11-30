@@ -6,8 +6,10 @@ import { SAVED_BOOK_MESSAGES, availableSavedBooks } from "@libras/shared";
 import type { SavedBook } from "@libras/shared";
 import { api } from "../api";
 import { useAuth } from "../auth/AuthContext";
+import { useOfflineList } from "../cache/useOfflineList";
 import { Button } from "../components/Button";
 import { Chip } from "../components/Chip";
+import { OfflineStrip } from "../components/OfflineStrip";
 import { CheckIcon, SavedTabIcon } from "../components/OutlineIcons";
 import { useToast } from "../components/ToastProvider";
 import { useFocusedFetch } from "../hooks/useFocusedFetch";
@@ -39,7 +41,12 @@ interface SavedSegmentProps {
 export function SavedSegment({ ref }: SavedSegmentProps) {
   const router = useRouter();
   const { request } = useAuth();
-  const { state, reload } = useFocusedFetch(request, api.getSavedBooks, "Your saved books could not be loaded. Please try again.");
+  const { state, reload } = useFocusedFetch(
+    request,
+    api.getSavedBooks,
+    "Your saved books could not be loaded. Please try again.",
+    useOfflineList("savedBooks"),
+  );
   useImperativeHandle(ref, () => ({ reload }), [reload]);
   // Books removed on this screen: hidden at once, shown again if the removal fails or is undone.
   const [removed, setRemoved] = useState<readonly string[]>([]);
@@ -75,11 +82,16 @@ export function SavedSegment({ ref }: SavedSegmentProps) {
     [request, reload, showMessage],
   );
 
+  // Shown from the phone's offline cache: a removal changes nothing on screen until the library service has taken it.
+  const offline = state.status === "loaded" && state.offline !== undefined;
   const remove = async (book: SavedBook) => {
-    setRemoved((ids) => [...ids, book.bookId]);
+    if (!offline) setRemoved((ids) => [...ids, book.bookId]);
     try {
       await request((token) => api.unsaveBook(token, book.bookId));
+      setRemoved((ids) => (ids.includes(book.bookId) ? ids : [...ids, book.bookId]));
       showMessage("Removed from Saved", () => void undo(book));
+      // Read the list again, so the copy kept for offline use no longer has the Book.
+      void reload();
     } catch {
       unhide(book.bookId);
       showMessage(SAVED_BOOK_MESSAGES.removeFailed);
@@ -92,6 +104,7 @@ export function SavedSegment({ ref }: SavedSegmentProps) {
 
   return (
     <View style={styles.segment} testID="saved-segment">
+      {state.status === "loaded" && state.offline !== undefined ? <OfflineStrip updatedAt={state.offline.updatedAt} testID="saved-offline" /> : null}
       {state.status === "loading" ? <ActivityIndicator color={colors.primary} style={styles.spinner} testID="saved-loading" /> : null}
 
       {state.status === "error" ? (

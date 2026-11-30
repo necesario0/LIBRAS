@@ -5,6 +5,7 @@ import type { GoodStanding, Hold } from "@libras/shared";
 import { useAuth } from "../auth/AuthContext";
 import { useAddToCalendar } from "../calendar/addToCalendar";
 import { Button } from "../components/Button";
+import { OfflineStrip } from "../components/OfflineStrip";
 import { ClockIcon } from "../components/OutlineIcons";
 import { HoldRow } from "../holds/HoldRow";
 import { cancelHold, holdFailureMessage } from "../holds/useHolds";
@@ -53,6 +54,7 @@ export function HoldsSegment({
 
   return (
     <View style={styles.segment} testID="holds-segment">
+      {state.status === "loaded" && state.offline !== undefined ? <OfflineStrip updatedAt={state.offline.updatedAt} testID="holds-offline" /> : null}
       {state.status === "loading" ? <ActivityIndicator color={colors.primary} style={styles.spinner} testID="holds-loading" /> : null}
 
       {state.status === "error" ? (

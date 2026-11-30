@@ -54,6 +54,11 @@ export class ApiError extends Error {
 
 export const NETWORK_ERROR_CODE = "network_error";
 
+/** Whether a call failed because the library service could not be reached at all, not because it answered with an error. */
+export function isNetworkError(error: unknown): boolean {
+  return error instanceof ApiError && error.code === NETWORK_ERROR_CODE;
+}
+
 function isErrorBody(value: unknown): value is ApiErrorBody {
   if (typeof value !== "object" || value === null || !("error" in value)) return false;
   const error = (value as { error: unknown }).error;

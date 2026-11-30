@@ -7,9 +7,10 @@ import type { AuthorizedRequest } from "../auth/authorized-request";
  * The Save button of the Book page. It shows the change at once and puts it
  * back, with a message, when the API does not take it. A press while the last
  * one is still being sent is ignored, so the button never ends up out of step
- * with the server.
+ * with the server. While the page is shown from the phone's offline cache
+ * (`offline`), the button changes only once the API has taken the change.
  */
-export function useSaveToggle(request: AuthorizedRequest, bookId: string, initiallySaved: boolean) {
+export function useSaveToggle(request: AuthorizedRequest, bookId: string, initiallySaved: boolean, offline = false) {
   const [saved, setSaved] = useState(initiallySaved);
   const [failure, setFailure] = useState<string | undefined>(undefined);
   const busy = useRef(false);
@@ -20,10 +21,11 @@ export function useSaveToggle(request: AuthorizedRequest, bookId: string, initia
     if (busy.current) return undefined;
     busy.current = true;
     const next = !saved;
-    setSaved(next);
+    if (!offline) setSaved(next);
     setFailure(undefined);
     try {
       await requestRef.current((token) => (next ? api.saveBook(token, bookId) : api.unsaveBook(token, bookId)));
+      setSaved(next);
       return next;
     } catch {
       setSaved(!next);
@@ -32,7 +34,7 @@ export function useSaveToggle(request: AuthorizedRequest, bookId: string, initia
     } finally {
       busy.current = false;
     }
-  }, [saved, bookId]);
+  }, [saved, bookId, offline]);
 
   return { saved, failure, toggle };
 }

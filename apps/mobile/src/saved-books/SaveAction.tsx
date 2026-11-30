@@ -11,6 +11,10 @@ interface SaveActionProps {
   initiallySaved: boolean;
   /** A short message for the foot of the page: what changed, or why it did not. */
   onMessage: (message: string) => void;
+  /** Called once the API has taken a change, so the page can read the Book again (and keep it for offline use). */
+  onSaved?: () => void;
+  /** The page is shown from the phone's offline cache: the button waits for the API before it changes. */
+  offline?: boolean;
 }
 
 /** What the page says after a change: all Account Types now have My Books. */
@@ -19,9 +23,9 @@ export function savedMessage(saved: boolean, _accountType: AccountType): string 
 }
 
 /** The Save button of the Book page and what it does: toggles the Book in the Member's Saved books. */
-export function SaveAction({ bookId, accountType, initiallySaved, onMessage }: SaveActionProps) {
+export function SaveAction({ bookId, accountType, initiallySaved, onMessage, onSaved, offline = false }: SaveActionProps) {
   const { request } = useAuth();
-  const { saved, failure, toggle } = useSaveToggle(request, bookId, initiallySaved);
+  const { saved, failure, toggle } = useSaveToggle(request, bookId, initiallySaved, offline);
 
   useEffect(() => {
     if (failure !== undefined) onMessage(failure);
@@ -29,7 +33,9 @@ export function SaveAction({ bookId, accountType, initiallySaved, onMessage }: S
 
   const press = async () => {
     const result = await toggle();
-    if (result !== undefined) onMessage(savedMessage(result, accountType));
+    if (result === undefined) return;
+    onMessage(savedMessage(result, accountType));
+    onSaved?.();
   };
 
   return <SaveButton saved={saved} onPress={() => void press()} />;

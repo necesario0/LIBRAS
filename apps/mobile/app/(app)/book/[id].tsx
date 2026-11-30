@@ -7,11 +7,13 @@ import type { BookSheetPosition, Subject } from "@libras/shared";
 import { useAuth, useMember } from "../../../src/auth/AuthContext";
 import { BOOK_TOAST_ID, BookInfo } from "../../../src/book/BookInfo";
 import { CitationSheet } from "../../../src/book/CitationSheet";
+import { OfflineBookSummary } from "../../../src/book/OfflineBookSummary";
 import { OtherEditions } from "../../../src/book/OtherEditions";
 import { useCopy } from "../../../src/book/useCopy";
 import { useBook } from "../../../src/catalog/useBook";
 import { useClearance } from "../../../src/clearance/useClearance";
 import { Button } from "../../../src/components/Button";
+import { OfflineStrip } from "../../../src/components/OfflineStrip";
 import { useToast } from "../../../src/components/ToastProvider";
 import { CloseIcon } from "../../../src/components/icons";
 import { useGoBack } from "../../../src/hooks/useGoBack";
@@ -36,6 +38,12 @@ import { colors, fontFamily, fontSize, radii, spacing } from "../../../src/theme
  * An author or the Subject pill leads to Home's search (the sheet slides away
  * first): the author searched, or the Subject browsed. Another edition opens
  * in place of this sheet, so sheets never stack.
+ *
+ * When the library service cannot be reached, the sheet shows the page kept on
+ * the phone (one of the last 30 opened) under an "Offline - last updated ..."
+ * strip, or a summary (title, authors, call number) of a Book the Member has
+ * saved, borrowed or held. Save, Borrow and Hold still go to the library
+ * service and say so when they cannot reach it: nothing is written offline.
  */
 export default function BookScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -43,7 +51,7 @@ export default function BookScreen() {
   const { request } = useAuth();
   const { height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  const { state, retry, refresh } = useBook(request, id);
+  const { state, retry, refresh } = useBook(request, id, member.id);
   // Whether the Member may borrow or place a Hold now; until it loads (or if it fails) the actions show as usual.
   const { state: standing } = useClearance(request);
   const goodStanding = standing.status === "loaded" ? standing.goodStanding : undefined;
@@ -191,7 +199,14 @@ export default function BookScreen() {
           <View style={styles.grabber} />
           <View style={styles.top}>
             {state.status === "loaded" ? (
-              <SaveAction bookId={state.book.id} accountType={member.accountType} initiallySaved={state.saved} onMessage={showMessage} />
+              <SaveAction
+                bookId={state.book.id}
+                accountType={member.accountType}
+                initiallySaved={state.saved}
+                onMessage={showMessage}
+                onSaved={() => void refresh()}
+                offline={state.offline !== undefined}
+              />
             ) : null}
             <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={dismiss} hitSlop={8} testID="book-close">
               <CloseIcon />
@@ -208,6 +223,13 @@ export default function BookScreen() {
             showsVerticalScrollIndicator={false}
           >
             {state.status === "loading" ? <ActivityIndicator color={colors.primary} style={styles.spinner} testID="book-loading" /> : null}
+            {state.status === "loaded" && state.offline !== undefined ? <OfflineStrip updatedAt={state.offline.updatedAt} testID="book-offline" /> : null}
+            {state.status === "summary" ? (
+              <>
+                <OfflineStrip updatedAt={state.updatedAt} testID="book-offline" />
+                <OfflineBookSummary summary={state.summary} onRetry={retry} />
+              </>
+            ) : null}
             {state.status === "loaded" ? (
               <>
                 <BookInfo
