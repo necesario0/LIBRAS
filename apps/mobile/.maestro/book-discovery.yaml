@@ -44,6 +44,7 @@ appId: ph.edu.umak.libras
     timeout: 15000
 
 # The 3rd edition: copy the call number and the ISBN.
+# The toast's id is on its pill and the message is a Text inside it (childOf).
 - tapOn: "${output.title}, 3rd ed\\."
 - extendedWaitUntil:
     visible:
@@ -53,16 +54,18 @@ appId: ph.edu.umak.libras
     id: book-call-number
 - extendedWaitUntil:
     visible:
-      id: book-toast
       text: "Call number copied"
+      childOf:
+        id: book-toast
     timeout: 5000
 - takeScreenshot: book-discovery-call-number-copied
 - tapOn:
     id: book-isbn
 - extendedWaitUntil:
     visible:
-      id: book-toast
       text: "ISBN copied"
+      childOf:
+        id: book-toast
     timeout: 5000
 
 # Copy citation: both styles in full, each copied with its own toast.
@@ -83,8 +86,9 @@ appId: ph.edu.umak.libras
     id: citation-apa
 - extendedWaitUntil:
     visible:
-      id: book-toast
       text: "APA 7th citation copied"
+      childOf:
+        id: book-toast
     timeout: 5000
 - assertNotVisible:
     id: citation-sheet
@@ -98,8 +102,9 @@ appId: ph.edu.umak.libras
     id: citation-mla
 - extendedWaitUntil:
     visible:
-      id: book-toast
       text: "MLA 9th citation copied"
+      childOf:
+        id: book-toast
     timeout: 5000
 
 # Other editions: the 2nd opens in place of the 3rd, and lists the 3rd in turn.
