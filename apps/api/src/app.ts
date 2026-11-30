@@ -5,6 +5,7 @@ import { AttemptLimiter } from "./auth/attempt-limit.ts";
 import type { AttemptLimitOptions } from "./auth/attempt-limit.ts";
 import type { Clock } from "./clock.ts";
 import { cors } from "./cors.ts";
+import { noStore, securityHeaders } from "./security-headers.ts";
 import type { Database } from "./db.ts";
 import type { EmailSender } from "./email.ts";
 import type { FileStore } from "./announcements/storage.ts";
@@ -100,6 +101,8 @@ export function createApp(deps: AppDeps, options: AppOptions = {}): LibrasApp {
   const signInLimiter = new AttemptLimiter(deps.clock, options.signInLimit);
   const pairingLimiter = new AttemptLimiter(deps.clock, options.pairingLimit ?? DEFAULT_PAIRING_LIMIT, "wrong pairing codes");
   const scannerHub = new ScannerHub(deps.clock, options.scanner);
+  app.use(securityHeaders());
+  app.use(noStore);
   app.use(cors(options.corsAllowedOrigins ?? []));
   app.use(express.json({ limit: "100kb" }));
 

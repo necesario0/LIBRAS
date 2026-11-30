@@ -11,6 +11,8 @@ describe("databaseSsl", () => {
   });
 
   it("requires TLS for any other host, encrypting even without a certificate to check against", () => {
+    // The documented fallback until DATABASE_CA_CERT is set (src/db.ts).
+    // nosemgrep: problem-based-packs.insecure-transport.js-node.bypass-tls-verification.bypass-tls-verification
     assert.deepEqual(databaseSsl(POOLER), { rejectUnauthorized: false });
   });
 

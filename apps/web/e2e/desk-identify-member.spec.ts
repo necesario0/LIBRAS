@@ -35,6 +35,8 @@ test.afterAll(() => db.end());
 
 /** The code the Member's app shows right now, from the real endpoint. */
 async function codeOnTheMembersPhone(): Promise<string> {
+  // The API under test on the loopback address: no TLS there.
+  // nosemgrep: typescript.react.security.react-insecure-request.react-insecure-request
   const response = await fetch(`${API_URL}/members/me/digital-id`, {
     headers: { authorization: `Bearer ${member.accessToken}` },
   });

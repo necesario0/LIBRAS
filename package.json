@@ -37,6 +37,8 @@
     "test:benchmarks": "npm run test -w libras-algorithm-benchmarks",
     "test:e2e": "npm run test:e2e -w @libras/web",
     "check": "npm run typecheck && npm run lint && npm run test",
+    "scan:semgrep": "node scripts/scan-semgrep.mjs",
+    "scan:zap": "node apps/api/scripts/with-local-supabase.ts node scripts/scan-zap.mjs",
     "prepare": "node scripts/install-hooks.mjs"
   },
   "devDependencies": {

@@ -116,3 +116,6 @@ copy-labels.html
 *.xls
 *.csv
 !apps/api/test/fixtures/library-workbook.xlsx
+
+# OWASP ZAP reports and the API log of npm run scan:zap
+zap-report/

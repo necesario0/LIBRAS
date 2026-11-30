@@ -101,6 +101,8 @@ export function createDeskFixtures() {
       ((await db.query("select book_id from public.copies where barcode = $1", [copy.barcode])).rows[0] as { book_id: string }).book_id,
     /** The Member places a Hold from their app: the real endpoint. */
     placeHold: async (member: DeskTestMember, bookId: string): Promise<void> => {
+      // The API under test on the loopback address: no TLS there.
+      // nosemgrep: typescript.react.security.react-insecure-request.react-insecure-request
       const response = await fetch(`${API_URL}/holds`, {
         method: "POST",
         headers: { authorization: `Bearer ${member.accessToken}`, "content-type": "application/json" },
@@ -110,6 +112,8 @@ export function createDeskFixtures() {
     },
     /** What the Member's app reads: their own Holds, from the real endpoint. */
     holdsOf: async (member: DeskTestMember) => {
+      // The API under test on the loopback address: no TLS there.
+      // nosemgrep: typescript.react.security.react-insecure-request.react-insecure-request
       const response = await fetch(`${API_URL}/members/me/holds`, { headers: { authorization: `Bearer ${member.accessToken}` } });
       expect(response.status).toBe(200);
       return ((await response.json()) as MyHoldsResponse).holds;
@@ -119,6 +123,8 @@ export function createDeskFixtures() {
       (await currentDigitalId({ db, clock: { now: () => new Date() } }, member.userId)).code,
     /** What the Member's app reads: their own Loans, from the real endpoint. */
     loansOf: async (member: DeskTestMember) => {
+      // The API under test on the loopback address: no TLS there.
+      // nosemgrep: typescript.react.security.react-insecure-request.react-insecure-request
       const response = await fetch(`${API_URL}/members/me/loans`, { headers: { authorization: `Bearer ${member.accessToken}` } });
       expect(response.status).toBe(200);
       return ((await response.json()) as MyLoansResponse).loans;

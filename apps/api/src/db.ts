@@ -17,7 +17,10 @@ export function databaseSsl(databaseUrl: string, caCertificate?: string): pg.Cli
   const url = new URL(databaseUrl);
   if (url.searchParams.has("sslmode")) return undefined;
   if (LOCAL_HOSTS.has(url.hostname)) return false;
-  return caCertificate ? { ca: caCertificate, rejectUnauthorized: true } : { rejectUnauthorized: false };
+  if (caCertificate) return { ca: caCertificate, rejectUnauthorized: true };
+  // Encrypted, but unverified until DATABASE_CA_CERT is set: the server logs an error in production (server.ts).
+  // nosemgrep: problem-based-packs.insecure-transport.js-node.bypass-tls-verification.bypass-tls-verification
+  return { rejectUnauthorized: false };
 }
 
 export function createDatabase(databaseUrl: string, logger: Logger, caCertificate?: string): Database {
