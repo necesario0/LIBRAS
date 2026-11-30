@@ -6,7 +6,7 @@ import { SupabaseAuth } from "./auth/supabase-auth.ts";
 import { systemClock } from "./clock.ts";
 import { loadConfig } from "./config.ts";
 import { announcementFiles } from "./announcements/storage.ts";
-import { createDatabase } from "./db.ts";
+import { createDatabase, databaseSsl } from "./db.ts";
 import { BrevoEmailSender, ConsoleEmailSender } from "./email.ts";
 import { consoleLogger } from "./logger.ts";
 import { ExpoPushSender } from "./push/sender.ts";
@@ -46,6 +46,11 @@ const { app, stop } = createApp(deps, {
 const sweeper = startSweeper(deps);
 if (!config.sweepSecret && config.isProduction) {
   logger.error("SWEEP_SECRET is not set: Pickup Windows expire and Loan notices go out only while this service is awake. See the API README, Pickup Window expiry.");
+}
+
+const ssl = databaseSsl(config.databaseUrl, config.databaseCaCertificate);
+if (config.isProduction && typeof ssl === "object" && ssl.rejectUnauthorized === false) {
+  logger.error("DATABASE_CA_CERT is not set: the database connection is encrypted but its certificate is not checked. See the deployment guide, Environment variables.");
 }
 
 const server = app.listen(config.port, () => {
