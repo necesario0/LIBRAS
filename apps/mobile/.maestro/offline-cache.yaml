@@ -3,7 +3,9 @@
 # book's page. With the phone offline (airplane mode), pulling My Books shows the
 # kept Loans, Holds and Saved books under "Offline - last updated ...", the Book
 # page opened before comes back from the phone with the same strip, and the Saved
-# book never opened shows its summary card: title, authors and call number. Save
+# book never opened shows its summary card: title, authors and call number. The
+# borrowed and the held Book's pages, opened online, still say offline that the
+# Member has the Book out or holds it, from the kept Loans and Holds. Save
 # does not change offline (it says it could not reach the library), and Digital ID
 # stays online only. Closed and opened again while still offline, the app starts on
 # the profile kept on the phone and shows the kept My Books (an offline cold start).
@@ -42,11 +44,33 @@ appId: ph.edu.umak.libras
 - extendedWaitUntil:
     visible: ${output.loanTitle}
     timeout: 15000
+- tapOn: ${output.loanTitle}
+- extendedWaitUntil:
+    visible:
+      id: book-current-loan
+    timeout: 15000
+- tapOn:
+    id: book-close
+- extendedWaitUntil:
+    visible:
+      id: loans-segment
+    timeout: 10000
 - tapOn:
     id: my-books-holds
 - extendedWaitUntil:
     visible: ${output.heldTitle}
     timeout: 15000
+- tapOn: ${output.heldTitle}
+- extendedWaitUntil:
+    visible:
+      id: hold-placed
+    timeout: 15000
+- tapOn:
+    id: book-close
+- extendedWaitUntil:
+    visible:
+      id: holds-segment
+    timeout: 10000
 - tapOn:
     id: my-books-saved
 - extendedWaitUntil:
@@ -106,6 +130,25 @@ appId: ph.edu.umak.libras
     timeout: 30000
 - assertVisible: ${output.loanTitle}
 - takeScreenshot: offline-cache-loans-offline
+# The borrowed Book's kept page still says the Member has it out, from the kept Loans.
+- tapOn: ${output.loanTitle}
+- extendedWaitUntil:
+    visible:
+      id: book-offline
+    timeout: 30000
+- extendedWaitUntil:
+    visible:
+      id: book-current-loan
+    timeout: 30000
+- assertNotVisible:
+    id: hold-place
+- takeScreenshot: offline-cache-book-current-loan
+- tapOn:
+    id: book-close
+- extendedWaitUntil:
+    visible:
+      id: loans-offline
+    timeout: 10000
 - tapOn:
     id: my-books-holds
 - extendedWaitUntil:
@@ -113,6 +156,25 @@ appId: ph.edu.umak.libras
       id: holds-offline
     timeout: 30000
 - assertVisible: ${output.heldTitle}
+# The held Book's kept page still shows the Hold, from the kept Holds, not "Place a hold".
+- tapOn: ${output.heldTitle}
+- extendedWaitUntil:
+    visible:
+      id: book-offline
+    timeout: 30000
+- extendedWaitUntil:
+    visible:
+      id: hold-placed
+    timeout: 30000
+- assertNotVisible:
+    id: hold-place
+- takeScreenshot: offline-cache-book-hold
+- tapOn:
+    id: book-close
+- extendedWaitUntil:
+    visible:
+      id: holds-offline
+    timeout: 10000
 
 # The Book page opened before comes back from the phone.
 - tapOn:

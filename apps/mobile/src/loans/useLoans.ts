@@ -5,6 +5,7 @@ import type { DeskSessionLoan, Loan, MyLoansResponse } from "@libras/shared";
 import { api } from "../api";
 import { ApiError } from "../api/client";
 import type { AuthorizedRequest } from "../auth/authorized-request";
+import { useOfflineList } from "../cache/useOfflineList";
 import { useFocusedFetch } from "../hooks/useFocusedFetch";
 import type { FetchState } from "../hooks/useFocusedFetch";
 
@@ -19,10 +20,13 @@ export function currentLoans(loans: readonly Loan[]): Loan[] {
 /**
  * The Member's Loans. They are fetched when the screen comes into focus (so
  * Home shows a Loan confirmed while another screen was open) and again on
- * `reload`. A failed refresh keeps the Loans already shown.
+ * `reload`. A failed refresh keeps the Loans already shown. Where the library
+ * service cannot be reached, they are the Loans kept on the phone (the same
+ * copy My Books keeps), marked `offline`, so a Book page opened offline still
+ * says the Member has the Book out.
  */
 export function useLoans(request: AuthorizedRequest) {
-  return useFocusedFetch({ request, fetch: api.getLoans, failure: "Your borrowed books could not be loaded. Please try again." });
+  return useFocusedFetch({ request, fetch: api.getLoans, failure: "Your borrowed books could not be loaded. Please try again.", offline: useOfflineList("loans") });
 }
 
 /** A refusal or failure as words the Member can read. */

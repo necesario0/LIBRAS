@@ -20,9 +20,10 @@ import type { LoansState } from "./useLoans";
  * Member at their loan limit, or not in Good standing (`goodStanding`, from
  * the API; undefined until it loads), is told so instead of being sent to the
  * desk for nothing: the second with the red `StandingNotice`. A Member who
- * already has a Copy of this Book out reads that first (`CurrentLoanNotice`);
- * they may still borrow another Copy. `loans` is the Member's Loans and Loan
- * Policy, read by the Book page.
+ * already has a Copy of this Book out reads that first (`CurrentLoanNotice`),
+ * above the `StandingNotice` too; in Good standing they may still borrow
+ * another Copy. `loans` is the Member's Loans and Loan Policy, read by the Book
+ * page (kept on the phone, so the notice still shows offline).
  */
 export function BorrowAction({
   book,
@@ -39,14 +40,20 @@ export function BorrowAction({
 
   if (!canBorrow(accountType) || book.availableCopies === 0) return null;
 
-  if (goodStanding && !goodStanding.inGoodStanding) {
-    return <StandingNotice title="You can’t borrow this yet" reasons={goodStanding.reasons} from="pushed" testID="borrow-not-in-good-standing" />;
-  }
-
   const policy = state.status === "loaded" ? state : undefined;
-  if (policy && policy.loanLimit <= 0) return null;
   const currentLoan = currentLoanOf(policy?.loans, book.id);
   const notice = currentLoan === undefined ? null : <CurrentLoanNotice loan={currentLoan} />;
+
+  if (goodStanding && !goodStanding.inGoodStanding) {
+    return (
+      <View style={styles.action}>
+        {notice}
+        <StandingNotice title="You can’t borrow this yet" reasons={goodStanding.reasons} from="pushed" testID="borrow-not-in-good-standing" />
+      </View>
+    );
+  }
+
+  if (policy && policy.loanLimit <= 0) return null;
 
   const out = policy ? currentLoans(policy.loans).length : 0;
   if (policy && out >= policy.loanLimit) {

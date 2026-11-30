@@ -42,8 +42,10 @@ import { colors, fontFamily, fontSize, radii, spacing } from "../../../src/theme
  * When the library service cannot be reached, the sheet shows the page kept on
  * the phone (one of the last 30 opened) under an "Offline - last updated ..."
  * strip, or a summary (title, authors, call number) of a Book the Member has
- * saved, borrowed or held. Save, Borrow and Hold still go to the library
- * service and say so when they cannot reach it: nothing is written offline.
+ * saved, borrowed or held. A kept page still says the Member has the Book out
+ * or holds it, from the Loans and Holds kept on the phone. Save, Borrow and
+ * Hold still go to the library service and say so when they cannot reach it:
+ * nothing is written offline.
  */
 export default function BookScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();

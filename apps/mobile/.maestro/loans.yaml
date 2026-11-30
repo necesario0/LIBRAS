@@ -396,7 +396,8 @@ appId: ph.edu.umak.libras
     id: tab-home
 
 # With an overdue Loan the Member is not in Good standing. The Book page says
-# so in place of Borrow (the Book has one Copy fewer on the shelf now) ...
+# so in place of Borrow (the Book has one Copy fewer on the shelf now), under
+# the notice that the Member already has a Copy of it out ...
 - runFlow:
     file: subflows/search-for.yaml
     env:
@@ -410,6 +411,8 @@ appId: ph.edu.umak.libras
       id: borrow-not-in-good-standing
     timeout: 15000
 - assertVisible: "1 of 2 available"
+- assertVisible:
+    id: book-current-loan
 - assertVisible: "You cannot borrow, place a hold or renew a loan while you have an overdue loan. Return it to the library desk and settle its fine there."
 - assertNotVisible:
     id: book-borrow
