@@ -1,8 +1,9 @@
 import { useFocusEffect } from "expo-router";
 import { useCallback, useRef, useState } from "react";
-import { ApiError, isNetworkError } from "../api/client";
+import { ApiError } from "../api/client";
 import type { AuthorizedRequest } from "../auth/authorized-request";
 import type { Cached } from "../cache/offlineCache";
+import { createLatestFetch } from "./latestFetch";
 
 /**
  * What a screen shows of something the API answers with an object `T`:
@@ -44,27 +45,35 @@ export function useFetch<T extends object>(
   fetchRef.current = fetch;
   const offlineRef = useRef(offline);
   offlineRef.current = offline;
-  const latest = useRef(0);
+  const [fetches] = useState(createLatestFetch);
 
   const reload = useCallback(async () => {
-    const id = ++latest.current;
     const source = offlineRef.current;
-    try {
-      const body = await requestRef.current((token) => fetchRef.current(token));
-      if (id === latest.current) setState({ ...body, status: "loaded" });
-      void source?.save(body);
-    } catch (error) {
-      if (id !== latest.current) return;
-      const kept = source !== undefined && isNetworkError(error) ? await source.read() : undefined;
-      if (id !== latest.current) return;
-      if (kept !== undefined) {
-        setState({ ...kept.data, status: "loaded", offline: { updatedAt: kept.cachedAt } });
+    const outcome = await fetches.run({
+      load: () => requestRef.current((token) => fetchRef.current(token)),
+      keep: async (answer: T) => source?.save(answer),
+      readKept: async () => source?.read(),
+    });
+    switch (outcome.kind) {
+      case "answer":
+        setState({ ...outcome.answer, status: "loaded" });
+        return;
+      case "kept":
+        setState({ ...outcome.kept.data, status: "loaded", offline: { updatedAt: outcome.kept.cachedAt } });
+        return;
+      case "failed": {
+        const message = outcome.error instanceof ApiError ? outcome.error.message : failure;
+        setState((current) => (current.status === "loaded" ? current : { status: "error", message }));
         return;
       }
-      const message = error instanceof ApiError ? error.message : failure;
-      setState((current) => (current.status === "loaded" ? current : { status: "error", message }));
+      case "stale":
+        return;
+      default: {
+        const _exhaustive: never = outcome;
+        return _exhaustive;
+      }
     }
-  }, [failure]);
+  }, [failure, fetches]);
 
   return { state, reload };
 }

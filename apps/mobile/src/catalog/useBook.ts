@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { BookDetail, BookDetailResponse } from "@libras/shared";
 import { api } from "../api";
-import { ApiError, isNetworkError } from "../api/client";
+import { ApiError } from "../api/client";
 import type { AuthorizedRequest } from "../auth/authorized-request";
 import { offlineCache } from "../cache";
 import type { OfflineBookSummary } from "../cache/offlineCache";
+import { createLatestFetch } from "../hooks/latestFetch";
 
 /**
  * What the Book page shows:
@@ -36,59 +37,52 @@ async function offlineBook(memberId: string, id: string): Promise<BookState | un
   return undefined;
 }
 
+/** What the Book page shows when the Book could not be fetched and nothing is kept. */
+function failedBook(error: unknown): BookState {
+  const message = error instanceof ApiError ? error.message : "This Book is not available right now. Please try again.";
+  const missing = error instanceof ApiError && (error.code === "book_not_found" || error.code === "invalid_request");
+  return missing ? { status: "missing", message } : { status: "error", message };
+}
+
 /**
  * Fetches one Book with its availability, and again on `retry` (showing the
  * spinner) or `refresh` (in place, keeping the page: after the Member places a
  * Hold, so the queue line counts it). A failed refresh keeps what is shown.
- * Each page fetched is kept on the phone for `memberId` (`offlineBook`).
+ * Each page fetched is kept on the phone for `memberId` (`offlineBook`); only
+ * the latest fetch counts, so an older answer never replaces a newer one.
  */
 export function useBook(request: AuthorizedRequest, id: string, memberId: string) {
   const [state, setState] = useState<BookState>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
   const requestRef = useRef(request);
   requestRef.current = request;
+  const [fetches] = useState(createLatestFetch);
+
+  const fetchBook = useCallback(
+    () =>
+      fetches.run({
+        load: () => requestRef.current((token) => api.getBook(token, id)),
+        keep: (page: BookDetailResponse) => offlineCache.saveBook(memberId, page),
+        readKept: () => offlineBook(memberId, id),
+      }),
+    [fetches, id, memberId],
+  );
 
   useEffect(() => {
-    let current = true;
     setState({ status: "loading" });
-    requestRef.current((token) => api.getBook(token, id)).then(
-      (page) => {
-        keep(memberId, page);
-        if (current) setState({ status: "loaded", book: page.book, saved: page.saved });
-      },
-      async (error: unknown) => {
-        if (!current) return;
-        const kept = isNetworkError(error) ? await offlineBook(memberId, id) : undefined;
-        if (!current) return;
-        if (kept !== undefined) {
-          setState(kept);
-          return;
-        }
-        const message = error instanceof ApiError ? error.message : "This Book is not available right now. Please try again.";
-        const missing = error instanceof ApiError && (error.code === "book_not_found" || error.code === "invalid_request");
-        setState(missing ? { status: "missing", message } : { status: "error", message });
-      },
-    );
-    return () => {
-      current = false;
-    };
-  }, [id, attempt, memberId]);
+    void fetchBook().then((outcome) => {
+      if (outcome.kind === "answer") setState({ status: "loaded", book: outcome.answer.book, saved: outcome.answer.saved });
+      else if (outcome.kind === "kept") setState(outcome.kept);
+      else if (outcome.kind === "failed") setState(failedBook(outcome.error));
+    });
+    return fetches.cancel;
+  }, [fetchBook, fetches, attempt]);
 
   const refresh = useCallback(async () => {
-    try {
-      const page = await requestRef.current((token) => api.getBook(token, id));
-      keep(memberId, page);
-      const { book, saved } = page;
-      setState((current) => (current.status === "loaded" && current.book.id === book.id ? { status: "loaded", book, saved } : current));
-    } catch {
-      // Keep the page as it is; the next visit reads it again.
-    }
-  }, [id, memberId]);
+    const outcome = await fetchBook();
+    // A failure keeps the page as it is; the next visit reads it again. An answer is the newest page there is.
+    if (outcome.kind === "answer") setState({ status: "loaded", book: outcome.answer.book, saved: outcome.answer.saved });
+  }, [fetchBook]);
 
   return { state, retry: useCallback(() => setAttempt((n) => n + 1), []), refresh };
-}
-
-/** Keeps a fetched Book page on the phone for offline use. */
-function keep(memberId: string, page: BookDetailResponse): void {
-  void offlineCache.saveBook(memberId, page);
 }
