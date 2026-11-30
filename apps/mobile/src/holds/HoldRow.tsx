@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { HOLD_STATUS_LABELS, formatLibraryDate, formatLibraryDateTime, holdPlaceInLine } from "@libras/shared";
-import type { Hold, HoldStatus } from "@libras/shared";
+import { HOLD_STATUS_LABELS, formatLibraryDate, formatLibraryDateTime, holdPlaceInLine, isReadyHold } from "@libras/shared";
+import type { Hold, HoldStatus, ReadyHold } from "@libras/shared";
 import { BookCover } from "../components/BookCover";
 import { RowAction, RowActions, RowConfirmation } from "../components/RowConfirmation";
 import { StatusPill } from "../components/StatusPill";
@@ -26,7 +26,7 @@ interface HoldRowProps {
   /** Opens the Hold's Book page. */
   onOpenBook: (bookId: string) => void;
   /** Opens the calendar app on the end of a ready Hold's Pickup Window (Add to calendar). */
-  onAddToCalendar: (hold: Hold) => void;
+  onAddToCalendar: (hold: ReadyHold) => void;
 }
 
 /**
@@ -85,7 +85,7 @@ export function HoldRow({ hold, onCancel, onShowDigitalId, onOpenBook, onAddToCa
         </View>
       ) : null}
 
-      {hold.status === "ready" && hold.pickupEndsAt !== null ? (
+      {isReadyHold(hold) ? (
         <View style={styles.pickup} testID="hold-pickup">
           <Text style={styles.pickupTitle}>A copy is set aside for you</Text>
           <Text style={styles.pickupBody}>
@@ -116,7 +116,7 @@ export function HoldRow({ hold, onCancel, onShowDigitalId, onOpenBook, onAddToCa
       ) : (
         <RowActions>
           {hold.status === "ready" ? <RowAction label="Show my Digital ID" fill onPress={onShowDigitalId} testID="hold-digital-id" /> : null}
-          {hold.status === "ready" && hold.pickupEndsAt !== null ? (
+          {isReadyHold(hold) ? (
             <RowAction label="Add to calendar" onPress={() => onAddToCalendar(hold)} testID="hold-calendar" />
           ) : null}
           <RowAction label="Cancel hold" onPress={() => setConfirming(true)} testID="hold-cancel" />

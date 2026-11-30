@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { HOUR_MS } from "./durations.ts";
 import { CATALOG_SORTS } from "./search/editions.ts";
 import type { CatalogSort } from "./search/editions.ts";
 import type { CatalogSuggestion } from "./search/suggestions.ts";
@@ -84,7 +85,7 @@ export const PUBLISHED_YEAR_MAX = 9999;
 
 /** The library's calendar year (Manila time) at `now`. */
 export function libraryYear(now: Date): number {
-  return new Date(now.getTime() + LIBRARY_UTC_OFFSET_HOURS * 3_600_000).getUTCFullYear();
+  return new Date(now.getTime() + LIBRARY_UTC_OFFSET_HOURS * HOUR_MS).getUTCFullYear();
 }
 
 /**

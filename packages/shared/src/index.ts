@@ -1,10 +1,12 @@
 export type { ApiErrorBody, HealthResponse } from "./api.ts";
+export { DAY_MS, HOUR_MS, MINUTE_MS } from "./durations.ts";
 export { bookDetailResponseSchema, myHoldsResponseSchema, myLoansResponseSchema, mySavedBooksResponseSchema } from "./answer-schemas.ts";
 export type { AnswerSchema } from "./answer-schemas.ts";
 export { CODE128_QUIET_ZONE_MODULES, encodeCode128C } from "./barcode/code128.ts";
 export type { Code128Symbol } from "./barcode/code128.ts";
 export {
   DESK_SESSION_MINUTES,
+  DESK_SESSION_MS,
   DIGITAL_ID_LENGTH,
   DIGITAL_ID_MESSAGES,
   DIGITAL_ID_NUMBER_DIGITS,
@@ -204,9 +206,10 @@ export {
   holdIdSchema,
   holdPlaceInLine,
   isActiveHold,
+  isReadyHold,
   placeHoldRequestSchema,
 } from "./holds.ts";
-export type { CancelHoldResponse, Hold, HoldStatus, MyHoldsResponse, PlaceHoldRequest, PlaceHoldResponse } from "./holds.ts";
+export type { CancelHoldResponse, Hold, HoldStatus, MyHoldsResponse, PlaceHoldRequest, PlaceHoldResponse, ReadyHold } from "./holds.ts";
 export {
   LIBRARY_UTC_OFFSET_HOURS,
   LOAN_MESSAGES,
@@ -362,6 +365,6 @@ export type {
   NotificationsUnreadResponse,
 } from "./notifications.ts";
 export { LIBRARY_LOCATION, holdCalendarEvent, loanCalendarEvent } from "./calendar.ts";
-export type { CalendarEvent } from "./calendar.ts";
+export type { CalendarEvent, CalendarEventTime } from "./calendar.ts";
 export { borrowedHeading, borrowedReminder, deskSessionLoans } from "./desk-session-loans.ts";
 export type { DeskSessionLoan } from "./desk-session-loans.ts";

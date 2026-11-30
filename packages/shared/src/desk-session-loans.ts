@@ -1,4 +1,4 @@
-import { DESK_SESSION_MINUTES } from "./digital-id.ts";
+import { DESK_SESSION_MS } from "./digital-id.ts";
 import { formatLibraryDay, formatLibraryTime, hasExactDueTime, isCurrentLoan } from "./loans.ts";
 import type { Loan } from "./loans.ts";
 
@@ -10,8 +10,6 @@ import type { Loan } from "./loans.ts";
  * Desk session ends `DESK_SESSION_MINUTES` after it was last used, so Loans
  * confirmed within that much of each other belong to the same one.
  */
-
-const SESSION_MS = DESK_SESSION_MINUTES * 60_000;
 
 /** One Loan of the Desk session, and how many Copies the Member had out once it was confirmed. */
 export interface DeskSessionLoan {
@@ -33,9 +31,9 @@ export function deskSessionLoans(loans: readonly Loan[], anchorLoanId: string): 
 
   const at = timeline.indexOf(anchor);
   let first = at;
-  while (first > 0 && gap(timeline[first - 1], timeline[first]) <= SESSION_MS) first -= 1;
+  while (first > 0 && gap(timeline[first - 1], timeline[first]) <= DESK_SESSION_MS) first -= 1;
   let last = at;
-  while (last < timeline.length - 1 && gap(timeline[last], timeline[last + 1]) <= SESSION_MS) last += 1;
+  while (last < timeline.length - 1 && gap(timeline[last], timeline[last + 1]) <= DESK_SESSION_MS) last += 1;
 
   return timeline
     .slice(first, last + 1)

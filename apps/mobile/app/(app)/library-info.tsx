@@ -1,7 +1,7 @@
 import { useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import { Linking, ScrollView, StyleSheet, Text, View } from "react-native";
-import { libraryStatusAt } from "@libras/shared";
+import { MINUTE_MS, libraryStatusAt } from "@libras/shared";
 import { StatusPill } from "../../src/components/StatusPill";
 import { useToast } from "../../src/components/ToastProvider";
 import { useScreenBottom, useScreenTop } from "../../src/hooks/useScreenTop";
@@ -10,8 +10,6 @@ import { LIBRARY_INFO, LIBRARY_INFO_NOTE, libraryInfoHasExamples } from "../../s
 import { FactTable, SectionLabel } from "../../src/settings/SettingsParts";
 import type { Fact } from "../../src/settings/SettingsParts";
 import { colors, fontFamily, fontSize, spacing } from "../../src/theme/tokens";
-
-const MINUTE_MS = 60_000;
 
 /** The time now, read again at the start of every minute while the screen is in focus. */
 function useMinuteClock(): Date {

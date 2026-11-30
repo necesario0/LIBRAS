@@ -1,5 +1,6 @@
+import { isReadyHold } from "./holds.ts";
 import type { Hold } from "./holds.ts";
-import { LIBRARY_UTC_OFFSET_HOURS } from "./library-hours.ts";
+import { formatLibraryWeekday } from "./library-hours.ts";
 import { formatLibraryTime, hasExactDueTime, isCurrentLoan, isLoanOverdue, libraryDaysBetween } from "./loans.ts";
 import type { Loan } from "./loans.ts";
 import { counted } from "./plural.ts";
@@ -48,13 +49,10 @@ export interface CirculationStrip {
   text: string;
 }
 
-const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
-
 /** "Thu 5:00 PM", or "5:00 PM today" when `iso` falls on the library day of `now`. */
 function deadlineWords(iso: string, now: Date): string {
   if (libraryDaysBetween(now.toISOString(), iso) === 0) return `${formatLibraryTime(iso)} today`;
-  const weekday = WEEKDAYS[new Date(Date.parse(iso) + LIBRARY_UTC_OFFSET_HOURS * 3_600_000).getUTCDay()];
-  return `${weekday} ${formatLibraryTime(iso)}`;
+  return `${formatLibraryWeekday(iso)} ${formatLibraryTime(iso)}`;
 }
 
 /**
@@ -69,8 +67,8 @@ export function circulationStrips({ loans, holds, now }: { loans: readonly Loan[
   const strips: CirculationStrip[] = [];
 
   const pickupEnds = holds
-    .filter((hold) => hold.status === "ready" && hold.pickupEndsAt !== null)
-    .map((hold) => hold.pickupEndsAt as string)
+    .filter(isReadyHold)
+    .map((hold) => hold.pickupEndsAt)
     .sort((a, b) => Date.parse(a) - Date.parse(b));
   const firstEnd = pickupEnds[0];
   if (firstEnd !== undefined) {

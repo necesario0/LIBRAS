@@ -4,11 +4,10 @@
  * with Settings > Library info.
  */
 
+import { DAY_MS, HOUR_MS, MINUTE_MS } from "./durations.ts";
+
 export const LIBRARY_UTC_OFFSET_HOURS = 8;
 
-const MINUTE_MS = 60_000;
-const HOUR_MS = 60 * MINUTE_MS;
-const DAY_MS = 24 * HOUR_MS;
 const OFFSET_MS = LIBRARY_UTC_OFFSET_HOURS * HOUR_MS;
 
 export interface DailySchedule {
@@ -94,6 +93,11 @@ export interface LibraryStatus {
 
 const WEEKDAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
 
+/** "Thu": the library's day of the week (UTC+8) of an ISO 8601 time. */
+export function formatLibraryWeekday(iso: string): string {
+  return `${WEEKDAY_NAMES[new Date(Date.parse(iso) + OFFSET_MS).getUTCDay()]}`;
+}
+
 /** Minutes after midnight in the library's time zone. */
 function libraryClockMinutes(moment: Date): number {
   return Math.floor(((moment.getTime() + OFFSET_MS) % DAY_MS) / MINUTE_MS);
@@ -119,8 +123,7 @@ export function libraryStatusAt(moment: Date): LibraryStatus {
   for (let days = 1; days <= 7; days += 1) {
     const next = libraryHoursOn(new Date(moment.getTime() + days * DAY_MS));
     if (next !== null) {
-      const weekday = WEEKDAY_NAMES[new Date(next.openAt.getTime() + OFFSET_MS).getUTCDay()];
-      return { open: false, label: `Closed - opens ${weekday} ${clockLabel(libraryClockMinutes(next.openAt))}` };
+      return { open: false, label: `Closed - opens ${formatLibraryWeekday(next.openAt.toISOString())} ${clockLabel(libraryClockMinutes(next.openAt))}` };
     }
   }
   // Unreachable while the library opens at least one day a week.

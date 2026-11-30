@@ -1,9 +1,14 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { holdCalendarEvent, loanCalendarEvent } from "../src/index.ts";
-import type { Hold, Loan } from "../src/index.ts";
+import { holdCalendarEvent, isReadyHold, loanCalendarEvent } from "../src/index.ts";
+import type { CalendarEvent, CalendarEventTime, Hold, Loan, ReadyHold } from "../src/index.ts";
 
 const HOUR_MS = 3_600_000;
+
+/** When the event takes place, without its texts. */
+function timeOf({ title: _title, location: _location, description: _description, ...time }: CalendarEvent): CalendarEventTime {
+  return time;
+}
 
 function loan(dueAt: string): Loan {
   return {
@@ -23,7 +28,7 @@ function loan(dueAt: string): Loan {
   };
 }
 
-function readyHold(pickupEndsAt: string): Hold {
+function readyHold(pickupEndsAt: string): ReadyHold {
   return {
     id: crypto.randomUUID(),
     bookId: crypto.randomUUID(),
@@ -41,13 +46,8 @@ describe("the calendar event of a take-home Loan", () => {
   // Due on 19 Nov in Manila: the API writes the last millisecond of that library day.
   const event = loanCalendarEvent(loan("2026-11-19T23:59:59.999+08:00"));
 
-  it("is an all-day event on the due date", () => {
-    assert.equal(event.allDay, true);
-    assert.equal(event.endTime, null);
-  });
-
-  it("starts at noon UTC of the due date, which is the due date on any phone clock from UTC-11 to UTC+11", () => {
-    assert.equal(new Date(event.beginTime).toISOString(), "2026-11-19T12:00:00.000Z");
+  it("is an all-day event on the due date, starting at noon UTC: the due date on any phone clock from UTC-11 to UTC+11", () => {
+    assert.deepEqual(timeOf(event), { kind: "all-day", beginTime: Date.parse("2026-11-19T12:00:00.000Z") });
   });
 
   it("says which Book goes back, and where", () => {
@@ -74,9 +74,7 @@ describe("the calendar event of a same-day in-library Loan", () => {
   const event = loanCalendarEvent(loan(dueAt));
 
   it("is the hour that ends at closing time", () => {
-    assert.equal(event.allDay, false);
-    assert.equal(event.endTime, Date.parse(dueAt));
-    assert.equal(event.beginTime, Date.parse(dueAt) - HOUR_MS);
+    assert.deepEqual(timeOf(event), { kind: "timed", beginTime: Date.parse(dueAt) - HOUR_MS, endTime: Date.parse(dueAt) });
   });
 
   it("says which Book goes back, with the Copy and the library hours", () => {
@@ -90,9 +88,7 @@ describe("the calendar event of a ready Hold", () => {
   const event = holdCalendarEvent(readyHold(pickupEndsAt));
 
   it("is the hour that ends with the Pickup Window", () => {
-    assert.equal(event.allDay, false);
-    assert.equal(event.endTime, Date.parse(pickupEndsAt));
-    assert.equal(event.beginTime, Date.parse(pickupEndsAt) - HOUR_MS);
+    assert.deepEqual(timeOf(event), { kind: "timed", beginTime: Date.parse(pickupEndsAt) - HOUR_MS, endTime: Date.parse(pickupEndsAt) });
   });
 
   it("says which Book to pick up, and where", () => {
@@ -104,7 +100,10 @@ describe("the calendar event of a ready Hold", () => {
     );
   });
 
-  it("is refused for a Hold with no Pickup Window", () => {
-    assert.throws(() => holdCalendarEvent({ ...readyHold(pickupEndsAt), status: "waiting", pickupEndsAt: null }));
+  it("is only for a Hold ready for pickup, with its Pickup Window", () => {
+    const hold: Hold = readyHold(pickupEndsAt);
+    assert.equal(isReadyHold(hold), true);
+    assert.equal(isReadyHold({ ...hold, status: "waiting", pickupEndsAt: null }), false);
+    assert.equal(isReadyHold({ ...hold, pickupEndsAt: null }), false);
   });
 });

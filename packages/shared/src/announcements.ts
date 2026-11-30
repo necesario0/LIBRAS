@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { BookSearchResult } from "./catalog.ts";
+import { DAY_MS, HOUR_MS } from "./durations.ts";
 import { LIBRARY_UTC_OFFSET_HOURS } from "./loans.ts";
 
 /**
@@ -61,8 +62,6 @@ export function announcementOverlapMessage(other: { title: string; firstDay: str
   return `These dates overlap “${other.title}” (${formatAnnouncementDay(other.firstDay)} to ${formatAnnouncementDay(other.lastDay)}). Only one Announcement shows at a time: pick dates outside it, or end that one first.`;
 }
 
-const HOUR_MS = 3_600_000;
-const DAY_MS = 24 * HOUR_MS;
 const OFFSET_MS = LIBRARY_UTC_OFFSET_HOURS * HOUR_MS;
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"] as const;
 

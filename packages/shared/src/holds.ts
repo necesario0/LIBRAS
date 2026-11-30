@@ -78,6 +78,14 @@ export interface Hold {
   queuePosition: number | null;
 }
 
+/** A Hold whose Copy is set aside for the Member, with the end of its Pickup Window. */
+export type ReadyHold = Hold & { status: "ready"; pickupEndsAt: string };
+
+/** Whether the Hold is ready for pickup: a Copy is set aside and its Pickup Window is known. */
+export function isReadyHold(hold: Hold): hold is ReadyHold {
+  return hold.status === "ready" && hold.pickupEndsAt !== null;
+}
+
 /** The body of `POST /holds`. */
 export const placeHoldRequestSchema = z.object({ bookId: z.uuid() }).strict();
 export type PlaceHoldRequest = z.infer<typeof placeHoldRequestSchema>;

@@ -1,6 +1,6 @@
 import { useRouter } from "expo-router";
 import { ActivityIndicator, Text, View } from "react-native";
-import { holdCalendarEvent, isActiveHold } from "@libras/shared";
+import { isActiveHold } from "@libras/shared";
 import type { GoodStanding, Hold } from "@libras/shared";
 import { useAuth } from "../auth/AuthContext";
 import { useAddToCalendar } from "../calendar/addToCalendar";
@@ -46,8 +46,7 @@ export function HoldsSegment({
   };
   const showDigitalId = () => router.navigate("/digital-id");
   const openBook = (bookId: string) => router.push({ pathname: "/book/[id]", params: { id: bookId } });
-  const addEvent = useAddToCalendar(useTabBarSpace());
-  const addToCalendar = (hold: Hold) => addEvent(holdCalendarEvent(hold));
+  const calendar = useAddToCalendar(useTabBarSpace());
 
   const active = state.status === "loaded" ? state.holds.filter((hold) => isActiveHold(hold.status)) : [];
   const past = state.status === "loaded" ? state.holds.filter((hold) => !isActiveHold(hold.status)) : [];
@@ -89,7 +88,7 @@ export function HoldsSegment({
         <View testID="holds-active">
           <Text style={styles.section}>Active</Text>
           {active.map((hold) => (
-            <HoldRow key={hold.id} hold={hold} onCancel={cancel} onShowDigitalId={showDigitalId} onOpenBook={openBook} onAddToCalendar={addToCalendar} />
+            <HoldRow key={hold.id} hold={hold} onCancel={cancel} onShowDigitalId={showDigitalId} onOpenBook={openBook} onAddToCalendar={calendar.hold} />
           ))}
         </View>
       ) : null}
@@ -98,7 +97,7 @@ export function HoldsSegment({
         <View testID="holds-past">
           <Text style={styles.section}>Past</Text>
           {past.map((hold) => (
-            <HoldRow key={hold.id} hold={hold} onCancel={cancel} onShowDigitalId={showDigitalId} onOpenBook={openBook} onAddToCalendar={addToCalendar} />
+            <HoldRow key={hold.id} hold={hold} onCancel={cancel} onShowDigitalId={showDigitalId} onOpenBook={openBook} onAddToCalendar={calendar.hold} />
           ))}
         </View>
       ) : null}

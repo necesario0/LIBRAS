@@ -10,7 +10,6 @@ import {
   formatLoanDueAt,
   hasExactDueTime,
   libraryDaysBetween,
-  loanCalendarEvent,
 } from "@libras/shared";
 import type { Loan } from "@libras/shared";
 import badge from "../../assets/images/borrowed-badge.png";
@@ -92,8 +91,7 @@ export default function BorrowedScreen() {
   const screenTop = useScreenTop();
   const { request } = useAuth();
   const { state, session } = useDeskSessionLoans(request, loanId);
-  const addEvent = useAddToCalendar();
-  const addToCalendar = (loan: Loan) => addEvent(loanCalendarEvent(loan));
+  const calendar = useAddToCalendar();
   const heading = borrowedHeading(session.length);
   const reminder = borrowedReminder(session.map((row) => row.loan));
 
@@ -120,7 +118,7 @@ export default function BorrowedScreen() {
       {state.status === "loading" ? <ActivityIndicator color={colors.primary} style={styles.spinner} testID="borrowed-loading" /> : null}
       {state.status === "loaded"
         ? session.map((row) => (
-            <LoanCard key={row.loan.id} loan={row.loan} out={row.borrowedCount} limit={state.loanLimit} onAddToCalendar={addToCalendar} />
+            <LoanCard key={row.loan.id} loan={row.loan} out={row.borrowedCount} limit={state.loanLimit} onAddToCalendar={calendar.loan} />
           ))
         : null}
 

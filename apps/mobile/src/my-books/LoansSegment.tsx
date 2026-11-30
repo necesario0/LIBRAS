@@ -1,7 +1,7 @@
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
-import { RETURNED_SEARCH_THRESHOLD, isCurrentLoan, loanCalendarEvent, returnedHistoryOpensExpanded, searchReturnedLoans } from "@libras/shared";
+import { RETURNED_SEARCH_THRESHOLD, isCurrentLoan, returnedHistoryOpensExpanded, searchReturnedLoans } from "@libras/shared";
 import type { Loan } from "@libras/shared";
 import { useAuth } from "../auth/AuthContext";
 import { useAddToCalendar } from "../calendar/addToCalendar";
@@ -33,8 +33,7 @@ export function LoansSegment({ state, reload }: { state: LoansState; reload: () 
   const router = useRouter();
   const { request } = useAuth();
   const openBook = (bookId: string) => router.push({ pathname: "/book/[id]", params: { id: bookId } });
-  const addEvent = useAddToCalendar(useTabBarSpace());
-  const addToCalendar = (loan: Loan) => addEvent(loanCalendarEvent(loan));
+  const calendar = useAddToCalendar(useTabBarSpace());
   // Undefined until the Member folds or opens the Returned history: until then it follows whether Loans are out.
   const [returnedOpen, setReturnedOpen] = useState<boolean | undefined>(undefined);
   const [returnedQuery, setReturnedQuery] = useState("");
@@ -96,7 +95,7 @@ export function LoansSegment({ state, reload }: { state: LoansState; reload: () 
             {state.status === "loaded" && state.loanLimit > 0 ? `Borrowed now · ${current.length} of ${state.loanLimit} allowed` : "Borrowed now"}
           </Text>
           {current.map((loan) => (
-            <LoanRow key={loan.id} loan={loan} onRenew={renew} onOpenBook={openBook} onAddToCalendar={addToCalendar} />
+            <LoanRow key={loan.id} loan={loan} onRenew={renew} onOpenBook={openBook} onAddToCalendar={calendar.loan} />
           ))}
         </View>
       ) : null}
@@ -160,7 +159,7 @@ export function LoansSegment({ state, reload }: { state: LoansState; reload: () 
           ) : null}
 
           {expanded
-            ? returnedShown.map((loan) => <LoanRow key={loan.id} loan={loan} onRenew={renew} onOpenBook={openBook} onAddToCalendar={addToCalendar} />)
+            ? returnedShown.map((loan) => <LoanRow key={loan.id} loan={loan} onRenew={renew} onOpenBook={openBook} onAddToCalendar={calendar.loan} />)
             : null}
         </View>
       ) : null}

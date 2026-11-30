@@ -1,6 +1,6 @@
 import { useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useRef } from "react";
-import { DESK_SESSION_MINUTES, deskSessionLoans, isCurrentLoan } from "@libras/shared";
+import { DESK_SESSION_MS, deskSessionLoans, isCurrentLoan } from "@libras/shared";
 import type { DeskSessionLoan, Loan, MyLoansResponse } from "@libras/shared";
 import { api } from "../api";
 import { ApiError } from "../api/client";
@@ -89,9 +89,6 @@ export function useNewLoan(request: AuthorizedRequest, onLoan: (loan: Loan) => v
     };
   }, []);
 }
-
-/** How long after the Desk session's last Loan Successfully Borrowed keeps watching for another: the Desk session ends then. */
-const DESK_SESSION_MS = DESK_SESSION_MINUTES * 60_000;
 
 /**
  * The Loans of the Desk session that opened Successfully Borrowed with

@@ -1,8 +1,9 @@
 import { useFocusEffect } from "expo-router";
 import { startActivityAsync } from "expo-intent-launcher";
-import { useCallback } from "react";
+import { useCallback, useMemo } from "react";
 import { Platform } from "react-native";
-import type { CalendarEvent } from "@libras/shared";
+import { holdCalendarEvent, loanCalendarEvent } from "@libras/shared";
+import type { CalendarEvent, Loan, ReadyHold } from "@libras/shared";
 import { useToast } from "../components/ToastProvider";
 
 /** Android's calendar insert intent (`Intent.ACTION_INSERT` on `CalendarContract.Events.CONTENT_URI`). */
@@ -31,10 +32,11 @@ export function addToCalendar(event: CalendarEvent, onNoCalendar: () => void): v
     title: event.title,
     eventLocation: event.location,
     description: event.description,
-    allDay: event.allDay,
+    allDay: event.kind === "all-day",
     beginTime: event.beginTime,
   };
-  if (event.endTime !== null) extra.endTime = event.endTime;
+  // An all-day event has no end time: the calendar app makes it last its one day.
+  if (event.kind === "timed") extra.endTime = event.endTime;
   // It settles when the calendar app returns; only a refusal to start matters here.
   startActivityAsync(INSERT_ACTION, { data: EVENTS_URI, extra }).catch((error: unknown) => {
     const code = typeof error === "object" && error !== null && "code" in error ? error.code : undefined;
@@ -43,16 +45,16 @@ export function addToCalendar(event: CalendarEvent, onNoCalendar: () => void): v
 }
 
 /**
- * Add to calendar for a screen: opens the calendar app on the event, or says in
- * a toast (`calendar-toast`) that no calendar app could. A tab screen passes
- * `bottom = useTabBarSpace()` so the toast clears the tab bar. The toast goes
- * when the screen loses focus.
+ * Add to calendar for a screen: `loan` and `hold` open the calendar app on the
+ * event of a current Loan or a ready Hold, or say in a toast (`calendar-toast`)
+ * that no calendar app could. A tab screen passes `bottom = useTabBarSpace()`
+ * so the toast clears the tab bar. The toast goes when the screen loses focus.
  */
-export function useAddToCalendar(bottom?: number): (event: CalendarEvent) => void {
+export function useAddToCalendar(bottom?: number): { loan: (loan: Loan) => void; hold: (hold: ReadyHold) => void } {
   const { showToast, hideToast } = useToast();
   useFocusEffect(useCallback(() => hideToast, [hideToast]));
-  return useCallback(
-    (event: CalendarEvent) => addToCalendar(event, () => showToast({ message: NO_CALENDAR_MESSAGE, testID: "calendar-toast", bottom })),
-    [showToast, bottom],
-  );
+  return useMemo(() => {
+    const add = (event: CalendarEvent) => addToCalendar(event, () => showToast({ message: NO_CALENDAR_MESSAGE, testID: "calendar-toast", bottom }));
+    return { loan: (loan: Loan) => add(loanCalendarEvent(loan)), hold: (hold: ReadyHold) => add(holdCalendarEvent(hold)) };
+  }, [showToast, bottom]);
 }

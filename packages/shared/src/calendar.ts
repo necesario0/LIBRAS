@@ -1,4 +1,5 @@
-import type { Hold } from "./holds.ts";
+import { DAY_MS, HOUR_MS } from "./durations.ts";
+import type { ReadyHold } from "./holds.ts";
 import { LIBRARY_UTC_OFFSET_HOURS, RETURN_AT_DESK_NOTICE, SATURDAY_HOURS, WEEKDAY_HOURS } from "./library-hours.ts";
 import { formatLibraryDateTime, hasExactDueTime } from "./loans.ts";
 import type { Loan } from "./loans.ts";
@@ -10,26 +11,16 @@ import type { Loan } from "./loans.ts";
  * Member saves the event there, so the app needs no calendar permission.
  */
 
-const HOUR_MS = 3_600_000;
-const DAY_MS = 24 * HOUR_MS;
 const OFFSET_MS = LIBRARY_UTC_OFFSET_HOURS * HOUR_MS;
 
 /** Where every event takes place. */
 export const LIBRARY_LOCATION = "University of Makati Library";
 
-/**
- * A calendar event as Android's calendar insert intent takes it: times in
- * milliseconds since the epoch. An all-day event has no end time: the calendar
- * app makes it last its one day.
- */
-export interface CalendarEvent {
-  title: string;
-  location: string;
-  description: string;
-  allDay: boolean;
-  beginTime: number;
-  endTime: number | null;
-}
+/** When an event takes place: a whole day (the calendar app makes it last that one day), or a span of time. */
+export type CalendarEventTime = { kind: "all-day"; beginTime: number } | { kind: "timed"; beginTime: number; endTime: number };
+
+/** A calendar event as Android's calendar insert intent takes it: times in milliseconds since the epoch. */
+export type CalendarEvent = { title: string; location: string; description: string } & CalendarEventTime;
 
 /**
  * Noon UTC of the library's calendar day of `iso`. A calendar app reads an
@@ -42,9 +33,9 @@ function allDayStart(iso: string): number {
 }
 
 /** The hour that ends at `iso`. */
-function hourEndingAt(iso: string): Pick<CalendarEvent, "allDay" | "beginTime" | "endTime"> {
+function hourEndingAt(iso: string): CalendarEventTime {
   const end = Date.parse(iso);
-  return { allDay: false, beginTime: end - HOUR_MS, endTime: end };
+  return { kind: "timed", beginTime: end - HOUR_MS, endTime: end };
 }
 
 /**
@@ -53,7 +44,7 @@ function hourEndingAt(iso: string): Pick<CalendarEvent, "allDay" | "beginTime" |
  * in-library Loan, with the accession number of the Copy and the library hours.
  */
 export function loanCalendarEvent(loan: Loan): CalendarEvent {
-  const when = hasExactDueTime(loan.dueAt) ? hourEndingAt(loan.dueAt) : { allDay: true, beginTime: allDayStart(loan.dueAt), endTime: null };
+  const when: CalendarEventTime = hasExactDueTime(loan.dueAt) ? hourEndingAt(loan.dueAt) : { kind: "all-day", beginTime: allDayStart(loan.dueAt) };
   return {
     title: `Return "${loan.bookTitle}" to UMak Library`,
     location: LIBRARY_LOCATION,
@@ -62,9 +53,8 @@ export function loanCalendarEvent(loan: Loan): CalendarEvent {
   };
 }
 
-/** The event for a ready Hold: the hour that ends with its Pickup Window. Throws for a Hold that has no Pickup Window. */
-export function holdCalendarEvent(hold: Hold): CalendarEvent {
-  if (hold.pickupEndsAt === null) throw new Error("Only a ready Hold has a Pickup Window to add to a calendar");
+/** The event for a ready Hold: the hour that ends with its Pickup Window. */
+export function holdCalendarEvent(hold: ReadyHold): CalendarEvent {
   return {
     title: `Pick up "${hold.bookTitle}" at UMak Library`,
     location: LIBRARY_LOCATION,
