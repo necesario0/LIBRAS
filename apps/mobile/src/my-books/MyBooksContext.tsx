@@ -39,8 +39,8 @@ const MyBooksContext = createContext<MyBooksValue | undefined>(undefined);
 export function MyBooksProvider({ children }: { children: ReactNode }) {
   const { request } = useAuth();
   // Kept on the phone, so My Books still reads in a dead spot of the library's Wi-Fi.
-  const loans = useFetch(request, api.getLoans, "Your borrowed Books could not be loaded. Please try again.", useOfflineList("loans"));
-  const holds = useFetch(request, api.getHolds, "Your Holds could not be loaded. Please try again.", useOfflineList("holds"));
+  const loans = useFetch({ request, fetch: api.getLoans, failure: "Your borrowed Books could not be loaded. Please try again.", offline: useOfflineList("loans") });
+  const holds = useFetch({ request, fetch: api.getHolds, failure: "Your Holds could not be loaded. Please try again.", offline: useOfflineList("holds") });
   const reloadLoans = loans.reload;
   const reloadHolds = holds.reload;
 

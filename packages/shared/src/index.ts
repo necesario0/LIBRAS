@@ -188,6 +188,7 @@ export type {
   BookSearchResult,
   CatalogSearchCriteria,
   CatalogSearchFilters,
+  CatalogSearchPage,
   CatalogSearchQuery,
   CatalogSearchResponse,
   CatalogSearchRow,

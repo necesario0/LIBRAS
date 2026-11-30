@@ -203,11 +203,19 @@ export const catalogSearchQuerySchema = z
 /** A search as the API runs it once the query string is read: everything but the query text. */
 export type CatalogSearchCriteria = Omit<z.output<typeof catalogSearchQuerySchema>, "q">;
 
+/** One page of a catalog search as the app asks for it: an empty `query` is a browse, `offset` is where the page of `limit` rows starts. */
+export interface CatalogSearchPage {
+  query: string;
+  filters: CatalogSearchFilters;
+  limit?: number;
+  offset?: number;
+}
+
 /**
- * The query string of a search for `query` with these filters, as `GET /catalog/search` reads it.
- * Filters at their default are left out, and so is an empty `query` (a browse). `offset` is where the page starts. `now` places "last 5 years" on the library calendar.
+ * The query string of a search page, as `GET /catalog/search` reads it. Filters at their default are
+ * left out, and so are an empty `query` (a browse) and offset 0. `now` places "last 5 years" on the library calendar.
  */
-export function catalogSearchQueryString(query: string, filters: CatalogSearchFilters, limit?: number, now: Date = new Date(), offset = 0): string {
+export function catalogSearchQueryString({ query, filters, limit, offset = 0, now }: CatalogSearchPage & { now: Date }): string {
   const params = new URLSearchParams(query === "" ? {} : { q: query });
   if (limit !== undefined) params.set("limit", String(limit));
   if (offset > 0) params.set("offset", String(offset));

@@ -41,12 +41,12 @@ interface SavedSegmentProps {
 export function SavedSegment({ ref }: SavedSegmentProps) {
   const router = useRouter();
   const { request } = useAuth();
-  const { state, reload } = useFocusedFetch(
+  const { state, reload } = useFocusedFetch({
     request,
-    api.getSavedBooks,
-    "Your saved books could not be loaded. Please try again.",
-    useOfflineList("savedBooks"),
-  );
+    fetch: api.getSavedBooks,
+    failure: "Your saved books could not be loaded. Please try again.",
+    offline: useOfflineList("savedBooks"),
+  });
   useImperativeHandle(ref, () => ({ reload }), [reload]);
   // Books removed on this screen: hidden at once, shown again if the removal fails or is undone.
   const [removed, setRemoved] = useState<readonly string[]>([]);

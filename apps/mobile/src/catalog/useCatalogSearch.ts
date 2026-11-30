@@ -72,7 +72,7 @@ export function useCatalogSearch(request: AuthorizedRequest) {
       }
       setState({ status: "loading", query: trimmed, previous: shown.current });
       try {
-        const response = await requestRef.current((token) => api.searchCatalog(token, trimmed, filtersRef.current, CATALOG_SEARCH_DEFAULT_LIMIT));
+        const response = await requestRef.current((token) => api.searchCatalog(token, { query: trimmed, filters: filtersRef.current, limit: CATALOG_SEARCH_DEFAULT_LIMIT }));
         if (id !== latest.current) return;
         shown.current = response.results.length > 0 ? response : undefined;
         setState(response.results.length > 0 ? { status: "results", ...firstResultPage(response), more: "idle" } : { status: "empty", query: trimmed });
@@ -93,7 +93,7 @@ export function useCatalogSearch(request: AuthorizedRequest) {
     const id = latest.current;
     setState({ ...current, more: "loading" });
     try {
-      const page = await requestRef.current((token) => api.searchCatalog(token, response.query, filtersRef.current, CATALOG_SEARCH_DEFAULT_LIMIT, next));
+      const page = await requestRef.current((token) => api.searchCatalog(token, { query: response.query, filters: filtersRef.current, limit: CATALOG_SEARCH_DEFAULT_LIMIT, offset: next }));
       if (id !== latest.current) return;
       const pages = appendResultPage(current, page);
       shown.current = pages.response;

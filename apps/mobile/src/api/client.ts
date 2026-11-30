@@ -3,7 +3,7 @@ import type {
   AnswerSchema,
   ApiErrorBody,
   CancelHoldResponse,
-  CatalogSearchFilters,
+  CatalogSearchPage,
   CatalogSearchResponse,
   CatalogSubjectsResponse,
   CatalogSuggestionsResponse,
@@ -131,8 +131,8 @@ export function createApiClient({ baseUrl, fetch: fetchImpl = fetch, timeoutMs =
      * results, keeps only what is on the shelf now, narrows by Subject and year, and folds older editions.
      * An empty `query` browses by the filters alone (at least one must be on). `offset` is where the page of `limit` rows starts.
      */
-    searchCatalog: (accessToken: string, query: string, filters: CatalogSearchFilters, limit?: number, offset = 0) =>
-      request<CatalogSearchResponse>(`/catalog/search?${catalogSearchQueryString(query, filters, limit, new Date(), offset)}`, {
+    searchCatalog: (accessToken: string, page: CatalogSearchPage) =>
+      request<CatalogSearchResponse>(`/catalog/search?${catalogSearchQueryString({ ...page, now: new Date() })}`, {
         headers: { Authorization: `Bearer ${accessToken}` },
       }),
     /** Up to 5 title and author suggestions for a query of at least 2 characters (`invalid_request`, 400, when it is shorter). */

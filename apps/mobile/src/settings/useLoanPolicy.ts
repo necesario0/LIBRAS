@@ -8,5 +8,5 @@ import type { FetchState } from "../hooks/useFocusedFetch";
 export type LoanPolicyState = FetchState<MemberLoanPolicyResponse>;
 
 export function useLoanPolicy(request: AuthorizedRequest) {
-  return useFocusedFetch<MemberLoanPolicyResponse>(request, api.getLoanPolicy, "Your Loan Policy could not be loaded. Please try again.");
+  return useFocusedFetch<MemberLoanPolicyResponse>({ request, fetch: api.getLoanPolicy, failure: "Your Loan Policy could not be loaded. Please try again." });
 }

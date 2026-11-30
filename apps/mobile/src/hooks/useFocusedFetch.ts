@@ -23,21 +23,25 @@ export interface OfflineSource<T> {
   read(): Promise<Cached<T> | undefined>;
 }
 
+/** What `useFetch` fetches: `fetch` with the Member's session (`request`), and `offline`, where its last answer is kept. */
+export interface FetchOptions<T> {
+  request: AuthorizedRequest;
+  fetch: (accessToken: string) => Promise<T>;
+  /** The message for an error that is not the API's own. */
+  failure: string;
+  offline?: OfflineSource<T>;
+}
+
 /**
  * Fetches with the Member's session on `reload`. An answer that arrives after
  * a newer fetch started is dropped, and a failed refresh keeps what is already
- * shown. `failure` is the message for an error that is not the API's own.
+ * shown.
  *
  * With `offline`, each answer is also kept on the phone, and when the library
  * service cannot be reached (not when it answers with an error) the last one
  * kept is shown, marked `offline`. Nothing else is ever written to it.
  */
-export function useFetch<T extends object>(
-  request: AuthorizedRequest,
-  fetch: (accessToken: string) => Promise<T>,
-  failure: string,
-  offline?: OfflineSource<T>,
-) {
+export function useFetch<T extends object>({ request, fetch, failure, offline }: FetchOptions<T>) {
   const [state, setState] = useState<FetchState<T>>({ status: "loading" });
   const requestRef = useRef(request);
   requestRef.current = request;
@@ -82,13 +86,8 @@ export function useFetch<T extends object>(
  * `useFetch` that also fetches whenever the screen comes into focus, so a
  * screen shows what changed while another one was open.
  */
-export function useFocusedFetch<T extends object>(
-  request: AuthorizedRequest,
-  fetch: (accessToken: string) => Promise<T>,
-  failure: string,
-  offline?: OfflineSource<T>,
-) {
-  const fetched = useFetch(request, fetch, failure, offline);
+export function useFocusedFetch<T extends object>(options: FetchOptions<T>) {
+  const fetched = useFetch(options);
   const { reload } = fetched;
 
   useFocusEffect(
