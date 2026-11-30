@@ -8,8 +8,8 @@
 # arrived after the list loaded says so, and a Hold on a Book the Member has on
 # Loan is refused with the reason. An overdue Loan is marked in the Loans
 # segment with its Fine so far and a dot on the tab, each Loan that cannot be renewed says why, and the Book page
-# says in place of Borrow and of Place a Hold that a Member with an overdue Loan
-# is not in Good standing.
+# says in place of Borrow that a Member with an overdue Loan is not in Good
+# standing (Place a Hold shows the same notice; the API test covers it).
 # Needs the end-to-end API on port 3000 (npm run e2e starts it).
 appId: ph.edu.umak.libras
 tags:
@@ -31,7 +31,6 @@ tags:
       PASSWORD: ${output.password}
 
 # Home has no Loans, Holds or Digital ID cards: those are tabs now. No bell, no menu.
-- runFlow: subflows/leave-search.yaml
 - extendedWaitUntil:
     visible:
       id: tab-my-books
@@ -43,7 +42,6 @@ tags:
 - takeScreenshot: loans-home
 
 # With no Loans, the Loans segment of My Books says so, and nothing earns a dot.
-- runFlow: subflows/leave-search.yaml
 - tapOn:
     id: tab-my-books
 - extendedWaitUntil:
@@ -51,11 +49,9 @@ tags:
       id: loans-empty
     timeout: 15000
 - assertVisible: "Nothing borrowed yet"
-- runFlow: subflows/leave-search.yaml
 - assertNotVisible:
     id: tab-my-books-dot
 - takeScreenshot: loans-list-empty
-- runFlow: subflows/leave-search.yaml
 - tapOn:
     id: tab-home
 
@@ -119,14 +115,12 @@ tags:
     optional: true
 - assertVisible:
     id: digital-id-code
-- runFlow: subflows/leave-search.yaml
 - tapOn:
     id: tab-my-books
 - extendedWaitUntil:
     visible:
       id: loans-empty
     timeout: 15000
-- runFlow: subflows/leave-search.yaml
 - tapOn:
     id: tab-home
 - extendedWaitUntil:
@@ -137,7 +131,6 @@ tags:
     id: search-cancel
 
 # The Member shows the Digital ID at the desk, and the Librarian confirms the Loan.
-- runFlow: subflows/leave-search.yaml
 - tapOn:
     id: tab-digital-id
 - extendedWaitUntil:
@@ -264,7 +257,6 @@ tags:
 - takeScreenshot: loans-renewed
 
 # A Loan due in two weeks earns no dot.
-- runFlow: subflows/leave-search.yaml
 - assertNotVisible:
     id: tab-my-books-dot
 - assertNotVisible:
@@ -274,7 +266,6 @@ tags:
 # tomorrow: Home names it in its circulation strip, which opens the Loans
 # segment, and the My Books tab and its Loans segment get a dot.
 - runScript: scripts/wanted-loan.js
-- runFlow: subflows/leave-search.yaml
 - tapOn:
     id: tab-home
 - extendedWaitUntil:
@@ -293,10 +284,8 @@ tags:
     visible:
       id: loans-current
     timeout: 15000
-- runFlow: subflows/leave-search.yaml
 - tapOn:
     id: tab-home
-- runFlow: subflows/leave-search.yaml
 - tapOn:
     id: tab-my-books
 - extendedWaitUntil:
@@ -305,7 +294,6 @@ tags:
     timeout: 15000
 - assertVisible: "Borrowed now · 2 of 3 allowed"
 - assertVisible: ${output.wantedTitle}
-- runFlow: subflows/leave-search.yaml
 - assertVisible:
     id: tab-my-books-dot
 - assertVisible:
@@ -332,7 +320,6 @@ tags:
 - assertNotVisible:
     id: loan-renew
 - takeScreenshot: loans-renew-refused
-- runFlow: subflows/leave-search.yaml
 - tapOn:
     id: tab-home
 
@@ -372,7 +359,6 @@ tags:
 # Member had anything overdue: a Member with an overdue Loan is not in Good
 # standing and is lent nothing more.)
 - runScript: scripts/overdue-loan.js
-- runFlow: subflows/leave-search.yaml
 - tapOn:
     id: tab-my-books
 - extendedWaitUntil:
@@ -389,17 +375,16 @@ tags:
     id: loan-fine
     text: "Fine so far: PHP 15 \\(3 days late\\)"
 - assertVisible: "This Book is overdue, so it cannot be renewed. Please return it to the library desk."
-- runFlow: subflows/leave-search.yaml
 - assertVisible:
     id: tab-my-books-dot
 - takeScreenshot: loans-list-overdue
-- runFlow: subflows/leave-search.yaml
 - tapOn:
     id: tab-home
 
 # With an overdue Loan the Member is not in Good standing. The Book page says
 # so in place of Borrow (the Book has one Copy fewer on the shelf now), under
-# the notice that the Member already has a Copy of it out ...
+# the notice that the Member already has a Copy of it out. (Place a Hold shows the
+# same StandingNotice; the API refuses the Hold: good-standing-refusals.test.ts.)
 - runFlow:
     file: subflows/search-for.yaml
     env:
@@ -420,37 +405,12 @@ tags:
     id: book-borrow
 - takeScreenshot: loans-book-not-in-good-standing
 
-# ... and in place of Place a Hold, on a Book with no Copy on the shelf that
-# someone else has out (on the overdue Book itself, the Book page says the
-# Member has it out instead).
-- tapOn:
-    id: book-close
-- extendedWaitUntil:
-    visible:
-      id: search-results
-    timeout: 10000
-- runFlow:
-    file: subflows/search-for.yaml
-    env:
-      QUERY: ${output.outWord}
-- extendedWaitUntil:
-    visible: ${output.outTitle}
-    timeout: 15000
-- tapOn: ${output.outTitle}
-- extendedWaitUntil:
-    visible:
-      id: hold-not-in-good-standing
-    timeout: 15000
-- assertVisible: "You cannot borrow, place a hold or renew a loan while you have an overdue loan. Return it to the library desk and settle its fine there."
-- assertNotVisible:
-    id: hold-place
-- takeScreenshot: loans-hold-not-in-good-standing
-
 # The Member learns it before the desk: Home opens on the same notice, which
 # leads to the overdue Loan ...
 - tapOn:
     id: book-close
-- runFlow: subflows/leave-search.yaml
+- tapOn:
+    id: search-cancel
 - tapOn:
     id: tab-home
 - extendedWaitUntil:

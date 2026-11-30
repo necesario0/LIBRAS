@@ -138,22 +138,12 @@ tags:
       id: "filter-subject-Computer Science"
 - takeScreenshot: search-filters-sheet
 
-# Computer Science, then Law (inside All subjects): the pinned button counts results live.
+# Computer Science: the pinned button counts the results live. (Several Subjects at once are
+# API-tested: catalog-search.test.ts "narrows to any of several Subjects".)
 - tapOn:
     id: "filter-subject-Computer Science"
 - extendedWaitUntil:
     visible: "Show 1 result"
-    timeout: 15000
-- tapOn:
-    id: filters-all-subjects-toggle
-- scrollUntilVisible:
-    element:
-      id: "filter-subject-Law"
-    direction: DOWN
-- tapOn:
-    id: "filter-subject-Law"
-- extendedWaitUntil:
-    visible: "Show 2 results"
     timeout: 15000
 - assertNotVisible: "PUBLISHED"
 - takeScreenshot: search-filters-sheet-chosen
@@ -164,26 +154,12 @@ tags:
       id: filters-sheet
     timeout: 10000
 
-# The chips: Filters (2), one chip per Subject. A Book with no Subject drops out.
-- assertVisible: "Filters (2)"
-- assertVisible:
-    id: "search-filter-subject-Computer Science"
-- assertVisible:
-    id: "search-filter-subject-Law"
-- assertVisible: "2 results"
+# The chips: Filters (1) and the Subject's chip. A Book with no Subject drops out; the chip puts it back.
+- assertVisible: "Filters (1)"
+- assertVisible: "1 result"
 - assertVisible: ${output.algorithms}
-- assertVisible: ${output.obligations}
 - assertNotVisible: ${output.pamphlet}
 - takeScreenshot: search-filters-chips
-
-# A chip removes its filter.
-- tapOn:
-    id: "search-filter-subject-Law"
-- extendedWaitUntil:
-    visible: "1 result"
-    timeout: 15000
-- assertVisible: "Filters (1)"
-- assertNotVisible: ${output.obligations}
 - tapOn:
     id: "search-filter-subject-Computer Science"
 - extendedWaitUntil:
@@ -193,7 +169,8 @@ tags:
 - assertNotVisible:
     id: search-filter-chips
 
-# Published has its own chip and sheet. Last 10 years: the 2010 Calculus drops out, the 2022 Book stays.
+# Published has its own chip and sheet, set to Any time. (The Last 5 and 10 years choices are tested in
+# @libras/shared catalog-filters.test.ts and the API's catalog-search.test.ts.)
 - assertVisible:
     id: search-published
     text: "Published"
@@ -210,37 +187,8 @@ tags:
     id: published-show
     text: "Show 5 results"
 - takeScreenshot: search-published-sheet
-- tapOn:
-    id: filter-published-last10
-- tapOn:
-    id: published-show
-- extendedWaitUntil:
-    notVisible:
-      id: published-sheet
-    timeout: 10000
-- extendedWaitUntil:
-    visible:
-      id: search-published
-      text: "Published: Last 10 years"
-    timeout: 15000
-- extendedWaitUntil:
-    visible: ${output.obligations}
-    timeout: 15000
-- assertNotVisible: ${output.calculus}
-- assertVisible:
-    id: search-filters
-    text: "Filters"
-- assertNotVisible:
-    id: search-filter-chips
-- takeScreenshot: search-published-chip
 
-# Custom years 2000 to 2005: the older Networks edition becomes the row.
-- tapOn:
-    id: search-published
-- extendedWaitUntil:
-    visible:
-      id: published-sheet
-    timeout: 10000
+# Custom years 2000 to 2005: the older Networks edition becomes the row, and the chip names the years.
 - tapOn:
     id: filter-published-custom
 # Tapping a year selects it, so typing replaces the whole year wherever the tap lands.

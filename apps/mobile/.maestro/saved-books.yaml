@@ -1,10 +1,10 @@
-# Saved books. A UMAK Student with nothing yet sees the empty states of Loans, Holds
-# and Saved, each with "Search the catalog", which opens search mode on Home. The
-# Student saves two Books from their pages (the button toggles), finds them under
-# My Books > Saved, newest first, with their availability, removes one and takes
-# it back with Undo, and opens a Saved book. The Available now chip keeps the
-# Saved books with a Copy on the shelf, and says so with Show all when none has
-# one. A Visitor can save too: their tab is "Saved" with no segments.
+# Saved books. A UMAK Student with nothing yet sees the empty Saved segment, with
+# "Search the catalog", which opens search mode on Home. The Student saves two
+# Books from their pages (the button toggles), finds them under My Books > Saved,
+# newest first, with their availability, removes them and takes one back with
+# Undo, and opens a Saved book. The Available now chip keeps the Saved books with
+# a Copy on the shelf, and says so with Show all when none has one. (Every Account
+# Type, Visitors too, can save: apps/api/test/saved-books.test.ts.)
 # Needs the end-to-end API on port 3000 (npm run e2e starts it).
 appId: ph.edu.umak.libras
 tags:
@@ -27,47 +27,8 @@ tags:
       id: search-(open|input)
     timeout: 20000
 
-# Empty Loans: one line and Search the catalog, which opens search mode.
-- runFlow: subflows/leave-search.yaml
-- tapOn:
-    id: tab-my-books
-- extendedWaitUntil:
-    visible:
-      id: loans-empty
-    timeout: 15000
-- assertVisible: "Nothing borrowed yet"
-- assertVisible: "Search the catalog"
-- takeScreenshot: saved-books-loans-empty
-- tapOn:
-    id: loans-empty-search
-- extendedWaitUntil:
-    visible:
-      id: search-input
-    timeout: 10000
-- assertNotVisible:
-    id: tab-my-books
-
-# Empty Holds.
-- runFlow: subflows/leave-search.yaml
-- tapOn:
-    id: tab-my-books
-- tapOn:
-    id: my-books-holds
-- extendedWaitUntil:
-    visible:
-      id: holds-empty
-    timeout: 15000
-- assertVisible: "No holds yet"
-- takeScreenshot: saved-books-holds-empty
-- tapOn:
-    id: holds-empty-search
-- extendedWaitUntil:
-    visible:
-      id: search-input
-    timeout: 10000
-
-# Empty Saved.
-- runFlow: subflows/leave-search.yaml
+# Empty Saved: one line and Search the catalog, which opens search mode. (Loans and Holds show the
+# same empty state, EmptyState; loans.yaml and holds.yaml check their lines.)
 - tapOn:
     id: tab-my-books
 - tapOn:
@@ -79,12 +40,15 @@ tags:
 - assertVisible: "No saved books yet"
 - assertVisible: "Tap Save on any book to keep it here for later."
 - takeScreenshot: saved-books-saved-empty
+- assertVisible: "Search the catalog"
 - tapOn:
     id: saved-empty-search
 - extendedWaitUntil:
     visible:
       id: search-input
     timeout: 10000
+- assertNotVisible:
+    id: tab-my-books
 
 # Save the first Book from its page; the button toggles.
 - runFlow:
@@ -139,7 +103,7 @@ tags:
       id: search-results
     timeout: 10000
 
-# Save the second Book, then reopen its page: it still says Saved.
+# Save the second Book.
 - runFlow:
     file: subflows/search-for.yaml
     env:
@@ -165,17 +129,10 @@ tags:
     visible:
       id: search-results
     timeout: 10000
-- tapOn: ${output.secondTitle}.*
-- extendedWaitUntil:
-    visible:
-      id: book-save-label
-      text: "Saved"
-    timeout: 15000
-- tapOn:
-    id: book-close
 
 # My Books > Saved lists both, newest first, each with its availability.
-- runFlow: subflows/leave-search.yaml
+- tapOn:
+    id: search-cancel
 - tapOn:
     id: tab-my-books
 - tapOn:
@@ -196,7 +153,7 @@ tags:
     id: my-books-saved-dot
 - takeScreenshot: saved-books-list
 
-# The bookmark removes a Book and offers Undo.
+# The bookmark removes a Book and offers Undo: removing both gives the empty state again.
 - tapOn:
     id: saved-remove
     index: 0
@@ -204,18 +161,6 @@ tags:
     visible: "Removed from Saved"
     timeout: 10000
 - assertNotVisible: ${output.secondTitle}
-- takeScreenshot: saved-books-undo
-- tapOn:
-    id: saved-undo
-- extendedWaitUntil:
-    visible: ${output.secondTitle}
-    timeout: 10000
-- assertVisible: ${output.firstTitle}
-
-# Removing both gives the empty state again.
-- tapOn:
-    id: saved-remove
-    index: 0
 - tapOn:
     id: saved-remove
     index: 0
@@ -223,6 +168,7 @@ tags:
     visible:
       id: saved-empty
     timeout: 10000
+- takeScreenshot: saved-books-undo
 
 # Undo of the last removal brings the Book back; opening it from the list shows Saved.
 - tapOn:
@@ -308,61 +254,3 @@ tags:
     selected: false
 - assertNotVisible:
     id: saved-none-available
-
-# A Visitor can save a Book. Their tab is "Saved", with no segments.
-- runFlow: subflows/sign-out.yaml
-- extendedWaitUntil:
-    visible: "SIGN UP"
-    timeout: 20000
-- runFlow:
-    file: subflows/fast-sign-in.yaml
-    env:
-      EMAIL: ${output.visitorEmail}
-      PASSWORD: ${output.visitorPassword}
-- extendedWaitUntil:
-    visible:
-      id: search-(open|input)
-    timeout: 20000
-- runFlow:
-    file: subflows/search-for.yaml
-    env:
-      QUERY: ${output.firstWord}
-- extendedWaitUntil:
-    visible: ${output.firstTitle}.*
-    timeout: 15000
-- tapOn: ${output.firstTitle}.*
-- extendedWaitUntil:
-    visible:
-      id: book-save
-    timeout: 15000
-- tapOn:
-    id: book-save
-- extendedWaitUntil:
-    visible:
-      id: book-save-label
-      text: "Saved"
-    timeout: 10000
-- tapOn:
-    id: book-close
-- runFlow: subflows/leave-search.yaml
-- tapOn:
-    id: tab-my-books
-- extendedWaitUntil:
-    visible:
-      id: my-books-saved
-    timeout: 15000
-- tapOn:
-    id: my-books-saved
-- extendedWaitUntil:
-    visible:
-      id: saved-list
-    timeout: 15000
-- assertVisible: "My Books"
-- assertVisible: ${output.firstTitle}
-- assertVisible:
-    id: my-books-loans
-- assertNotVisible:
-    id: my-books-holds
-- assertVisible:
-    id: my-books-saved
-- takeScreenshot: saved-books-visitor

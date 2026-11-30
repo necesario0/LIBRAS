@@ -1,10 +1,9 @@
 // Prepares the Holds flow through the end-to-end API: a verified UMAK Student, a
-// Visitor, a Book with no Copy available (the Student places a Hold on it) and a
-// Book with a Copy available (no Hold action). Outputs:
+// Visitor and a Book with no Copy available (the Student places a Hold on it).
+// Outputs:
 //   email, password                     the UMAK Student
 //   visitorEmail, visitorPassword       the Visitor
 //   heldWord, heldTitle                 the Book with no Copy available
-//   openWord, openTitle                 the Book with a Copy available
 //
 // Needs the end-to-end API on port 3000 (npm run e2e starts it).
 const base = "http://127.0.0.1:3000";
@@ -44,11 +43,8 @@ post("/members/sign-up/verify", { email: student.email, code: match[1] });
 const visitor = post("/e2e/members", { accountType: "visitor" });
 
 const heldWord = randomWord("zh");
-const openWord = randomWord("zo");
 const heldTitle = "The " + capitalize(heldWord) + " Waitlist";
-const openTitle = "The " + capitalize(openWord) + " Shelf";
 post("/e2e/books", { title: heldTitle, authors: ["Zxqy, Hana"], availableCopies: 0, onLoanCopies: 2 });
-post("/e2e/books", { title: openTitle, authors: ["Zxqy, Olga"], availableCopies: 1, onLoanCopies: 0 });
 
 output.email = student.email;
 output.password = student.password;
@@ -56,5 +52,3 @@ output.visitorEmail = visitor.email;
 output.visitorPassword = visitor.password;
 output.heldWord = heldWord;
 output.heldTitle = heldTitle;
-output.openWord = openWord;
-output.openTitle = openTitle;

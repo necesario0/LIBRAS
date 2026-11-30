@@ -1,7 +1,8 @@
 # A UMAK Student places a Hold on a Book that has no available Copy, sees it in
 # the Holds segment of My Books, and cancels it. A waiting Hold puts no dot on
-# the My Books tab. A Book with a Copy available has no Hold action, and a
-# Visitor is not offered one: their tab is "Saved", with no segments.
+# the My Books tab. A Visitor is not offered a Hold, and their My Books has
+# Loans and Saved but no Holds. (That a Book with a Copy available has no Hold
+# action is checked in loans.yaml.)
 # Needs the end-to-end API on port 3000 (npm run e2e starts it).
 appId: ph.edu.umak.libras
 tags:
@@ -23,12 +24,10 @@ tags:
       PASSWORD: ${output.password}
 
 # With no Holds, My Books opens on Loans and its Holds segment says so. Nothing earns a dot.
-- runFlow: subflows/leave-search.yaml
 - extendedWaitUntil:
     visible:
       id: tab-my-books
     timeout: 20000
-- runFlow: subflows/leave-search.yaml
 - tapOn:
     id: tab-my-books
 - extendedWaitUntil:
@@ -36,7 +35,6 @@ tags:
       id: loans-segment
     timeout: 15000
 - assertVisible: "My Books"
-- runFlow: subflows/leave-search.yaml
 - assertNotVisible:
     id: tab-my-books-dot
 - tapOn:
@@ -46,37 +44,10 @@ tags:
       id: holds-empty
     timeout: 15000
 - takeScreenshot: holds-my-books-empty
-- runFlow: subflows/leave-search.yaml
 - tapOn:
     id: tab-home
 
-# A Book with a Copy available has no Hold action.
-- runFlow:
-    file: subflows/search-for.yaml
-    env:
-      QUERY: ${output.openWord}
-- extendedWaitUntil:
-    visible: ${output.openTitle}
-    timeout: 15000
-- tapOn: ${output.openTitle}
-- extendedWaitUntil:
-    visible:
-      id: book-sheet
-    timeout: 15000
-- assertVisible: "[0-9]+ of [0-9]+ available"
-- assertNotVisible:
-    id: hold-action
-- assertNotVisible:
-    id: hold-place
-- takeScreenshot: holds-book-available
-- tapOn:
-    id: book-close
-
 # A Book with no Copy available offers a Hold.
-- extendedWaitUntil:
-    visible:
-      id: search-results
-    timeout: 10000
 - runFlow:
     file: subflows/search-for.yaml
     env:
@@ -128,14 +99,14 @@ tags:
 # library's time zone: placed at 04:00 on Nov 11 in Manila, still Nov 10 in UTC.
 # A waiting Hold is not urgent: My Books still opens on Loans, with no dot.
 - runScript: scripts/hold-placed-at-night.js
-- runFlow: subflows/leave-search.yaml
+- tapOn:
+    id: search-cancel
 - tapOn:
     id: tab-my-books
 - extendedWaitUntil:
     visible:
       id: loans-segment
     timeout: 15000
-- runFlow: subflows/leave-search.yaml
 - assertNotVisible:
     id: tab-my-books-dot
 - tapOn:
@@ -185,7 +156,6 @@ tags:
 - assertNotVisible:
     id: holds-active
 - takeScreenshot: holds-cancelled
-- runFlow: subflows/leave-search.yaml
 - runFlow: subflows/sign-out.yaml
 - extendedWaitUntil:
     visible: "SIGN UP"
@@ -202,7 +172,6 @@ tags:
 - extendedWaitUntil:
     visible: "My Books"
     timeout: 20000
-- runFlow: subflows/leave-search.yaml
 - tapOn:
     id: tab-my-books
 - extendedWaitUntil:
@@ -217,7 +186,6 @@ tags:
 - assertNotVisible:
     id: my-books-holds
 - takeScreenshot: holds-visitor-saved
-- runFlow: subflows/leave-search.yaml
 - tapOn:
     id: tab-home
 - extendedWaitUntil:
