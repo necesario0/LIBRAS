@@ -1,8 +1,9 @@
 # Search mode on Home: the bar opens it and Cancel and Android back close it
 # (the tab bar steps aside while it is open); the row of controls (Sort,
 # Available now, Published, Filters) shows at once, with the recent searches
-# under it, and stays while typing and on results; recent searches (10, de-duplicated,
-# removable one by one or all at once, gone after sign-out); suggestions while
+# under it, and stays while typing and on results; recent searches (newest first,
+# removable one by one or all at once, gone after sign-out; the cap of 10 and the
+# de-duplication are unit-tested); suggestions while
 # typing (a title opens its Book, an author runs a search).
 # Needs the end-to-end API on port 3000 (npm run e2e starts it).
 appId: ph.edu.umak.libras
@@ -171,7 +172,8 @@ tags:
       id: search-filters
 - takeScreenshot: search-mode-recent
 
-# A search typed in capitals is the same search: it moves to the top and is listed once.
+# A second search goes on top of the first. The 10-search cap and the one entry per search whatever its
+# letter case are unit-tested (recent-searches.test.ts in @libras/shared, search-history.test.ts here).
 - runFlow:
     file: subflows/search-for.yaml
     env:
@@ -182,60 +184,28 @@ tags:
     visible:
       id: recent-1
     timeout: 10000
-- runFlow:
-    file: subflows/search-for.yaml
-    env:
-      QUERY: ${output.wordUpper}
-- tapOn:
-    id: search-clear
-- extendedWaitUntil:
-    visible:
-      id: recent-1
-    timeout: 10000
+- assertVisible:
+    text: ${output.word}
+    above: ${output.author}
 - assertNotVisible:
     id: recent-2
-- assertVisible: ${output.wordUpper}
 
 # One search can be removed.
 - tapOn:
     id: recent-remove-0
-- assertNotVisible: ${output.wordUpper}
-- assertVisible: ${output.author}
 - assertNotVisible:
     id: recent-1
-
-# Eleven more searches: only the last ten stay, newest first.
-- evalScript: ${output.n = 0}
-- repeat:
-    times: 11
-    commands:
-      - evalScript: ${output.n = output.n + 1}
-      - runFlow:
-          file: subflows/search-for.yaml
-          env:
-            QUERY: zzqn${output.n}
-- tapOn:
-    id: search-clear
-- extendedWaitUntil:
-    visible:
-      id: recent-9
-    timeout: 10000
-- assertNotVisible:
-    id: recent-10
-- assertVisible: zzqn11
-- assertVisible: zzqn2
-- assertNotVisible: zzqn1
-- assertNotVisible: ${output.author}
-- takeScreenshot: search-mode-ten-recent
+- assertNotVisible: ${output.word}
+- assertVisible: ${output.author}
+- takeScreenshot: search-mode-recent-removed
 
 # Tapping a recent search runs it.
 - tapOn:
     id: recent-0
 - extendedWaitUntil:
-    visible:
-      id: search-no-results
+    visible: ${output.secondTitle}
     timeout: 15000
-- assertVisible: "No books found"
+- assertVisible: ${output.title}
 
 # Clear all empties the history.
 - tapOn:
@@ -253,7 +223,8 @@ tags:
 - extendedWaitUntil:
     visible: ${output.title}
     timeout: 15000
-- runFlow: subflows/leave-search.yaml
+- tapOn:
+    id: search-cancel
 - runFlow: subflows/sign-out.yaml
 - extendedWaitUntil:
     visible: "SIGN UP"
