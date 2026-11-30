@@ -73,6 +73,39 @@ jobs:
       - name: Scan the code with Semgrep
         run: npm run scan:semgrep
 
+  zap:
+    name: Dynamic API scanning (OWASP ZAP)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci
+      - name: Start the local Supabase PostgreSQL
+        run: npm run db:start
+      # Starts the API, signs in a Member and runs ZAP's API scan in a pinned image over the routes in
+      # .zap/openapi.yaml (scripts/scan-zap.mjs). Any alert that .zap/rules.tsv does not IGNORE fails the job.
+      - name: Scan the running API with OWASP ZAP
+        run: npm run scan:zap
+      - name: Keep the ZAP reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: zap-report
+          path: zap-report/
+          retention-days: 14
+          if-no-files-found: ignore
+      - name: Stop Supabase
+        if: always()
+        run: npm run db:stop
+
   static-scan:
     name: Static code scanning (CodeQL)
     runs-on: ubuntu-latest
