@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import type { MemberProfile, SignInRequest } from "@libras/shared";
 import { api } from "../api";
 import { ApiError } from "../api/client";
+import { offlineCache } from "../cache";
 import { SessionManager } from "./SessionManager";
 import type { AuthorizedRequest } from "./authorized-request";
 import { currentPushToken, forgetCurrentPushToken } from "../push/push-device";
@@ -48,8 +49,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   manager.current ??= new SessionManager({
     store: secureSessionStore,
     api,
+    // The recent searches and the offline read cache go with the session that made them.
+    forgetDeviceData: async () => {
+      await Promise.all([clearRecentSearches(), offlineCache.wipe()]);
+    },
     onEnded: () => {
-      void clearRecentSearches();
       setState({ status: "signedOut" });
       // The session ended on its own: still stop this phone getting the Member's push notifications.
       const pushToken = currentPushToken();
@@ -67,6 +71,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return;
       }
       const { member } = await sessions.call((token) => api.getMe(token));
+      offlineCache.open(member.id);
       setState({ status: "signedIn", member });
     } catch (error) {
       // A session the server refused has already been cleared and reported through onEnded.
@@ -85,10 +90,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       async signIn(credentials) {
         const { session, member } = await api.signIn(credentials);
         await sessions.begin(session);
+        offlineCache.open(member.id);
         setState({ status: "signedIn", member });
       },
       async signOut() {
-        await clearRecentSearches();
         setState({ status: "signedOut" });
         // This phone stops getting the Member's push notifications, along with the session.
         const pushToken = currentPushToken();
