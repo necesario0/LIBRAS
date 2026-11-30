@@ -44,7 +44,8 @@ tags:
     visible:
       id: search-(results|no-results)
     timeout: 15000
-- runFlow: subflows/leave-search.yaml
+- tapOn:
+    id: search-cancel
 
 # Profile: Settings and Help and policies come after Change password, before Sign out.
 - tapOn:
@@ -105,7 +106,8 @@ tags:
     visible:
       id: recent-empty
     timeout: 10000
-- runFlow: subflows/leave-search.yaml
+- tapOn:
+    id: search-cancel
 
 # Library info: example values, marked as such.
 - tapOn:

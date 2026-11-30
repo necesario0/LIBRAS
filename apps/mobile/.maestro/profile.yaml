@@ -42,11 +42,9 @@ tags:
     visible:
       id: profile-name
     timeout: 10000
-- runFlow: subflows/leave-search.yaml
 - assertVisible:
     id: tab-profile
     selected: true
-- runFlow: subflows/leave-search.yaml
 - assertVisible:
     id: tab-home
     selected: false
@@ -173,7 +171,6 @@ tags:
     timeout: 10000
 
 # The Loans segment says why the on-time Loan cannot be renewed, in place of Renew.
-- runFlow: subflows/leave-search.yaml
 - tapOn:
     id: tab-my-books
 - extendedWaitUntil:
@@ -185,7 +182,6 @@ tags:
 - assertNotVisible:
     id: loan-renew
 - takeScreenshot: profile-loans-not-in-good-standing
-- runFlow: subflows/leave-search.yaml
 - tapOn:
     id: tab-home
 
@@ -218,7 +214,6 @@ tags:
     timeout: 10000
 - tapOn:
     id: search-cancel
-- runFlow: subflows/leave-search.yaml
 - tapOn:
     id: tab-profile
 - extendedWaitUntil:
@@ -284,7 +279,6 @@ tags:
 - extendedWaitUntil:
     visible: "Hi, Cobby"
     timeout: 10000
-- runFlow: subflows/leave-search.yaml
 - assertVisible:
     id: tab-home
     selected: true

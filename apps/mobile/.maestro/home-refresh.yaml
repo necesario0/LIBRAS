@@ -39,7 +39,6 @@ tags:
     id: home-standing
 - assertNotVisible:
     id: home-bell-badge
-- runFlow: subflows/leave-search.yaml
 - assertNotVisible:
     id: tab-my-books-dot
 - takeScreenshot: home-refresh-before
@@ -68,7 +67,6 @@ tags:
       id: home-bell-badge
       text: "1"
     timeout: 15000
-- runFlow: subflows/leave-search.yaml
 - assertVisible:
     id: tab-my-books-dot
 - takeScreenshot: home-refresh-after

@@ -110,7 +110,6 @@ tags:
 - takeScreenshot: notifications-opened-hold
 
 # Back on Home the badge counts one fewer.
-- runFlow: subflows/leave-search.yaml
 - tapOn:
     id: tab-home
 - extendedWaitUntil:
@@ -179,7 +178,6 @@ tags:
 - takeScreenshot: notifications-opened-loan
 
 # Back on Home the badge counts only the new overdue Notification.
-- runFlow: subflows/leave-search.yaml
 - tapOn:
     id: tab-home
 - extendedWaitUntil:

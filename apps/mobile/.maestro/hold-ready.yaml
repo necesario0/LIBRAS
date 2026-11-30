@@ -64,7 +64,8 @@ tags:
       id: search-results
     timeout: 10000
 # A waiting Hold earns no dot.
-- runFlow: subflows/leave-search.yaml
+- tapOn:
+    id: search-cancel
 - assertNotVisible:
     id: tab-my-books-dot
 
@@ -73,7 +74,6 @@ tags:
 
 # My Books opens on Holds: the Hold is ready, with the end of the Pickup Window.
 # The tab and the Holds segment have a dot; Loans does not.
-- runFlow: subflows/leave-search.yaml
 - tapOn:
     id: tab-my-books
 - extendedWaitUntil:
@@ -82,7 +82,6 @@ tags:
     timeout: 15000
 - assertVisible:
     id: holds-segment
-- runFlow: subflows/leave-search.yaml
 - assertVisible:
     id: tab-my-books-dot
 - assertVisible:
@@ -126,7 +125,6 @@ tags:
 
 # Home names the ready Hold and the end of its Pickup Window in its circulation
 # strip, which opens the Holds segment.
-- runFlow: subflows/leave-search.yaml
 - tapOn:
     id: tab-home
 - extendedWaitUntil:
@@ -149,7 +147,6 @@ tags:
     id: holds-segment
 
 # The Book page says until when the Copy is set aside, and leads to the Holds segment and to the Digital ID.
-- runFlow: subflows/leave-search.yaml
 - tapOn:
     id: tab-home
 - runFlow:
@@ -183,7 +180,6 @@ tags:
     id: holds-segment
 - assertNotVisible:
     id: book-sheet
-- runFlow: subflows/leave-search.yaml
 - tapOn:
     id: tab-home
 - runFlow:
@@ -228,7 +224,8 @@ tags:
     visible:
       id: search-(open|input)
     timeout: 15000
-- runFlow: subflows/leave-search.yaml
+- tapOn:
+    id: search-cancel
 - tapOn:
     id: tab-my-books
 - extendedWaitUntil:
@@ -236,7 +233,6 @@ tags:
       id: loans-current
     timeout: 15000
 - assertVisible: "Borrowed now · 1 of 3 allowed"
-- runFlow: subflows/leave-search.yaml
 - assertNotVisible:
     id: tab-my-books-dot
 - tapOn:

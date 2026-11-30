@@ -121,7 +121,8 @@ tags:
 - takeScreenshot: book-long-title
 - tapOn:
     id: book-close
-- runFlow: subflows/leave-search.yaml
+- tapOn:
+    id: search-cancel
 - runFlow: subflows/sign-out.yaml
 - extendedWaitUntil:
     visible: "SIGN UP"

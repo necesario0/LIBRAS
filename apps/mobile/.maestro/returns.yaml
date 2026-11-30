@@ -41,7 +41,8 @@ tags:
 - takeScreenshot: returns-search-out
 
 # The Loans segment of My Books lists it as current, with no past Loans yet.
-- runFlow: subflows/leave-search.yaml
+- tapOn:
+    id: search-cancel
 - tapOn:
     id: tab-my-books
 - extendedWaitUntil:
@@ -95,7 +96,6 @@ tags:
     visible:
       id: loans-past
     timeout: 10000
-- runFlow: subflows/leave-search.yaml
 - tapOn:
     id: tab-home
 

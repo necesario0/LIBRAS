@@ -31,7 +31,6 @@ tags:
     timeout: 20000
 
 # The Member shows the Digital ID at the desk, and the Librarian lends the first Book.
-- runFlow: subflows/leave-search.yaml
 - tapOn:
     id: tab-digital-id
 - extendedWaitUntil:

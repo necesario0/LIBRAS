@@ -36,7 +36,6 @@ tags:
     visible:
       id: search-(open|input)
     timeout: 20000
-- runFlow: subflows/leave-search.yaml
 
 # Online: every list loads and is kept on the phone.
 - tapOn:

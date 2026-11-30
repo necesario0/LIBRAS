@@ -28,7 +28,6 @@ tags:
     timeout: 20000
 
 # With a Loan out, the Returned history is folded: only its header shows.
-- runFlow: subflows/leave-search.yaml
 - tapOn:
     id: tab-my-books
 - extendedWaitUntil:
