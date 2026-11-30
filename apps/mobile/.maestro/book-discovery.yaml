@@ -46,21 +46,30 @@ appId: ph.edu.umak.libras
     visible:
       id: book-sheet
     timeout: 15000
-- tapOn:
-    id: book-call-number
-- extendedWaitUntil:
-    visible: "Call number copied"
-    timeout: 5000
-- assertVisible:
-    id: book-toast
-- takeScreenshot: book-discovery-call-number-copied
-- tapOn:
-    id: book-isbn
-- extendedWaitUntil:
-    visible: "ISBN copied"
-    timeout: 5000
-- assertVisible:
-    id: book-toast
+# A copy toast lasts 2.5 s, and a tap here can take Maestro 3.5 s to finish, so the
+# toast is sometimes gone before the check: copy again until it is caught (copying
+# twice changes nothing).
+- retry:
+    maxRetries: 2
+    commands:
+      - tapOn:
+          id: book-call-number
+      - extendedWaitUntil:
+          visible: "Call number copied"
+          timeout: 4000
+      - assertVisible:
+          id: book-toast
+      - takeScreenshot: book-discovery-call-number-copied
+- retry:
+    maxRetries: 2
+    commands:
+      - tapOn:
+          id: book-isbn
+      - extendedWaitUntil:
+          visible: "ISBN copied"
+          timeout: 4000
+      - assertVisible:
+          id: book-toast
 
 # Copy citation: both styles in full, each copied with its own toast.
 - tapOn:
