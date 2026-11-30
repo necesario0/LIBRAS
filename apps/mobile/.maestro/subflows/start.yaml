@@ -11,15 +11,21 @@ appId: ph.edu.umak.libras
     id: account-type-${ACCOUNT_TYPE}
 - tapOn:
     id: account-type-continue
-# The emulator sometimes doubles the first character of text typed right after a tap: check it and retype.
+# The emulator sometimes doubles the first character of text typed right after a tap: check it, and only when it
+# is wrong erase and retype (the field starts empty, so the first try types without erasing).
 - tapOn:
     id: name-first
-- retry:
-    maxRetries: 3
+- inputText: Cobby
+- runFlow:
+    when:
+      notVisible: Cobby
     commands:
-      - eraseText: 20
-      - inputText: Cobby
-      - assertVisible: Cobby
+      - retry:
+          maxRetries: 3
+          commands:
+            - eraseText: 20
+            - inputText: Cobby
+            - assertVisible: Cobby
 - tapOn:
     id: name-last
 - inputText: Baldonado
