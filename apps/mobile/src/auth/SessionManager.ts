@@ -23,6 +23,8 @@ type SessionApi = Pick<ApiClient, "refreshSession" | "signOut">;
  *   cache, recent searches) is forgotten whenever a session begins or ends:
  *   on sign-in, on sign-out (account deletion signs out too) and when the
  *   server refuses the session. Renewing the session keeps it.
+ * - `generation()` changes whenever a session begins or ends, so a caller
+ *   whose answer arrives later can tell it belongs to a session that is gone.
  */
 export class SessionManager {
   readonly #store: SessionStore;
@@ -32,6 +34,7 @@ export class SessionManager {
   readonly #forgetDeviceData: () => Promise<void>;
   #session: Session | undefined;
   #renewal: Promise<Session> | undefined;
+  #generation = 0;
 
   constructor(options: {
     store: SessionStore;
@@ -54,8 +57,14 @@ export class SessionManager {
     return this.#session !== undefined;
   }
 
+  /** Which session this device is on: it changes when a session begins or ends (sign-in, sign-out, a refused session), not when one is renewed. */
+  generation(): number {
+    return this.#generation;
+  }
+
   /** Starts a session: a sign-in just succeeded. Nothing an earlier session left on the phone survives it. */
   async begin(session: Session): Promise<void> {
+    this.#generation += 1;
     await this.#forgetDeviceData();
     await this.#keep(session);
   }
@@ -73,6 +82,7 @@ export class SessionManager {
     const session = this.#session;
     this.#session = undefined;
     this.#renewal = undefined;
+    this.#generation += 1;
     await Promise.all([this.#store.clear(), this.#forgetDeviceData()]);
     if (session === undefined && pushToken === undefined) return;
     try {
@@ -119,6 +129,7 @@ export class SessionManager {
     } catch (error) {
       if (error instanceof ApiError && error.status === 401 && this.#session === stale) {
         this.#session = undefined;
+        this.#generation += 1;
         await Promise.all([this.#store.clear(), this.#forgetDeviceData()]);
         this.#onEnded();
         throw notSignedIn();

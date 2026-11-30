@@ -3,7 +3,7 @@ import { describe, it } from "node:test";
 import type { MemberProfile, Session } from "@libras/shared";
 import { ApiError, NETWORK_ERROR_CODE } from "../src/api/client";
 import { SessionManager } from "../src/auth/SessionManager";
-import { checkSession, restoreSession } from "../src/auth/sessionCheck";
+import { checkSession, recheckOffline, restoreSession } from "../src/auth/sessionCheck";
 import type { SessionStore } from "../src/auth/session-store";
 import { createOfflineCache } from "../src/cache/offlineCache";
 import { memoryStorage } from "./memory-storage";
@@ -94,6 +94,24 @@ function phone() {
       return app;
     },
   };
+}
+
+/** A `GET /members/me` that answers only when the test says so: the request is still in flight until then. */
+function pendingGetMe() {
+  let answer: (member: MemberProfile) => void = () => undefined;
+  let markStarted: () => void = () => undefined;
+  const started = new Promise<void>((resolve) => {
+    markStarted = resolve;
+  });
+  const service: Service = {
+    ...online(),
+    getMe: () =>
+      new Promise((resolve) => {
+        answer = (member) => resolve({ member });
+        markStarted();
+      }),
+  };
+  return { service, started, answer: (member: MemberProfile) => answer(member) };
 }
 
 describe("an offline cold start", () => {
@@ -188,5 +206,79 @@ describe("an offline cold start", () => {
 
   it("is signed out at once when no session is stored", async () => {
     assert.deepEqual(await restoreSession(phone().launch().deps), { status: "signedOut" });
+  });
+});
+
+describe("checking an offline session again while the Member signs out", () => {
+  /** Ana started offline, and the app is checking her session again: the library service has not answered yet. */
+  async function recheckInFlight() {
+    const device = phone();
+    await device.signIn();
+    device.serve(unreachable());
+    const app = device.launch();
+    assert.equal((await restoreSession(app.deps)).status, "signedIn");
+    const getMe = pendingGetMe();
+    device.serve(getMe.service);
+    const recheck = recheckOffline(app.deps);
+    await getMe.started;
+    return { device, app, recheck, answer: getMe.answer };
+  }
+
+  it("keeps the phone wiped and the Member signed out when Sign out runs before the answer comes", async () => {
+    const { device, app, recheck, answer } = await recheckInFlight();
+
+    await app.sessions.end();
+    answer(ana);
+
+    assert.equal(await recheck, undefined);
+    await app.cache.saveList(ana.id, "holds", { holds: [] });
+    assert.equal(await app.cache.readMember(), undefined);
+    assert.equal(device.storage.entries.size, 0);
+  });
+
+  it("keeps the phone wiped when the session ends on its own (refused renewal) before the answer comes", async () => {
+    const { device, app, recheck, answer } = await recheckInFlight();
+    device.serve({
+      ...online(),
+      refreshSession: async () => {
+        throw unauthorised();
+      },
+    });
+    await assert.rejects(
+      app.sessions.call(async () => {
+        throw unauthorised();
+      }),
+    );
+
+    answer(ana);
+
+    assert.equal(await recheck, undefined);
+    assert.equal(device.storage.entries.size, 0);
+  });
+
+  it("leaves a Member who signed in meanwhile alone: the old answer neither signs them out nor keeps the old profile", async () => {
+    const { device, app, recheck, answer } = await recheckInFlight();
+    const ben: MemberProfile = { ...ana, id: "22222222-2222-4222-8222-222222222222", email: "ben.reyes@umak.edu.ph", username: "ben.reyes" };
+
+    await app.sessions.begin(session("ben"));
+    app.cache.open(ben.id);
+    answer(ana);
+
+    assert.equal(await recheck, undefined);
+    await app.cache.saveMember(ben);
+    assert.equal((await app.cache.readMember())?.data.id, ben.id);
+    assert.ok(![...device.storage.entries.keys()].some((key) => key.includes(ana.id)));
+  });
+
+  it("brings the fresh profile once the library service answers, and stays offline while it cannot be reached", async () => {
+    const device = phone();
+    await device.signIn();
+    device.serve(unreachable());
+    const app = device.launch();
+    await restoreSession(app.deps);
+
+    assert.equal(await recheckOffline(app.deps), undefined);
+    device.serve(online());
+    assert.deepEqual(await recheckOffline(app.deps), { status: "signedIn", member: ana });
   });
 });

@@ -6,7 +6,7 @@ import { api } from "../api";
 import { offlineCache } from "../cache";
 import type { OfflineMark } from "../components/OfflineStrip";
 import { SessionManager } from "./SessionManager";
-import { checkSession, restoreSession } from "./sessionCheck";
+import { recheckOffline, restoreSession } from "./sessionCheck";
 import type { AuthorizedRequest } from "./authorized-request";
 import { currentPushToken, forgetCurrentPushToken } from "../push/push-device";
 import { recentSearches } from "../search/recent-searches-store";
@@ -75,7 +75,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const restore = useCallback(async () => {
     setState({ status: "restoring" });
-    setState(await restoreSession(deps));
+    const restored = await restoreSession(deps);
+    // A sign-out while the launch check was in flight already set the state.
+    if (restored.status !== "superseded") setState(restored);
   }, [deps]);
 
   useEffect(() => {
@@ -87,13 +89,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const offline = state.status === "signedIn" && state.offline !== undefined;
   useEffect(() => {
     if (!offline) return undefined;
+    // Cleared when the Member stops being signed in offline (back online, signed out): a check
+    // still in flight then must not set the state.
+    let active = true;
     let checking = false;
     const recheck = async () => {
       if (checking) return;
       checking = true;
       try {
-        const checked = await checkSession(deps);
-        if (checked.status === "signedOut" || (checked.status === "signedIn" && checked.offline === undefined)) setState(checked);
+        const next = await recheckOffline(deps);
+        if (active && next !== undefined) setState(next);
       } finally {
         checking = false;
       }
@@ -103,6 +108,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (appState === "active") void recheck();
     });
     return () => {
+      active = false;
       clearInterval(timer);
       subscription.remove();
     };
