@@ -339,18 +339,22 @@ export function bookAvailabilityLabel(book: Pick<BookDetail, "availableCopies" |
 /**
  * The queue line of the Book page for a Book with no Copy on the shelf, shown to every Account
  * Type: how many Holds wait, then when a Copy should come back. "2 waiting - next copy due Dec 3";
- * "2 waiting - copy overdue" when a Copy out is past due (never a date in the past); the count
- * alone when no Copy is out (each is set aside on the hold shelf). Null while a Copy is on the
- * shelf, and for a Book the library has no Copy of.
+ * "2 waiting - copy overdue" when a Copy out is past due; the count alone when no Copy is out
+ * (each is set aside on the hold shelf). Null while a Copy is on the shelf, and for a Book the
+ * library has no Copy of.
+ *
+ * Never a date in the past: the answer may be older than `now` (a page kept offline, or left
+ * open), so a due date `now` has passed reads as an overdue Copy too.
  */
 export function bookQueueLabel(
   book: Pick<BookDetail, "availableCopies" | "totalCopies" | "waitingHoldCount" | "earliestDueAt" | "hasOverdueLoan">,
+  now: Date,
 ): string | null {
   if (book.availableCopies > 0 || book.totalCopies === 0) return null;
   const waiting = book.waitingHoldCount === 0 ? "No one waiting" : `${book.waitingHoldCount} waiting`;
-  if (book.hasOverdueLoan) return `${waiting} - copy overdue`;
-  if (book.earliestDueAt !== null) return `${waiting} - next copy due ${formatLibraryDay(book.earliestDueAt)}`;
-  return waiting;
+  const { earliestDueAt } = book;
+  if (book.hasOverdueLoan || (earliestDueAt !== null && Date.parse(earliestDueAt) <= now.getTime())) return `${waiting} - copy overdue`;
+  return earliestDueAt === null ? waiting : `${waiting} - next copy due ${formatLibraryDay(earliestDueAt)}`;
 }
 
 /** The body of `GET /catalog/books/:id`. Availability is read live from the Copies. */
