@@ -10,7 +10,7 @@ import { DevicesIcon, HistoryIcon, PinIcon } from "../../src/components/OutlineI
 import { useToast } from "../../src/components/ToastProvider";
 import { useScreenBottom, useScreenTop } from "../../src/hooks/useScreenTop";
 import { PushedHeader } from "../../src/navigation/PushedHeader";
-import { clearRecentSearches, loadRecentSearches } from "../../src/search/recent-searches-store";
+import { recentSearches } from "../../src/search/recent-searches-store";
 import { DeleteAccountSection } from "../../src/settings/DeleteAccount";
 import { PushNotificationsSection } from "../../src/settings/PushNotifications";
 import { SectionLabel, SettingsGroup, SettingsRow } from "../../src/settings/SettingsParts";
@@ -38,7 +38,7 @@ export default function SettingsScreen() {
 
   useEffect(() => {
     let live = true;
-    void loadRecentSearches(member.id).then((searches) => {
+    void recentSearches.read(member.id).then((searches) => {
       if (live) setRecentCount(searches.length);
     });
     return () => {
@@ -50,7 +50,7 @@ export default function SettingsScreen() {
   const showToast = useCallback((message: string) => show({ message, bottom: toastBottom, testID: "settings-toast" }), [show, toastBottom]);
 
   async function clearHistory() {
-    await clearRecentSearches();
+    await recentSearches.clear();
     setRecentCount(0);
     showToast("Search history cleared");
   }

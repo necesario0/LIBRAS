@@ -9,7 +9,7 @@ import { SessionManager } from "./SessionManager";
 import { checkSession, restoreSession } from "./sessionCheck";
 import type { AuthorizedRequest } from "./authorized-request";
 import { currentPushToken, forgetCurrentPushToken } from "../push/push-device";
-import { clearRecentSearches } from "../search/recent-searches-store";
+import { recentSearches } from "../search/recent-searches-store";
 import { secureSessionStore } from "./session-store";
 
 /**
@@ -59,7 +59,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     api,
     // The recent searches and the offline read cache go with the session that made them.
     forgetDeviceData: async () => {
-      await Promise.all([clearRecentSearches(), offlineCache.wipe()]);
+      await Promise.all([recentSearches.clear(), offlineCache.wipe()]);
     },
     onEnded: () => {
       setState({ status: "signedOut" });
