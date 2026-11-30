@@ -1,0 +1,4 @@
+# Paths Semgrep skips (npm run scan:semgrep). Having this file replaces Semgrep's
+# default list, which would skip every test/ folder: the tests are scanned too.
+# Only what git ignores is skipped (node_modules, builds, local secrets).
+:include .gitignore
