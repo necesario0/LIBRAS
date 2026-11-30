@@ -1,4 +1,4 @@
-// Prepares the notification inbox flow through the end-to-end API, in two steps chosen by the STEP variable.
+// Prepares the notification inbox flow through the end-to-end API, in two steps chosen by the MODE variable.
 //   member  a verified UMAK Student (the Member on the phone) and a second one to lend from, with no
 //           Notification and no running Announcement (every one is removed), so the inbox starts empty;
 //   inbox   three unread Notifications for that Member, made the way the product makes them:
@@ -57,7 +57,7 @@ function signUpStudent(tag, firstName, studentNumber) {
   return student;
 }
 
-if (STEP === "member") {
+if (MODE === "member") {
   const stamp = String(Date.now()).slice(-7);
   const student = signUpStudent("n", "Cobby", "K" + stamp + "3");
   const lender = signUpStudent("m", "Lena", "K" + stamp + "4");
@@ -65,7 +65,7 @@ if (STEP === "member") {
   output.email = student.email;
   output.password = student.password;
   output.lenderEmail = lender.email;
-} else if (STEP === "inbox") {
+} else if (MODE === "inbox") {
   const student = { email: output.email, password: output.password };
   const lender = { email: output.lenderEmail };
   const word = randomWord("zn");
@@ -95,5 +95,5 @@ if (STEP === "member") {
   output.loanBookId = lent.id;
   output.announcementTitle = announcementTitle;
 } else {
-  throw new Error("STEP must be member or inbox");
+  throw new Error("MODE must be member or inbox");
 }

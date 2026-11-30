@@ -18,7 +18,7 @@ tags:
 - runScript:
     file: scripts/create-notifications.js
     env:
-      STEP: member
+      MODE: member
 
 # The UMAK Student signs in.
 - extendedWaitUntil:
@@ -62,7 +62,7 @@ tags:
 - runScript:
     file: scripts/create-notifications.js
     env:
-      STEP: inbox
+      MODE: inbox
 - swipe:
     start: 50%, 40%
     end: 50%, 85%
