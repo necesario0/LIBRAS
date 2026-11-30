@@ -11,21 +11,22 @@ appId: ph.edu.umak.libras
     id: account-type-${ACCOUNT_TYPE}
 - tapOn:
     id: account-type-continue
-# The emulator sometimes doubles the first character of text typed right after a tap: check it, and only when it
-# is wrong erase and retype (the field starts empty, so the first try types without erasing).
+# The emulator sometimes doubles the first character of text typed right after a tap: check it and retype. The
+# field starts empty, so only a retry erases first.
 - tapOn:
     id: name-first
-- inputText: Cobby
-- runFlow:
-    when:
-      notVisible: Cobby
+- evalScript: ${output.nameTry = 0}
+- retry:
+    maxRetries: 3
     commands:
-      - retry:
-          maxRetries: 3
+      - runFlow:
+          when:
+            true: ${output.nameTry > 0}
           commands:
             - eraseText: 20
-            - inputText: Cobby
-            - assertVisible: Cobby
+      - evalScript: ${output.nameTry = output.nameTry + 1}
+      - inputText: Cobby
+      - assertVisible: Cobby
 - tapOn:
     id: name-last
 - inputText: Baldonado

@@ -1,53 +1,49 @@
 # Signs in from the welcome screen with ${EMAIL} and ${PASSWORD} and taps Continue;
 # the caller waits for whatever should come next. The emulator sometimes doubles
-# the first character typed right after a tap, so each field is checked and, only
-# when it does not read back exactly, erased and retyped (the password with Show
-# password on, so it can be read). The fields start empty, so the first try types
-# without erasing.
+# the first character typed right after a tap, so each field is checked and
+# retyped (the password with Show password on, so it can be read). The fields start
+# empty, so only a retry erases first: a `when: notVisible` check would cost its
+# full lookup timeout on every sign-in where the text is right.
 appId: ph.edu.umak.libras
 ---
 - tapOn:
     id: welcome-sign-in
 - tapOn:
     id: sign-in-email
-- inputText: ${EMAIL}
-- runFlow:
-    when:
-      notVisible:
-        id: sign-in-email
-        text: ${EMAIL}
+- evalScript: ${output.signInTry = 0}
+- retry:
+    maxRetries: 3
     commands:
-      - retry:
-          maxRetries: 3
+      - runFlow:
+          when:
+            true: ${output.signInTry > 0}
           commands:
             - eraseText: 80
-            - inputText: ${EMAIL}
-            - assertVisible:
-                id: sign-in-email
-                text: ${EMAIL}
+      - evalScript: ${output.signInTry = output.signInTry + 1}
+      - inputText: ${EMAIL}
+      - assertVisible:
+          id: sign-in-email
+          text: ${EMAIL}
 - tapOn:
     id: sign-in-password
 - tapOn:
     id: sign-in-password-toggle
-- tapOn:
-    id: sign-in-password
-- inputText: ${PASSWORD}
-- runFlow:
-    when:
-      notVisible:
-        id: sign-in-password
-        text: ${PASSWORD}
+- evalScript: ${output.signInTry = 0}
+- retry:
+    maxRetries: 3
     commands:
-      - retry:
-          maxRetries: 3
+      - tapOn:
+          id: sign-in-password
+      - runFlow:
+          when:
+            true: ${output.signInTry > 0}
           commands:
-            - tapOn:
-                id: sign-in-password
             - eraseText: 80
-            - inputText: ${PASSWORD}
-            - assertVisible:
-                id: sign-in-password
-                text: ${PASSWORD}
+      - evalScript: ${output.signInTry = output.signInTry + 1}
+      - inputText: ${PASSWORD}
+      - assertVisible:
+          id: sign-in-password
+          text: ${PASSWORD}
 - hideKeyboard
 - tapOn:
     id: sign-in-continue
