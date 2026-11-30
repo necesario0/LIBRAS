@@ -1,17 +1,18 @@
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useImperativeHandle, useState } from "react";
 import type { Ref } from "react";
-import { ActivityIndicator, Text, View } from "react-native";
-import { SAVED_BOOK_MESSAGES } from "@libras/shared";
+import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
+import { SAVED_BOOK_MESSAGES, availableSavedBooks } from "@libras/shared";
 import type { SavedBook } from "@libras/shared";
 import { api } from "../api";
 import { useAuth } from "../auth/AuthContext";
 import { Button } from "../components/Button";
-import { SavedTabIcon } from "../components/OutlineIcons";
+import { Chip } from "../components/Chip";
+import { CheckIcon, SavedTabIcon } from "../components/OutlineIcons";
 import { useToast } from "../components/ToastProvider";
 import { useFocusedFetch } from "../hooks/useFocusedFetch";
 import { useTabBarSpace } from "../navigation/FloatingTabBar";
-import { colors, radii } from "../theme/tokens";
+import { colors, radii, spacing } from "../theme/tokens";
 import { EmptyState } from "./EmptyState";
 import { panelStyles as styles } from "./panelStyles";
 import { SavedBookRow } from "./SavedBookRow";
@@ -30,6 +31,10 @@ interface SavedSegmentProps {
  * books, newest first, each with its availability pill. The bookmark removes a
  * Book at once and offers Undo in a toast at the foot of My Books, which saves
  * it again. A Member who cannot borrow sees only this, under the Saved tab.
+ *
+ * Above the list, the Available now chip keeps only the Saved books with a
+ * Copy on the shelf. When none has one, the segment says so and Show all turns
+ * the filter off.
  */
 export function SavedSegment({ ref }: SavedSegmentProps) {
   const router = useRouter();
@@ -38,6 +43,7 @@ export function SavedSegment({ ref }: SavedSegmentProps) {
   useImperativeHandle(ref, () => ({ reload }), [reload]);
   // Books removed on this screen: hidden at once, shown again if the removal fails or is undone.
   const [removed, setRemoved] = useState<readonly string[]>([]);
+  const [availableOnly, setAvailableOnly] = useState(false);
   const { showToast, hideToast } = useToast();
   const tabBarSpace = useTabBarSpace();
   const showMessage = useCallback(
@@ -81,7 +87,8 @@ export function SavedSegment({ ref }: SavedSegmentProps) {
   };
 
   const open = (book: SavedBook) => router.push({ pathname: "/book/[id]", params: { id: book.bookId } });
-  const shown = state.status === "loaded" ? state.savedBooks.filter((book) => !removed.includes(book.bookId)) : [];
+  const kept = state.status === "loaded" ? state.savedBooks.filter((book) => !removed.includes(book.bookId)) : [];
+  const shown = availableOnly ? availableSavedBooks(kept) : kept;
 
   return (
     <View style={styles.segment} testID="saved-segment">
@@ -97,7 +104,33 @@ export function SavedSegment({ ref }: SavedSegmentProps) {
         </View>
       ) : null}
 
-      {state.status === "loaded" && shown.length === 0 ? (
+      {kept.length > 0 ? (
+        <View style={filter.row}>
+          <Chip
+            on={availableOnly}
+            label="Available now"
+            onPress={() => setAvailableOnly(!availableOnly)}
+            icon={availableOnly ? <CheckIcon color={colors.black} size={14} /> : undefined}
+            testID="saved-available-now"
+          />
+        </View>
+      ) : null}
+
+      {kept.length > 0 && shown.length === 0 ? (
+        <EmptyState
+          icon={<SavedTabIcon color={colors.textMuted} size={28} />}
+          title="None available right now"
+          line="None of your saved books has a copy on the shelf right now."
+          footer={
+            <View style={filter.reset}>
+              <Button label="Show all" radius={radii.pill} onPress={() => setAvailableOnly(false)} testID="saved-show-all" />
+            </View>
+          }
+          testID="saved-none-available"
+        />
+      ) : null}
+
+      {state.status === "loaded" && kept.length === 0 ? (
         <EmptyState
           icon={<SavedTabIcon color={colors.textMuted} size={28} />}
           title="No saved books yet"
@@ -116,3 +149,9 @@ export function SavedSegment({ ref }: SavedSegmentProps) {
     </View>
   );
 }
+
+const filter = StyleSheet.create({
+  // The chip's tap reaches above and below it (CHIP_TOUCH_INSET); the row keeps the segment's spacing.
+  row: { flexDirection: "row" },
+  reset: { paddingHorizontal: spacing.xl },
+});

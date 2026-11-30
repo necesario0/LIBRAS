@@ -2,6 +2,7 @@ import { StyleSheet, Text, View } from "react-native";
 import { Button } from "../components/Button";
 import { MagnifierIcon } from "../components/OutlineIcons";
 import { RowAction } from "../components/RowConfirmation";
+import type { LoadMoreState } from "../catalog/useCatalogSearch";
 import { colors, fontFamily, fontSize, radii, spacing } from "../theme/tokens";
 
 /**
@@ -52,6 +53,23 @@ export function SearchFailed({ message, onRetry }: { message: string; onRetry: (
   );
 }
 
+/**
+ * Under the last result while more matched than are shown: Load more reads the next page
+ * (a spinner while it runs). A page that could not be read says so and the button tries again.
+ */
+export function LoadMore({ state, onPress }: { state: LoadMoreState; onPress: () => void }) {
+  return (
+    <View style={styles.more} testID="search-load-more-area">
+      {state === "error" ? (
+        <Text style={styles.moreFailed} accessibilityRole="alert" testID="search-load-more-error">
+          More results could not be loaded. Please try again.
+        </Text>
+      ) : null}
+      <Button label="Load more" tone="muted" radius={radii.formButton} onPress={onPress} loading={state === "loading"} testID="search-load-more" />
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   panel: {
     borderWidth: 1,
@@ -69,4 +87,6 @@ const styles = StyleSheet.create({
   failedTitle: { color: colors.danger },
   body: { fontFamily: fontFamily.regular, fontSize: fontSize.label, lineHeight: 19, color: colors.textSecondary },
   action: { marginTop: spacing.sm },
+  more: { marginTop: spacing.lg, gap: spacing.sm },
+  moreFailed: { fontFamily: fontFamily.regular, fontSize: fontSize.label, lineHeight: 19, color: colors.danger, textAlign: "center" },
 });

@@ -1,6 +1,7 @@
 # Search results can be narrowed by Subject (Filters sheet) and by publication
-# year (Published chip and sheet). Filters picked before any words are typed
-# wait for the next search, and the sheet's button then reads "Done". A UMAK
+# year (Published chip and sheet). A filter picked before any words are typed
+# browses the catalog by that filter alone at once (#67), Most borrowed first,
+# and stays on for the next search, where the sort is Best match again. A UMAK
 # Student (CCIS) sees their college's Subjects first. Once a search is shown the
 # button counts the results live, each Subject that is on shows as a chip that
 # removes it, the Filters chip counts them (Published is not counted and has no
@@ -35,7 +36,7 @@ appId: ph.edu.umak.libras
     visible: "Hi, Cobby"
     timeout: 20000
 
-# Before typing: the Filters sheet's button reads "Done", and a Subject picked now waits for the search.
+# Before typing: the Filters sheet's button reads "Done" until a Subject is picked, which browses that Subject at once.
 - tapOn:
     id: search-open
 - extendedWaitUntil:
@@ -52,13 +53,19 @@ appId: ph.edu.umak.libras
     visible:
       id: "filter-subject-Computer Science"
     timeout: 15000
-- tapOn:
-    id: "filter-subject-Computer Science"
 - assertVisible:
     id: filters-show
     text: "Done"
+- tapOn:
+    id: "filter-subject-Computer Science"
+# The shared catalog holds other Computer Science Books too, so only the shape of the count is known.
+- extendedWaitUntil:
+    visible:
+      id: filters-show
+      text: "Show [0-9]+ results?"
+    timeout: 15000
 - assertNotVisible: "PUBLISHED"
-- takeScreenshot: search-filters-sheet-done
+- takeScreenshot: search-filters-sheet-browse
 - tapOn:
     id: filters-show
 - extendedWaitUntil:
@@ -68,11 +75,19 @@ appId: ph.edu.umak.libras
 - assertVisible: "Filters (1)"
 - assertVisible:
     id: "search-filter-subject-Computer Science"
-- assertVisible:
+- extendedWaitUntil:
+    visible:
+      id: search-results
+    timeout: 15000
+- assertNotVisible:
     id: recent-empty
-- takeScreenshot: search-filters-preselected
+# No words, so no best match: the Sort chip says Most borrowed.
+- assertVisible:
+    id: search-sort
+    text: "Most borrowed"
+- takeScreenshot: search-filters-browse
 
-# The next search applies it: only the Computer Science Book.
+# The next search keeps the Subject: only the Computer Science Book, in Best match order again.
 - runFlow:
     file: subflows/search-for.yaml
     env:
@@ -83,6 +98,9 @@ appId: ph.edu.umak.libras
 - assertVisible: ${output.algorithms}
 - assertNotVisible: ${output.obligations}
 - assertVisible: "Filters (1)"
+- assertVisible:
+    id: search-sort
+    text: "Best match"
 - tapOn:
     id: "search-filter-subject-Computer Science"
 

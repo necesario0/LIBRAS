@@ -32,3 +32,8 @@ export const SAVED_BOOK_MESSAGES = {
   saveFailed: "We could not save this Book. Check your connection and try again.",
   removeFailed: "We could not remove this Book. Check your connection and try again.",
 } as const;
+
+/** The Available now filter of Saved books: the ones with a Copy that can be borrowed now, in their order. */
+export function availableSavedBooks(books: readonly SavedBook[]): SavedBook[] {
+  return books.filter((book) => book.availableCopies > 0);
+}

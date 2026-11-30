@@ -8,6 +8,8 @@ interface SearchModeBarProps {
   onChangeText: (value: string) => void;
   onSubmit: () => void;
   onCancel: () => void;
+  /** Whether the field takes focus (and the keyboard opens) as the bar appears. Default true. */
+  autoFocus?: boolean;
 }
 
 /**
@@ -15,7 +17,7 @@ interface SearchModeBarProps {
  * button, and Cancel beside it. Both are drawn small but take a full-size tap:
  * the clear button the field's whole height at its right end, Cancel 48 pt.
  */
-export function SearchModeBar({ value, onChangeText, onSubmit, onCancel }: SearchModeBarProps) {
+export function SearchModeBar({ value, onChangeText, onSubmit, onCancel, autoFocus = true }: SearchModeBarProps) {
   return (
     <View style={styles.row}>
       <View style={styles.field}>
@@ -28,7 +30,7 @@ export function SearchModeBar({ value, onChangeText, onSubmit, onCancel }: Searc
           placeholderTextColor={colors.textMuted}
           accessibilityLabel="Search the catalog by title, author, ISBN or call number"
           returnKeyType="search"
-          autoFocus
+          autoFocus={autoFocus}
           autoCapitalize="none"
           autoCorrect={false}
           maxLength={CATALOG_SEARCH_MAX_QUERY_LENGTH}

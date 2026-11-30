@@ -1,13 +1,15 @@
 import { useRouter } from "expo-router";
 import { ActivityIndicator, Text, View } from "react-native";
-import { isActiveHold } from "@libras/shared";
+import { holdCalendarEvent, isActiveHold } from "@libras/shared";
 import type { GoodStanding, Hold } from "@libras/shared";
 import { useAuth } from "../auth/AuthContext";
+import { useAddToCalendar } from "../calendar/addToCalendar";
 import { Button } from "../components/Button";
 import { ClockIcon } from "../components/OutlineIcons";
 import { HoldRow } from "../holds/HoldRow";
 import { cancelHold, holdFailureMessage } from "../holds/useHolds";
 import type { HoldsState } from "../holds/useHolds";
+import { useTabBarSpace } from "../navigation/FloatingTabBar";
 import { StandingNotice } from "../standing/StandingNotice";
 import { colors, radii } from "../theme/tokens";
 import { EmptyState } from "./EmptyState";
@@ -17,7 +19,7 @@ import { panelStyles as styles } from "./panelStyles";
  * The Holds segment of My Books (the Tier 2 My Holds screen): the Member's
  * Holds in two groups, Active (waiting, ready for pickup) and Past (borrowed,
  * expired, cancelled). A ready Hold shows the end of its Pickup Window and the
- * way to the Digital ID; a waiting or ready Hold can be cancelled.
+ * way to the Digital ID and Add to calendar; a waiting or ready Hold can be cancelled.
  */
 export function HoldsSegment({
   state,
@@ -43,6 +45,8 @@ export function HoldsSegment({
   };
   const showDigitalId = () => router.navigate("/digital-id");
   const openBook = (bookId: string) => router.push({ pathname: "/book/[id]", params: { id: bookId } });
+  const addEvent = useAddToCalendar(useTabBarSpace());
+  const addToCalendar = (hold: Hold) => addEvent(holdCalendarEvent(hold));
 
   const active = state.status === "loaded" ? state.holds.filter((hold) => isActiveHold(hold.status)) : [];
   const past = state.status === "loaded" ? state.holds.filter((hold) => !isActiveHold(hold.status)) : [];
@@ -83,7 +87,7 @@ export function HoldsSegment({
         <View testID="holds-active">
           <Text style={styles.section}>Active</Text>
           {active.map((hold) => (
-            <HoldRow key={hold.id} hold={hold} onCancel={cancel} onShowDigitalId={showDigitalId} onOpenBook={openBook} />
+            <HoldRow key={hold.id} hold={hold} onCancel={cancel} onShowDigitalId={showDigitalId} onOpenBook={openBook} onAddToCalendar={addToCalendar} />
           ))}
         </View>
       ) : null}
@@ -92,7 +96,7 @@ export function HoldsSegment({
         <View testID="holds-past">
           <Text style={styles.section}>Past</Text>
           {past.map((hold) => (
-            <HoldRow key={hold.id} hold={hold} onCancel={cancel} onShowDigitalId={showDigitalId} onOpenBook={openBook} />
+            <HoldRow key={hold.id} hold={hold} onCancel={cancel} onShowDigitalId={showDigitalId} onOpenBook={openBook} onAddToCalendar={addToCalendar} />
           ))}
         </View>
       ) : null}

@@ -50,12 +50,26 @@ interface ToastContextValue {
 
 const ToastContext = createContext<ToastContextValue | undefined>(undefined);
 
+/** Where the toast is drawn: the toast itself, the outlet on top (undefined: the provider's own layer), and how an outlet signs up. */
+interface ToastLayer {
+  toast: ReactNode;
+  topOutlet: number | undefined;
+  register: () => { id: number; unregister: () => void };
+}
+
+const ToastLayerContext = createContext<ToastLayer | undefined>(undefined);
+
 /**
  * The one toast of the signed-in app (approved Tier 3 preview): a dark pill at
  * the foot of the window over every screen and sheet, so a screen or a bottom
  * sheet asks for a message with `useToast()` instead of keeping its own timer.
  * One toast shows at a time; a new one replaces the last. Mounted by the
  * `(app)` layout, above its stack.
+ *
+ * A React Native `Modal` (every `BottomSheet`) is a window of its own on
+ * Android, above the one the provider draws in, so a toast drawn here would be
+ * hidden behind it. Such a sheet places a `ToastOutlet` inside its window: while
+ * an outlet is mounted the toast is drawn there instead (the last one mounted wins).
  */
 export function ToastProvider({ children }: { children: ReactNode }) {
   const insets = useSafeAreaInsets();
@@ -64,6 +78,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   // The id of the toast on screen, so a late hide of an earlier one leaves the newer one up.
   const shownId = useRef<number | undefined>(undefined);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const [outlets, setOutlets] = useState<number[]>([]);
+  const nextOutlet = useRef(0);
 
   const hide = useCallback((id: number) => {
     if (shownId.current !== id) return;
@@ -87,37 +103,72 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => () => clearTimeout(timer.current), []);
 
+  const register = useCallback(() => {
+    nextOutlet.current += 1;
+    const id = nextOutlet.current;
+    setOutlets((current) => [...current, id]);
+    return { id, unregister: () => setOutlets((current) => current.filter((outlet) => outlet !== id)) };
+  }, []);
+
   const value = useMemo<ToastContextValue>(() => ({ show, hide }), [show, hide]);
-  const options = shown?.options;
-  const action = options?.action;
+  const bottomDefault = insets.bottom + spacing.xl;
+  const toast = useMemo(() => {
+    if (shown === undefined) return null;
+    const { options } = shown;
+    const action = options.action;
+    return (
+      <Toast
+        key={shown.id}
+        message={options.message}
+        action={
+          action === undefined
+            ? undefined
+            : {
+                label: action.label,
+                testID: action.testID,
+                onPress: () => {
+                  hide(shown.id);
+                  action.onPress();
+                },
+              }
+        }
+        bottom={options.bottom ?? bottomDefault}
+        testID={options.testID}
+      />
+    );
+  }, [shown, hide, bottomDefault]);
+  const topOutlet = outlets[outlets.length - 1];
+  const layer = useMemo<ToastLayer>(() => ({ toast, topOutlet, register }), [toast, topOutlet, register]);
 
   return (
     <ToastContext.Provider value={value}>
-      <View style={styles.root}>
-        {children}
-        {shown === undefined || options === undefined ? null : (
-          <Toast
-            key={shown.id}
-            message={options.message}
-            action={
-              action === undefined
-                ? undefined
-                : {
-                    label: action.label,
-                    testID: action.testID,
-                    onPress: () => {
-                      hide(shown.id);
-                      action.onPress();
-                    },
-                  }
-            }
-            bottom={options.bottom ?? insets.bottom + spacing.xl}
-            testID={options.testID}
-          />
-        )}
-      </View>
+      <ToastLayerContext.Provider value={layer}>
+        <View style={styles.root}>
+          {children}
+          {topOutlet === undefined ? toast : null}
+        </View>
+      </ToastLayerContext.Provider>
     </ToastContext.Provider>
   );
+}
+
+/**
+ * Draws the toast inside a window of its own (a `Modal`), above which the
+ * provider's layer cannot reach. Place it last in the window's content. Draws
+ * nothing outside `ToastProvider` (a sheet before sign-in) and while a later
+ * outlet is mounted.
+ */
+export function ToastOutlet() {
+  const layer = useContext(ToastLayerContext);
+  const register = layer?.register;
+  const [id, setId] = useState<number | undefined>(undefined);
+  useEffect(() => {
+    if (register === undefined) return undefined;
+    const outlet = register();
+    setId(outlet.id);
+    return outlet.unregister;
+  }, [register]);
+  return layer !== undefined && id !== undefined && layer.topOutlet === id ? layer.toast : null;
 }
 
 /**

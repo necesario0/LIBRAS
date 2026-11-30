@@ -17,7 +17,11 @@ export type BookState =
   | { status: "missing"; message: string }
   | { status: "error"; message: string };
 
-/** Fetches one Book with its availability, and again on `retry`. */
+/**
+ * Fetches one Book with its availability, and again on `retry` (showing the
+ * spinner) or `refresh` (in place, keeping the page: after the Member places a
+ * Hold, so the queue line counts it). A failed refresh keeps what is shown.
+ */
 export function useBook(request: AuthorizedRequest, id: string) {
   const [state, setState] = useState<BookState>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
@@ -43,5 +47,14 @@ export function useBook(request: AuthorizedRequest, id: string) {
     };
   }, [id, attempt]);
 
-  return { state, retry: useCallback(() => setAttempt((n) => n + 1), []) };
+  const refresh = useCallback(async () => {
+    try {
+      const { book, saved } = await requestRef.current((token) => api.getBook(token, id));
+      setState((current) => (current.status === "loaded" && current.book.id === book.id ? { status: "loaded", book, saved } : current));
+    } catch {
+      // Keep the page as it is; the next visit reads it again.
+    }
+  }, [id]);
+
+  return { state, retry: useCallback(() => setAttempt((n) => n + 1), []), refresh };
 }

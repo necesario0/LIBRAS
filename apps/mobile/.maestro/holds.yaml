@@ -104,6 +104,9 @@ appId: ph.edu.umak.libras
       id: hold-place
     timeout: 15000
 - assertVisible: "No copy is available right now"
+- assertVisible:
+    id: book-queue
+    text: "No one waiting"
 - takeScreenshot: holds-book-none-available
 - tapOn:
     id: hold-place
@@ -116,6 +119,12 @@ appId: ph.edu.umak.libras
 - assertVisible: "You have a hold on this book: waiting"
 - assertNotVisible:
     id: hold-place
+# The queue line counts the new Hold (a count only: it never says whose).
+- extendedWaitUntil:
+    visible:
+      id: book-queue
+      text: "1 waiting"
+    timeout: 15000
 - takeScreenshot: holds-book-placed
 - tapOn:
     id: book-close

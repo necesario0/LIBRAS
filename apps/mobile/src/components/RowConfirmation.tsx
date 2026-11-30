@@ -81,7 +81,8 @@ const styles = StyleSheet.create({
   confirm: { gap: spacing.sm },
   question: { fontFamily: fontFamily.regular, fontSize: fontSize.caption, lineHeight: 18, color: colors.textSecondary },
   emphasis: { fontFamily: fontFamily.semiBold, color: colors.black },
-  actions: { flexDirection: "row", gap: spacing.sm },
+  // Three actions (a ready Hold's) wrap onto a second line on a narrow phone or at a large font size.
+  actions: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
   action: { minHeight: 38, borderRadius: radii.pill, paddingHorizontal: spacing.lg, alignItems: "center", justifyContent: "center" },
   small: {
     height: 32,

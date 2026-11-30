@@ -1,13 +1,25 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { RETURN_AT_DESK_NOTICE, formatLibraryDate, formatLibraryDay, formatLibraryTime, formatLoanDueAt, hasExactDueTime, libraryDaysBetween } from "@libras/shared";
+import {
+  RETURN_AT_DESK_NOTICE,
+  borrowedHeading,
+  borrowedReminder,
+  formatLibraryDate,
+  formatLibraryTime,
+  formatLoanDueAt,
+  hasExactDueTime,
+  libraryDaysBetween,
+  loanCalendarEvent,
+} from "@libras/shared";
 import type { Loan } from "@libras/shared";
 import badge from "../../assets/images/borrowed-badge.png";
 import { useAuth } from "../../src/auth/AuthContext";
+import { useAddToCalendar } from "../../src/calendar/addToCalendar";
 import { BookCover } from "../../src/components/BookCover";
+import { RowAction } from "../../src/components/RowConfirmation";
 import { useScreenTop } from "../../src/hooks/useScreenTop";
-import { currentLoans, useLoans } from "../../src/loans/useLoans";
+import { useDeskSessionLoans } from "../../src/loans/useLoans";
 import { cardShadow, colors, fontFamily, fontSize, lineHeightFor, primaryButtonHeight, radii, spacing } from "../../src/theme/tokens";
 
 function Fact({ label, value, color, testID }: { label: string; value: string; color: string; testID: string }) {
@@ -21,7 +33,7 @@ function Fact({ label, value, color, testID }: { label: string; value: string; c
   );
 }
 
-function LoanCard({ loan, out, limit }: { loan: Loan; out: number; limit: number }) {
+function LoanCard({ loan, out, limit, onAddToCalendar }: { loan: Loan; out: number; limit: number; onAddToCalendar: (loan: Loan) => void }) {
   const days = libraryDaysBetween(loan.checkedOutAt, loan.dueAt);
   const sameDay = hasExactDueTime(loan.dueAt);
   return (
@@ -49,7 +61,10 @@ function LoanCard({ loan, out, limit }: { loan: Loan; out: number; limit: number
           color={colors.availableText}
           testID="borrowed-time-left"
         />
-        <Fact label="Books borrowed" value={`${out} of ${limit}`} color={colors.black} testID="borrowed-count" />
+        <Fact label="Books borrowed" value={`${out} of ${limit} allowed`} color={colors.black} testID="borrowed-count" />
+      </View>
+      <View style={styles.cardAction}>
+        <RowAction label="Add to calendar" onPress={() => onAddToCalendar(loan)} testID="borrowed-calendar" />
       </View>
     </View>
   );
@@ -57,10 +72,18 @@ function LoanCard({ loan, out, limit }: { loan: Loan; out: number; limit: number
 
 /**
  * "Successfully Borrowed" (Figma 617:3485): shown once the Librarian has
- * confirmed the Loan at the desk. The Digital ID screen opens it with the id of
- * the new Loan, and the details come from the API. Under the return reminder,
- * a line says where and when Books go back, written from the library hours of
- * the shared package (the same as Settings and the in-library due time).
+ * confirmed the Loan at the desk. The Digital ID screen (or the Borrow sheet)
+ * opens it with the id of the new Loan, and the details come from the API.
+ * Under the return reminder, a line says where and when Books go back, written
+ * from the library hours of the shared package (the same as Settings and the
+ * in-library due time).
+ *
+ * A Member may borrow more than one Copy in the same Desk session: while the
+ * screen is open it keeps asking the API (`useDeskSessionLoans`), and each
+ * Loan the Librarian confirms next is stacked on top, newest first, each with
+ * the count of Books out once it was confirmed; the heading becomes "2 Books
+ * Borrowed". Each Book can be added to the phone's calendar. Show Digital ID
+ * again goes back to the Digital ID for the next Copy.
  */
 export default function BorrowedScreen() {
   const { loanId } = useLocalSearchParams<{ loanId: string }>();
@@ -68,10 +91,14 @@ export default function BorrowedScreen() {
   const insets = useSafeAreaInsets();
   const screenTop = useScreenTop();
   const { request } = useAuth();
-  const { state } = useLoans(request);
-  const loan = state.status === "loaded" ? state.loans.find((candidate) => candidate.id === loanId) : undefined;
+  const { state, session } = useDeskSessionLoans(request, loanId);
+  const addEvent = useAddToCalendar();
+  const addToCalendar = (loan: Loan) => addEvent(loanCalendarEvent(loan));
+  const heading = borrowedHeading(session.length);
+  const reminder = borrowedReminder(session.map((row) => row.loan));
 
-  // Both close this screen and switch to their tab.
+  // All three close this screen and switch to their tab.
+  const digitalId = () => router.dismissTo("/digital-id");
   const home = () => router.dismissTo("/home");
   const myLoans = () => router.dismissTo({ pathname: "/my-books", params: { segment: "loans" } });
 
@@ -85,24 +112,24 @@ export default function BorrowedScreen() {
         <Image source={badge} style={styles.badgeImage} accessibilityIgnoresInvertColors />
       </View>
       <Text style={styles.title} accessibilityRole="header" testID="borrowed-heading">
-        {"Successfully\n"}
-        <Text style={styles.highlight}>Borrowed</Text>
+        {`${heading.lead}\n`}
+        <Text style={styles.highlight}>{heading.highlight}</Text>
       </Text>
-      <Text style={styles.subtitle}>The librarian scanned your code. Enjoy your book!</Text>
+      <Text style={styles.subtitle}>{`The librarian scanned your code. Enjoy your ${session.length > 1 ? "books" : "book"}!`}</Text>
 
       {state.status === "loading" ? <ActivityIndicator color={colors.primary} style={styles.spinner} testID="borrowed-loading" /> : null}
-      {state.status === "loaded" && loan !== undefined ? (
-        <LoanCard loan={loan} out={currentLoans(state.loans).length} limit={state.loanLimit} />
-      ) : null}
+      {state.status === "loaded"
+        ? session.map((row) => (
+            <LoanCard key={row.loan.id} loan={row.loan} out={row.borrowedCount} limit={state.loanLimit} onAddToCalendar={addToCalendar} />
+          ))
+        : null}
 
       <View style={styles.footer}>
-        {loan !== undefined ? (
+        {reminder !== null ? (
           <Text style={styles.reminder} testID="borrowed-reminder">
-            {hasExactDueTime(loan.dueAt) ? "Please return it before " : "Please return it by "}
-            <Text style={styles.reminderDate}>
-              {hasExactDueTime(loan.dueAt) ? formatLibraryTime(loan.dueAt) : formatLibraryDay(loan.dueAt)}
-            </Text>
-            {hasExactDueTime(loan.dueAt) ? " today to avoid a fine." : " to avoid a fine."}
+            {reminder.lead}
+            <Text style={styles.reminderDate}>{reminder.emphasis}</Text>
+            {reminder.tail}
           </Text>
         ) : state.status !== "loading" ? (
           <Text style={styles.reminder} testID="borrowed-reminder">
@@ -114,6 +141,14 @@ export default function BorrowedScreen() {
             {RETURN_AT_DESK_NOTICE}
           </Text>
         ) : null}
+        <Pressable
+          accessibilityRole="button"
+          onPress={digitalId}
+          style={({ pressed }) => [styles.actionButton, styles.home, styles.again, pressed && styles.pressed]}
+          testID="borrowed-digital-id"
+        >
+          <Text style={styles.actionLabel}>Show Digital ID again</Text>
+        </Pressable>
         <View style={styles.actions}>
           <Pressable
             accessibilityRole="button"
@@ -185,6 +220,7 @@ const styles = StyleSheet.create({
   bookTitle: { fontFamily: fontFamily.medium, fontSize: fontSize.subheading, lineHeight: lineHeightFor(fontSize.subheading), color: colors.ink },
   bookAuthor: { fontFamily: fontFamily.regular, fontSize: fontSize.caption, lineHeight: lineHeightFor(fontSize.caption), color: colors.textMuted, marginTop: spacing.xs },
   rule: { height: 1, backgroundColor: colors.border },
+  cardAction: { flexDirection: "row" },
   facts: { gap: spacing.md },
   fact: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.md },
   factLabel: { fontFamily: fontFamily.regular, fontSize: fontSize.note, lineHeight: lineHeightFor(fontSize.note), color: colors.textMuted },
@@ -199,7 +235,8 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
     textAlign: "center",
   },
-  actions: { flexDirection: "row", alignItems: "center", gap: spacing.md, marginTop: spacing.xs },
+  actions: { flexDirection: "row", alignItems: "center", gap: spacing.md },
+  again: { flex: 0, marginTop: spacing.xs },
   actionButton: {
     flex: 1,
     minHeight: primaryButtonHeight,

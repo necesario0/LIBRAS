@@ -1,14 +1,17 @@
 import { useRouter } from "expo-router";
-import { ActivityIndicator, Text, View } from "react-native";
-import { isCurrentLoan } from "@libras/shared";
+import { useState } from "react";
+import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { RETURNED_SEARCH_THRESHOLD, isCurrentLoan, loanCalendarEvent, returnedHistoryOpensExpanded, searchReturnedLoans } from "@libras/shared";
 import type { Loan } from "@libras/shared";
 import { useAuth } from "../auth/AuthContext";
+import { useAddToCalendar } from "../calendar/addToCalendar";
 import { Button } from "../components/Button";
-import { BookOutlineIcon } from "../components/OutlineIcons";
+import { BookOutlineIcon, ChevronDownIcon, ClearFieldIcon, MagnifierIcon } from "../components/OutlineIcons";
 import { LoanRow } from "../loans/LoanRow";
 import { loanFailureMessage, renewLoan } from "../loans/useLoans";
 import type { LoansState } from "../loans/useLoans";
-import { colors, radii } from "../theme/tokens";
+import { useTabBarSpace } from "../navigation/FloatingTabBar";
+import { colors, controlHeight, fontFamily, fontSize, lineHeightFor, minTouchTarget, radii, spacing } from "../theme/tokens";
 import { EmptyState } from "./EmptyState";
 import { panelStyles as styles } from "./panelStyles";
 
@@ -16,13 +19,24 @@ import { panelStyles as styles } from "./panelStyles";
  * The Loans segment of My Books (the Tier 2 My Loans screen): the Copies the
  * Member has out, each with the day it was checked out and the day it is due,
  * overdue ones marked, and under them their past Loans, each with the day it
- * came back. A current Loan can be renewed from its row, or says why it cannot.
+ * came back. A current Loan can be renewed from its row, or says why it cannot,
+ * and one that is not overdue can be added to the phone's calendar.
  * Tapping a Loan's Book opens its Book page.
+ *
+ * The past Loans sit under a "Returned · N" header that folds them away: folded
+ * at first while the Member has Loans out, open when nothing is out. Open, and
+ * with more than five returned Loans, it has a search by words of the Book or
+ * an author, on the phone.
  */
 export function LoansSegment({ state, reload }: { state: LoansState; reload: () => Promise<void> }) {
   const router = useRouter();
   const { request } = useAuth();
   const openBook = (bookId: string) => router.push({ pathname: "/book/[id]", params: { id: bookId } });
+  const addEvent = useAddToCalendar(useTabBarSpace());
+  const addToCalendar = (loan: Loan) => addEvent(loanCalendarEvent(loan));
+  // Undefined until the Member folds or opens the Returned history: until then it follows whether Loans are out.
+  const [returnedOpen, setReturnedOpen] = useState<boolean | undefined>(undefined);
+  const [returnedQuery, setReturnedQuery] = useState("");
 
   const renew = async (loan: Loan) => {
     try {
@@ -38,6 +52,9 @@ export function LoansSegment({ state, reload }: { state: LoansState; reload: () 
   const current = state.status === "loaded" ? state.loans.filter(isCurrentLoan) : [];
   const past = state.status === "loaded" ? state.loans.filter((loan) => !isCurrentLoan(loan)) : [];
   const overdue = current.filter((loan) => loan.overdue).length;
+  const expanded = returnedOpen ?? returnedHistoryOpensExpanded(current.length);
+  const searchable = past.length > RETURNED_SEARCH_THRESHOLD;
+  const returnedShown = searchable ? searchReturnedLoans(past, returnedQuery) : past;
 
   return (
     <View style={styles.segment} testID="loans-segment">
@@ -77,7 +94,7 @@ export function LoansSegment({ state, reload }: { state: LoansState; reload: () 
             {state.status === "loaded" && state.loanLimit > 0 ? `Borrowed now · ${current.length} of ${state.loanLimit} allowed` : "Borrowed now"}
           </Text>
           {current.map((loan) => (
-            <LoanRow key={loan.id} loan={loan} onRenew={renew} onOpenBook={openBook} />
+            <LoanRow key={loan.id} loan={loan} onRenew={renew} onOpenBook={openBook} onAddToCalendar={addToCalendar} />
           ))}
         </View>
       ) : null}
@@ -93,12 +110,85 @@ export function LoansSegment({ state, reload }: { state: LoansState; reload: () 
 
       {past.length > 0 ? (
         <View testID="loans-past">
-          <Text style={styles.section} testID="loans-past-count">{`Returned · ${past.length}`}</Text>
-          {past.map((loan) => (
-            <LoanRow key={loan.id} loan={loan} onRenew={renew} onOpenBook={openBook} />
-          ))}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ expanded }}
+            accessibilityHint={expanded ? "Hides your returned books" : "Shows your returned books"}
+            onPress={() => setReturnedOpen(!expanded)}
+            style={returned.toggle}
+            testID="loans-past-toggle"
+          >
+            <Text style={styles.section} testID="loans-past-count">{`Returned · ${past.length}`}</Text>
+            <View style={expanded ? returned.chevronOpen : undefined}>
+              <ChevronDownIcon color={colors.textMuted} size={16} />
+            </View>
+          </Pressable>
+
+          {expanded && searchable ? (
+            <View style={returned.field}>
+              <MagnifierIcon color={colors.textMuted} size={18} />
+              <TextInput
+                value={returnedQuery}
+                onChangeText={setReturnedQuery}
+                placeholder="Search returned books"
+                placeholderTextColor={colors.textMuted}
+                accessibilityLabel="Search your returned books by title or author"
+                returnKeyType="search"
+                autoCapitalize="none"
+                autoCorrect={false}
+                style={returned.input}
+                testID="loans-past-search"
+              />
+              {returnedQuery !== "" ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Clear"
+                  onPress={() => setReturnedQuery("")}
+                  style={returned.clear}
+                  testID="loans-past-search-clear"
+                >
+                  <ClearFieldIcon color={colors.clearField} size={18} />
+                </Pressable>
+              ) : null}
+            </View>
+          ) : null}
+
+          {expanded && returnedShown.length === 0 ? (
+            <Text style={returned.noMatch} testID="loans-past-no-match">{`No returned books match “${returnedQuery.trim()}”.`}</Text>
+          ) : null}
+
+          {expanded
+            ? returnedShown.map((loan) => <LoanRow key={loan.id} loan={loan} onRenew={renew} onOpenBook={openBook} onAddToCalendar={addToCalendar} />)
+            : null}
         </View>
       ) : null}
     </View>
   );
 }
+
+const returned = StyleSheet.create({
+  // The whole header line is the tap, a full touch target tall, without moving the rows below.
+  toggle: {
+    minHeight: minTouchTarget,
+    marginVertical: -(minTouchTarget - lineHeightFor(fontSize.small)) / 2,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.xs,
+  },
+  chevronOpen: { transform: [{ rotate: "180deg" }] },
+  field: {
+    height: controlHeight,
+    marginTop: spacing.sm,
+    marginBottom: spacing.xs,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+    paddingLeft: spacing.md,
+    paddingRight: spacing.sm,
+    borderRadius: radii.pill,
+    backgroundColor: colors.surface,
+  },
+  input: { flex: 1, minWidth: 0, height: "100%", paddingVertical: 0, fontFamily: fontFamily.regular, fontSize: fontSize.label, color: colors.black },
+  clear: { alignSelf: "stretch", width: 40, marginRight: -spacing.sm, paddingRight: spacing.sm, alignItems: "flex-end", justifyContent: "center" },
+  noMatch: { marginTop: spacing.md, fontFamily: fontFamily.regular, fontSize: fontSize.small, lineHeight: lineHeightFor(fontSize.small), color: colors.textMuted },
+});

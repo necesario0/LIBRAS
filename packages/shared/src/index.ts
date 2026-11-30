@@ -64,6 +64,8 @@ export {
 } from "./library-hours.ts";
 export type { DailySchedule, LibraryHoursWindow, LibraryStatus } from "./library-hours.ts";
 export { contactLink } from "./contact-links.ts";
+export { CITATION_STYLES, CITATION_STYLE_LABELS, apaCitation, citation, mlaCitation } from "./citations.ts";
+export type { CitationStyle, CitedBook } from "./citations.ts";
 export type { AccountType } from "./accounts.ts";
 export { memberCollege, memberFullName } from "./members.ts";
 export { loanPolicyHelp } from "./loan-policy-help.ts";
@@ -149,6 +151,7 @@ export type {
 } from "./search/catalog-index.ts";
 export {
   BOOK_MESSAGES,
+  BROWSE_SORT,
   CATALOG_SEARCH_DEFAULT_LIMIT,
   CATALOG_SEARCH_MAX_LIMIT,
   CATALOG_SEARCH_MAX_QUERY_LENGTH,
@@ -162,6 +165,11 @@ export {
   anyFilterOn,
   bookAvailabilityLabel,
   bookIdSchema,
+  bookQueueLabel,
+  catalogResultCount,
+  catalogSortsFor,
+  effectiveCatalogSort,
+  isBrowse,
   COPY_STATUSES,
   catalogSearchQuerySchema,
   catalogSearchQueryString,
@@ -235,10 +243,17 @@ export type {
   RenewalRefusal,
   ReturnedLoan,
 } from "./loans.ts";
-export { SAVED_BOOK_MESSAGES } from "./saved-books.ts";
+export { SAVED_BOOK_MESSAGES, availableSavedBooks } from "./saved-books.ts";
 export type { MySavedBooksResponse, SaveBookResponse, SavedBook } from "./saved-books.ts";
-export { myBooksAttention, myBooksStartSegment } from "./my-books.ts";
-export type { CirculationSegment, MyBooksAttention, MyBooksSegment } from "./my-books.ts";
+export {
+  RETURNED_SEARCH_THRESHOLD,
+  circulationStrips,
+  myBooksAttention,
+  myBooksStartSegment,
+  returnedHistoryOpensExpanded,
+  searchReturnedLoans,
+} from "./my-books.ts";
+export type { CirculationSegment, CirculationStrip, MyBooksAttention, MyBooksSegment } from "./my-books.ts";
 export { FINE_MESSAGES, FINE_OUTCOMES, SETTLE_AT_RETURN_MINUTES, formatPesos, settleFineRequestSchema } from "./fines.ts";
 export type { FineOutcome, FineSettlement, LoanFine, SettleFineRequest, SettleFineResponse } from "./fines.ts";
 export { readEventStream } from "./event-stream.ts";
@@ -344,3 +359,7 @@ export type {
   NotificationSubject,
   NotificationsUnreadResponse,
 } from "./notifications.ts";
+export { LIBRARY_LOCATION, holdCalendarEvent, loanCalendarEvent } from "./calendar.ts";
+export type { CalendarEvent } from "./calendar.ts";
+export { borrowedHeading, borrowedReminder, deskSessionLoans } from "./desk-session-loans.ts";
+export type { DeskSessionLoan } from "./desk-session-loans.ts";
