@@ -45,7 +45,8 @@ const styles = StyleSheet.create({
   text: { flex: 1, minWidth: 0, gap: 6 },
   title: { fontFamily: fontFamily.semiBold, fontSize: fontSize.bookTitle, lineHeight: lineHeightFor(fontSize.bookTitle), letterSpacing: -0.8, color: colors.black },
   authors: { fontFamily: fontFamily.regular, fontSize: fontSize.small, lineHeight: lineHeightFor(fontSize.small), color: colors.textMuted },
-  callNumber: { marginTop: spacing.xs },
+  // The pill keeps its own width (the column would stretch it), as on the Book page and the Borrow sheet.
+  callNumber: { marginTop: spacing.xs, alignItems: "flex-start" },
   panel: { borderWidth: 1, borderColor: colors.panelBorder, borderRadius: radii.panel, padding: spacing.lg, gap: spacing.md },
   panelBody: { fontFamily: fontFamily.regular, fontSize: fontSize.label, lineHeight: lineHeightFor(fontSize.label), color: colors.textSecondary },
 });
