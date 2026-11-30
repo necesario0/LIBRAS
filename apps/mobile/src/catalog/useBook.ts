@@ -5,6 +5,7 @@ import { ApiError } from "../api/client";
 import type { AuthorizedRequest } from "../auth/authorized-request";
 import { offlineCache } from "../cache";
 import type { OfflineBookSummary } from "../cache/offlineCache";
+import type { OfflineMark } from "../components/OfflineStrip";
 import { createLatestFetch } from "../hooks/latestFetch";
 
 /**
@@ -13,14 +14,14 @@ import { createLatestFetch } from "../hooks/latestFetch";
  * - `loaded`: the Book and its Copy counts, and whether the Member has saved it. With `offline`, the
  *   library service could not be reached and this is the page kept on the phone, from `offline.updatedAt`;
  * - `summary`: the library service could not be reached and the page is not kept, but the Member's
- *   kept Saved books, Loans or Holds name the Book: its title, authors and call number, from `updatedAt`;
+ *   kept Saved books, Loans or Holds name the Book: its title, authors and call number, from `offline.updatedAt`;
  * - `missing`: there is no such Book (removed, or a stale link). Not a failure to retry;
  * - `error`: it could not be fetched. `message` is safe to show.
  */
 export type BookState =
   | { status: "loading" }
-  | { status: "loaded"; book: BookDetail; saved: boolean; offline?: { updatedAt: string } }
-  | { status: "summary"; summary: OfflineBookSummary; updatedAt: string }
+  | { status: "loaded"; book: BookDetail; saved: boolean; offline?: OfflineMark }
+  | { status: "summary"; summary: OfflineBookSummary; offline: OfflineMark }
   | { status: "missing"; message: string }
   | { status: "error"; message: string };
 
@@ -33,7 +34,7 @@ async function offlineBook(memberId: string, id: string): Promise<BookState | un
   const page = await offlineCache.readBook(memberId, id);
   if (page !== undefined) return { status: "loaded", book: page.data.book, saved: page.data.saved, offline: { updatedAt: page.cachedAt } };
   const summary = await offlineCache.readBookSummary(memberId, id);
-  if (summary !== undefined) return { status: "summary", summary: summary.data, updatedAt: summary.cachedAt };
+  if (summary !== undefined) return { status: "summary", summary: summary.data, offline: { updatedAt: summary.cachedAt } };
   return undefined;
 }
 

@@ -1,4 +1,3 @@
-import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { announcementDatesLine } from "@libras/shared";
@@ -10,6 +9,7 @@ import { Button } from "../../src/components/Button";
 import { useFetch } from "../../src/hooks/useFocusedFetch";
 import { useScreenBottom, useScreenTop } from "../../src/hooks/useScreenTop";
 import { PushedHeader } from "../../src/navigation/PushedHeader";
+import { useOpenBook } from "../../src/navigation/useOpenBook";
 import { colors, fontFamily, fontSize, lineHeightFor, spacing } from "../../src/theme/tokens";
 
 /**
@@ -18,7 +18,7 @@ import { colors, fontFamily, fontSize, lineHeightFor, spacing } from "../../src/
  * what is running now; if the Announcement ended meanwhile it says so.
  */
 export default function AnnouncementScreen() {
-  const router = useRouter();
+  const openBook = useOpenBook();
   const { request } = useAuth();
   const screenBottom = useScreenBottom();
   const screenTop = useScreenTop();
@@ -85,7 +85,7 @@ export default function AnnouncementScreen() {
                     onPress={() => {
                       const { link } = announcement;
                       if (link === null) return;
-                      if (link.kind === "book") router.push({ pathname: "/book/[id]", params: { id: link.bookId } });
+                      if (link.kind === "book") openBook(link.bookId);
                       else openInBrowser(link.url);
                     }}
                   />

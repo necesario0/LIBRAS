@@ -1,4 +1,3 @@
-import { useRouter } from "expo-router";
 import { useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { RETURNED_SEARCH_THRESHOLD, isCurrentLoan, returnedHistoryOpensExpanded, searchReturnedLoans } from "@libras/shared";
@@ -12,6 +11,7 @@ import { LoanRow } from "../loans/LoanRow";
 import { loanFailureMessage, renewLoan } from "../loans/useLoans";
 import type { LoansState } from "../loans/useLoans";
 import { useTabBarSpace } from "../navigation/FloatingTabBar";
+import { useOpenBook } from "../navigation/useOpenBook";
 import { colors, controlHeight, fontFamily, fontSize, lineHeightFor, minTouchTarget, radii, spacing } from "../theme/tokens";
 import { EmptyState } from "./EmptyState";
 import { panelStyles as styles } from "./panelStyles";
@@ -30,9 +30,8 @@ import { panelStyles as styles } from "./panelStyles";
  * an author, on the phone.
  */
 export function LoansSegment({ state, reload }: { state: LoansState; reload: () => Promise<void> }) {
-  const router = useRouter();
   const { request } = useAuth();
-  const openBook = (bookId: string) => router.push({ pathname: "/book/[id]", params: { id: bookId } });
+  const openBook = useOpenBook();
   const calendar = useAddToCalendar(useTabBarSpace());
   // Undefined until the Member folds or opens the Returned history: until then it follows whether Loans are out.
   const [returnedOpen, setReturnedOpen] = useState<boolean | undefined>(undefined);
@@ -58,7 +57,7 @@ export function LoansSegment({ state, reload }: { state: LoansState; reload: () 
 
   return (
     <View style={styles.segment} testID="loans-segment">
-      {state.status === "loaded" && state.offline !== undefined ? <OfflineStrip updatedAt={state.offline.updatedAt} testID="loans-offline" /> : null}
+      <OfflineStrip state={state} testID="loans-offline" />
       {state.status === "loading" ? <ActivityIndicator color={colors.primary} style={styles.spinner} testID="loans-loading" /> : null}
 
       {state.status === "error" ? (

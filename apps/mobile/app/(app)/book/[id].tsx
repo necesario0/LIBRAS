@@ -223,13 +223,8 @@ export default function BookScreen() {
             showsVerticalScrollIndicator={false}
           >
             {state.status === "loading" ? <ActivityIndicator color={colors.primary} style={styles.spinner} testID="book-loading" /> : null}
-            {state.status === "loaded" && state.offline !== undefined ? <OfflineStrip updatedAt={state.offline.updatedAt} testID="book-offline" /> : null}
-            {state.status === "summary" ? (
-              <>
-                <OfflineStrip updatedAt={state.updatedAt} testID="book-offline" />
-                <OfflineBookSummary summary={state.summary} onRetry={retry} />
-              </>
-            ) : null}
+            <OfflineStrip state={state} testID="book-offline" />
+            {state.status === "summary" ? <OfflineBookSummary summary={state.summary} onRetry={retry} /> : null}
             {state.status === "loaded" ? (
               <>
                 <BookInfo

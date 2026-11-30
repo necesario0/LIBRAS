@@ -1,4 +1,4 @@
-import { useFocusEffect, useRouter } from "expo-router";
+import { useFocusEffect } from "expo-router";
 import { useCallback, useImperativeHandle, useState } from "react";
 import type { Ref } from "react";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
@@ -14,6 +14,7 @@ import { CheckIcon, SavedTabIcon } from "../components/OutlineIcons";
 import { useToast } from "../components/ToastProvider";
 import { useFocusedFetch } from "../hooks/useFocusedFetch";
 import { useTabBarSpace } from "../navigation/FloatingTabBar";
+import { useOpenBook } from "../navigation/useOpenBook";
 import { colors, radii, spacing } from "../theme/tokens";
 import { EmptyState } from "./EmptyState";
 import { panelStyles as styles } from "./panelStyles";
@@ -39,7 +40,6 @@ interface SavedSegmentProps {
  * the filter off.
  */
 export function SavedSegment({ ref }: SavedSegmentProps) {
-  const router = useRouter();
   const { request } = useAuth();
   const { state, reload } = useFocusedFetch({
     request,
@@ -98,13 +98,14 @@ export function SavedSegment({ ref }: SavedSegmentProps) {
     }
   };
 
-  const open = (book: SavedBook) => router.push({ pathname: "/book/[id]", params: { id: book.bookId } });
+  const openBook = useOpenBook();
+  const open = (book: SavedBook) => openBook(book.bookId);
   const kept = state.status === "loaded" ? state.savedBooks.filter((book) => !removed.includes(book.bookId)) : [];
   const shown = availableOnly ? availableSavedBooks(kept) : kept;
 
   return (
     <View style={styles.segment} testID="saved-segment">
-      {state.status === "loaded" && state.offline !== undefined ? <OfflineStrip updatedAt={state.offline.updatedAt} testID="saved-offline" /> : null}
+      <OfflineStrip state={state} testID="saved-offline" />
       {state.status === "loading" ? <ActivityIndicator color={colors.primary} style={styles.spinner} testID="saved-loading" /> : null}
 
       {state.status === "error" ? (

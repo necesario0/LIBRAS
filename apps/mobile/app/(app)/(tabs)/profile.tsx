@@ -10,6 +10,7 @@ import { GearIcon, HelpIcon, KeyIcon, PersonOutlineIcon } from "../../../src/com
 import { useRefreshControl } from "../../../src/hooks/useRefreshControl";
 import { useScreenTop } from "../../../src/hooks/useScreenTop";
 import { useTabBarSpace } from "../../../src/navigation/FloatingTabBar";
+import { useOpenBook } from "../../../src/navigation/useOpenBook";
 import { colors, fontFamily, fontSize, lineHeightFor, minTouchTarget, radii, spacing } from "../../../src/theme/tokens";
 
 const AVATAR = 64;
@@ -27,6 +28,7 @@ const ROW_ICON = 22;
  */
 export default function ProfileScreen() {
   const router = useRouter();
+  const openBook = useOpenBook();
   const member = useMember();
   const { request, signOut } = useAuth();
   const { state: clearance, reload: reloadClearance } = useClearance(request);
@@ -71,7 +73,7 @@ export default function ProfileScreen() {
         <ClearancePanel
           state={clearance}
           onRetry={() => void reloadClearance()}
-          onOpenBook={(bookId) => router.push({ pathname: "/book/[id]", params: { id: bookId } })}
+          onOpenBook={openBook}
         />
         <MenuRow
           icon={<KeyIcon color={colors.black} size={ROW_ICON} />}

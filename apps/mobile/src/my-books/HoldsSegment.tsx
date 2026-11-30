@@ -11,6 +11,7 @@ import { HoldRow } from "../holds/HoldRow";
 import { cancelHold, holdFailureMessage } from "../holds/useHolds";
 import type { HoldsState } from "../holds/useHolds";
 import { useTabBarSpace } from "../navigation/FloatingTabBar";
+import { useOpenBook } from "../navigation/useOpenBook";
 import { StandingNotice } from "../standing/StandingNotice";
 import { colors, radii } from "../theme/tokens";
 import { EmptyState } from "./EmptyState";
@@ -45,7 +46,7 @@ export function HoldsSegment({
     await reload();
   };
   const showDigitalId = () => router.navigate("/digital-id");
-  const openBook = (bookId: string) => router.push({ pathname: "/book/[id]", params: { id: bookId } });
+  const openBook = useOpenBook();
   const calendar = useAddToCalendar(useTabBarSpace());
 
   const active = state.status === "loaded" ? state.holds.filter((hold) => isActiveHold(hold.status)) : [];
@@ -53,7 +54,7 @@ export function HoldsSegment({
 
   return (
     <View style={styles.segment} testID="holds-segment">
-      {state.status === "loaded" && state.offline !== undefined ? <OfflineStrip updatedAt={state.offline.updatedAt} testID="holds-offline" /> : null}
+      <OfflineStrip state={state} testID="holds-offline" />
       {state.status === "loading" ? <ActivityIndicator color={colors.primary} style={styles.spinner} testID="holds-loading" /> : null}
 
       {state.status === "error" ? (

@@ -12,6 +12,7 @@ import { useScreenBottom, useScreenTop } from "../../../src/hooks/useScreenTop";
 import { useMyBooks } from "../../../src/my-books/MyBooksContext";
 import { useHideTabBar } from "../../../src/navigation/TabBarVisibility";
 import { useTabBarSpace } from "../../../src/navigation/FloatingTabBar";
+import { useOpenBook } from "../../../src/navigation/useOpenBook";
 import { SearchResultRow } from "../../../src/home/BookResultRow";
 import { AnnouncementBanner } from "../../../src/home/AnnouncementBanner";
 import { CirculationStrips } from "../../../src/home/CirculationStrips";
@@ -101,16 +102,17 @@ export default function HomeScreen() {
     const subjectLink = subject === undefined ? undefined : subjectSchema.safeParse(subject).data;
     if (searchParam !== "1" && author === undefined && subjectLink === undefined) return;
     setSearchOn(true);
-    if (author !== undefined && author.trim() !== "") {
+    const authorLink = author !== undefined && author.trim() !== "" ? author : undefined;
+    if (authorLink !== undefined || subjectLink !== undefined) {
+      // Results to read, not words to type: no keyboard and no sheet over them.
       Keyboard.dismiss();
       setFocusBar(false);
       setSheet(null);
-      linkActions.current.startOver(author, DEFAULT_CATALOG_SEARCH_FILTERS);
-      linkActions.current.addRecent(author);
+    }
+    if (authorLink !== undefined) {
+      linkActions.current.startOver(authorLink, DEFAULT_CATALOG_SEARCH_FILTERS);
+      linkActions.current.addRecent(authorLink);
     } else if (subjectLink !== undefined) {
-      Keyboard.dismiss();
-      setFocusBar(false);
-      setSheet(null);
       linkActions.current.startOver("", { ...DEFAULT_CATALOG_SEARCH_FILTERS, subjects: [subjectLink] });
     }
     // This screen's navigation, not the router's: see `routerGlobalRef` in eslint.config.js.
@@ -203,10 +205,11 @@ export default function HomeScreen() {
     recent.add(submitted);
   };
 
+  const openBookPage = useOpenBook();
   const openBook = (id: string) => {
     // The Book page is a sheet over Home: put the keyboard away so it does not cover the page's actions.
     Keyboard.dismiss();
-    router.push({ pathname: "/book/[id]", params: { id } });
+    openBookPage(id);
   };
 
   const shown = state.status === "results" ? state.response : state.status === "loading" ? state.previous : undefined;

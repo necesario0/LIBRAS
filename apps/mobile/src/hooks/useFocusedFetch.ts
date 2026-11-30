@@ -3,6 +3,7 @@ import { useCallback, useRef, useState } from "react";
 import { ApiError } from "../api/client";
 import type { AuthorizedRequest } from "../auth/authorized-request";
 import type { Cached } from "../cache/offlineCache";
+import type { OfflineMark } from "../components/OfflineStrip";
 import { createLatestFetch } from "./latestFetch";
 
 /**
@@ -14,7 +15,7 @@ import { createLatestFetch } from "./latestFetch";
  */
 export type FetchState<T extends object> =
   | { status: "loading" }
-  | ({ status: "loaded"; offline?: { updatedAt: string } } & T)
+  | ({ status: "loaded"; offline?: OfflineMark } & T)
   | { status: "error"; message: string };
 
 /** Where a fetch keeps its last answer for when the library service cannot be reached (`useOfflineList`). */
