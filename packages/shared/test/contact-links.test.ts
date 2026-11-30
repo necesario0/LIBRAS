@@ -23,3 +23,20 @@ describe("the link a Library info contact opens", () => {
     assert.equal(contactLink("12345"), null);
   });
 });
+
+describe("contact values crafted to be slow", () => {
+  // CodeQL js/polynomial-redos: a long run of "!." after "!@!." must not slow the email check down.
+  it("decides quickly that a long run of dots is not an email address", () => {
+    const started = performance.now();
+    assert.equal(contactLink(`!@!.${"!.".repeat(50_000)}`), null);
+    assert.equal(contactLink(`!@!${".!".repeat(50_000)}`), `mailto:!@!${".!".repeat(50_000)}`);
+    assert.equal(contactLink(`a@b${".".repeat(50_000)} `), null);
+    assert.ok(performance.now() - started < 500, "decided in under 500 ms");
+  });
+
+  it("still refuses an address with an empty domain part", () => {
+    assert.equal(contactLink("library@umak..edu.ph"), null);
+    assert.equal(contactLink("library@.umak.edu.ph"), null);
+    assert.equal(contactLink("library@umak.edu.ph."), null);
+  });
+});

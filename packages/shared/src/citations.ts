@@ -20,8 +20,21 @@ export const CITATION_STYLE_LABELS: Record<CitationStyle, string> = {
 /** APA lists every author up to this many; beyond it, the first 19, an ellipsis and the last. */
 const APA_MAX_LISTED = 20;
 
+/**
+ * The text without any of `marks` at its end. A loop from the end rather than a
+ * `[...]+$` regular expression, which backtracks over every run of those marks
+ * inside the text (CodeQL js/polynomial-redos).
+ */
+function withoutTrailing(text: string, marks: (character: string) => boolean): string {
+  let end = text.length;
+  while (end > 0 && marks(text.charAt(end - 1))) end -= 1;
+  return text.slice(0, end);
+}
+
+const isPeriodCommaOrSpace = (character: string) => character === "." || character === "," || character.trim() === "";
+
 /** The text without a trailing period, comma or space. */
-const bare = (text: string) => text.trim().replace(/[.,\s]+$/, "");
+const bare = (text: string) => withoutTrailing(text.trim(), isPeriodCommaOrSpace);
 
 /** The text ending in exactly one closing mark: its own `?` or `!`, or a period. */
 const sentence = (text: string) => {
@@ -57,7 +70,7 @@ function initials(given: string): string {
 
 /** The edition as both styles write it: "8th ed.", "Third ed.", "50th anniversary ed.". */
 function editionText(edition: string): string {
-  const words = bare(edition).replace(/\s*\b(edition|edn|ed)$/i, "");
+  const words = bare(edition).replace(/\b(?:edition|edn|ed)$/i, "").trimEnd();
   return `${words} ed.`;
 }
 
@@ -95,7 +108,7 @@ function givenFirst(author: string): string {
 
 function mlaAuthors(authors: readonly string[]): string {
   // Mid-sentence the first name keeps its own last period ("Jr.", "H."): only a stray comma goes.
-  const first = (authors[0] ?? "").trim().replace(/,+$/, "");
+  const first = withoutTrailing((authors[0] ?? "").trim(), (character) => character === ",");
   if (authors.length === 1) return first;
   if (authors.length === 2) return `${first}, and ${givenFirst(authors[1] ?? "")}`;
   return `${first}, et al`;

@@ -4,7 +4,11 @@
  * a value that is not a contact yet, such as "To confirm".
  */
 
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+/**
+ * A local part, "@", then a domain of two or more non-empty parts split by single dots.
+ * The dots can only fall between parts, so no input makes the match backtrack (CodeQL js/polynomial-redos).
+ */
+const EMAIL = /^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/;
 /** Digits with the usual separators, and an optional leading plus: "(02) 8883-1875", "+63 2 8883 1875". */
 const PHONE = /^\+?[\d\s()-]+$/;
 /** The fewest digits a dialable number has (a Metro Manila landline without its area code). */

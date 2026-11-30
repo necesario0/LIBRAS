@@ -120,3 +120,24 @@ describe("MLA 9th citations", () => {
     assert.equal(mlaCitation(book({ authors: ["World Health Organization"], edition: null })), "World Health Organization. Calculus. Cengage Learning, 2016.");
   });
 });
+
+describe("citations of crafted metadata", () => {
+  // CodeQL js/polynomial-redos: long runs of spaces, tabs or commas must not slow citations down.
+  const quick = (cite: () => string) => {
+    const started = performance.now();
+    const text = cite();
+    assert.ok(performance.now() - started < 500, "cited in under 500 ms");
+    return text;
+  };
+  const run = (mark: string) => mark.repeat(50_000);
+
+  it("cites a title, edition or author with a long run of tabs, spaces or commas inside it quickly", () => {
+    assert.ok(quick(() => apaCitation(book({ title: `A${run("	")}x` }))).endsWith("Cengage Learning."));
+    assert.ok(quick(() => mlaCitation(book({ edition: `8th${run(" ")}x` }))).includes("x ed."));
+    assert.ok(quick(() => mlaCitation(book({ authors: [`Stewart${run(",")}x`] }))).startsWith("Stewart"));
+  });
+
+  it("still drops trailing marks and a trailing edition word", () => {
+    assert.equal(mlaCitation(book({ title: "Calculus.,	 ", edition: "8th  edition ", authors: ["Stewart, James,,"] })), "Stewart, James. Calculus. 8th ed., Cengage Learning, 2016.");
+  });
+});
