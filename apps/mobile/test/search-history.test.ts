@@ -108,6 +108,29 @@ describe("the Member's recent searches kept on the phone, shared by Home and Set
     assert.deepEqual(await searches.read("m1"), []);
   });
 
+  it("keeps the 10 newest searches on the phone: an eleventh drops the oldest", async () => {
+    const device = phone();
+    const searches = createSearchHistory(device.storage);
+    for (let n = 1; n <= 11; n++) await searches.change("m1", (history) => addRecentSearch(history, `zzqn${n}`));
+    const expected = Array.from({ length: 10 }, (_, i) => `zzqn${11 - i}`);
+    assert.deepEqual(await searches.read("m1"), expected);
+    assert.deepEqual(device.stored()?.searches, expected);
+  });
+
+  it("lists a search once whatever its letter case: the same search again moves to the top", async () => {
+    const searches = createSearchHistory(phone().storage);
+    await searches.change("m1", (history) => addRecentSearch(history, "Reyes, Ana"));
+    await searches.change("m1", (history) => addRecentSearch(history, "algebra"));
+    assert.deepEqual(await searches.change("m1", (history) => addRecentSearch(history, "ALGEBRA")), ["ALGEBRA", "Reyes, Ana"]);
+    assert.deepEqual(await searches.change("m1", (history) => addRecentSearch(history, "reyes, ana")), ["reyes, ana", "ALGEBRA"]);
+  });
+
+  it("reads at most 10 searches, even from a longer list kept on the phone", async () => {
+    const twelve = Array.from({ length: 12 }, (_, i) => `s${i}`);
+    const searches = createSearchHistory(phone({ memberId: "m1", searches: twelve }).storage);
+    assert.deepEqual(await searches.read("m1"), twelve.slice(0, 10));
+  });
+
   it("keeps working after the phone's storage fails", async () => {
     const device = phone({ memberId: "m1", searches: ["history"] });
     const searches = createSearchHistory({
