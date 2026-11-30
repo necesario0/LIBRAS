@@ -2,6 +2,7 @@ import { z } from "zod";
 import type { AccountType } from "./accounts.ts";
 import { deskSessionTokenSchema } from "./desk.ts";
 import type { DeskMember } from "./desk.ts";
+import { DAY_MS, HOUR_MS } from "./durations.ts";
 import type { LoanFine } from "./fines.ts";
 import { LIBRARY_HOURS_SUMMARY, LIBRARY_UTC_OFFSET_HOURS } from "./library-hours.ts";
 import { SCAN_INPUT_PATTERN } from "./scan.ts";
@@ -15,8 +16,6 @@ import type { GoodStandingRefusal } from "./standing.ts";
 
 export { LIBRARY_UTC_OFFSET_HOURS };
 
-const HOUR_MS = 3_600_000;
-const DAY_MS = 24 * HOUR_MS;
 const OFFSET_MS = LIBRARY_UTC_OFFSET_HOURS * HOUR_MS;
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"] as const;
 
@@ -87,6 +86,8 @@ export interface Loan {
   bookTitle: string;
   /** One entry per author, "Surname, Given". */
   bookAuthors: string[];
+  /** The Book's Library of Congress call number, where it stands on the shelf. Null when the catalog has none. */
+  lcCallNumber: string | null;
   /** The accession number of the Copy that is out. */
   accessionNumber: string;
   /** When the Librarian confirmed the Loan, ISO 8601, by the API's clock. */

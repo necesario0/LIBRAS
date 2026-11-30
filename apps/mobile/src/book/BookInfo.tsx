@@ -1,10 +1,15 @@
-import { StyleSheet, Text, View } from "react-native";
-import { ACCOUNT_TYPE_LABELS, bookAvailabilityLabel, canBorrow, isInLibraryOnlyAccount } from "@libras/shared";
-import type { AccountType, BookDetail } from "@libras/shared";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { ACCOUNT_TYPE_LABELS, bookAvailabilityLabel, bookQueueLabel, canBorrow, isInLibraryOnlyAccount } from "@libras/shared";
+import type { AccountType, BookDetail, Subject } from "@libras/shared";
 import { CallNumber } from "./CallNumber";
 import { BookCover } from "../components/BookCover";
+import { RowAction } from "../components/RowConfirmation";
 import { BookTexts } from "./BookTexts";
+import { useCopy } from "./useCopy";
 import { colors, fontFamily, fontSize, lineHeightFor, radii, spacing } from "../theme/tokens";
+
+/** The toast the Book page confirms a copy with. */
+export const BOOK_TOAST_ID = "book-toast";
 
 /** The cover on the Book page (approved Tier 3 preview). */
 const COVER = { width: 112, height: 164 } as const;
@@ -35,9 +40,29 @@ function Tag({ label, tone = "plain", testID }: { label: string; tone?: "plain" 
  * the call number, the ISBN, the summary and contents, and the note for an
  * Account Type that cannot borrow. The title and the authors wrap as far as they need to; the tags
  * always come after them, never over them.
+ *
+ * For academic work: each author searches the catalog for that author (`onAuthor`) and the
+ * Subject pill browses the Subject (`onSubject`); the call number and the ISBN copy on a tap,
+ * and Copy citation (`onCopyCitation`) offers APA and MLA. With no Copy on the shelf, the line
+ * under the tags tells every Account Type how many wait and when a Copy should be back.
  */
-export function BookInfo({ book, accountType }: { book: BookDetail; accountType: AccountType }) {
+export function BookInfo({
+  book,
+  accountType,
+  onAuthor,
+  onSubject,
+  onCopyCitation,
+}: {
+  book: BookDetail;
+  accountType: AccountType;
+  onAuthor: (author: string) => void;
+  onSubject: (subject: Subject) => void;
+  onCopyCitation: () => void;
+}) {
   const available = book.availableCopies > 0;
+  const copy = useCopy(BOOK_TOAST_ID);
+  const queue = bookQueueLabel(book, new Date());
+  const subject = book.subject;
   return (
     <>
       <View style={styles.top}>
@@ -49,30 +74,71 @@ export function BookInfo({ book, accountType }: { book: BookDetail; accountType:
             <Text style={styles.title} testID="book-detail-title">
               {book.title}
             </Text>
-            <Text style={styles.authors} testID="book-detail-authors">
-              {book.authors.length > 0 ? book.authors.join("; ") : "Unknown author"}
-            </Text>
+            {book.authors.length > 0 ? (
+              <View style={styles.authorList} testID="book-detail-authors">
+                {book.authors.map((author, index) => (
+                  <Pressable
+                    key={`${index}-${author}`}
+                    accessibilityRole="link"
+                    accessibilityHint="Searches the catalog for this author"
+                    onPress={() => onAuthor(author)}
+                    hitSlop={{ top: 6, bottom: 6 }}
+                    style={({ pressed }) => pressed && styles.pressed}
+                    testID={`book-author-${index}`}
+                  >
+                    <Text style={[styles.authors, styles.author]}>{index < book.authors.length - 1 ? `${author};` : author}</Text>
+                  </Pressable>
+                ))}
+              </View>
+            ) : (
+              <Text style={styles.authors} testID="book-detail-authors">
+                Unknown author
+              </Text>
+            )}
             <View style={styles.tags}>
               {book.edition === null ? null : <Tag label={book.edition} testID="book-edition" />}
               {book.publicationYear === null ? null : <Tag label={String(book.publicationYear)} testID="book-year" />}
               <Tag label={bookAvailabilityLabel(book)} tone={available ? "available" : "none"} testID="book-availability-pill" />
-              {book.subject === null ? null : <Tag label={book.subject} tone="subject" testID="book-subject" />}
+              {subject === null ? null : (
+                <Pressable
+                  accessibilityRole="link"
+                  accessibilityLabel={`Subject ${subject}`}
+                  accessibilityHint="Shows the most borrowed books in this subject"
+                  onPress={() => onSubject(subject)}
+                  hitSlop={{ top: 6, bottom: 6 }}
+                  style={({ pressed }) => [styles.subjectLink, pressed && styles.pressed]}
+                  testID="book-subject-link"
+                >
+                  <Tag label={subject} tone="subject" testID="book-subject" />
+                </Pressable>
+              )}
             </View>
+            {queue === null ? null : (
+              <Text style={styles.queue} testID="book-queue">
+                {queue}
+              </Text>
+            )}
           </View>
         </View>
 
-        {book.lcCallNumber === null ? null : (
-          <View style={styles.classification}>
-            <CallNumber value={book.lcCallNumber} testID="book-call-number" />
-          </View>
-        )}
+        <View style={styles.classification}>
+          {book.lcCallNumber === null ? null : <CallNumber value={book.lcCallNumber} testID="book-call-number" toastTestID={BOOK_TOAST_ID} />}
+          <RowAction label="Copy citation" onPress={onCopyCitation} testID="book-copy-citation" />
+        </View>
       </View>
 
       {book.isbn === null ? null : (
-        <View style={styles.details} testID="book-isbn">
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`ISBN ${book.isbn}`}
+          accessibilityHint="Copies the ISBN"
+          onPress={() => void copy(book.isbn ?? "", "ISBN copied")}
+          style={({ pressed }) => [styles.details, pressed && styles.pressed]}
+          testID="book-isbn"
+        >
           <Text style={styles.detailsHeading}>ISBN</Text>
           <Text style={styles.detailsBody}>{book.isbn}</Text>
-        </View>
+        </Pressable>
       )}
 
       <BookTexts book={book} />
@@ -121,6 +187,12 @@ const styles = StyleSheet.create({
     color: colors.black,
   },
   authors: { fontFamily: fontFamily.regular, fontSize: fontSize.small, lineHeight: lineHeightFor(fontSize.small), color: colors.textMuted },
+  // Each author is a link of its own; they wrap like the words of one line.
+  authorList: { flexDirection: "row", flexWrap: "wrap", columnGap: 5 },
+  author: { color: colors.primary },
+  pressed: { opacity: 0.6 },
+  subjectLink: { maxWidth: "100%" },
+  queue: { fontFamily: fontFamily.medium, fontSize: fontSize.small, lineHeight: lineHeightFor(fontSize.small), color: colors.textSecondary, marginTop: 2 },
   tags: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 2 },
   tag: {
     borderRadius: radii.tag,
@@ -137,8 +209,9 @@ const styles = StyleSheet.create({
   noneText: { color: colors.textMuted },
   subjectTag: { backgroundColor: colors.selected, borderColor: colors.selected },
   subjectText: { fontFamily: fontFamily.semiBold, color: colors.brandInk },
-  classification: { alignItems: "flex-start", gap: 10 },
-  details: { gap: 7 },
+  // The call number and Copy citation side by side, under each other on a narrow screen.
+  classification: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: spacing.inset },
+  details: { gap: 7, alignSelf: "flex-start" },
   detailsHeading: { fontFamily: fontFamily.regular, fontSize: fontSize.body, lineHeight: lineHeightFor(fontSize.body), letterSpacing: -0.64, color: colors.black },
   detailsBody: { fontFamily: fontFamily.regular, fontSize: fontSize.body, lineHeight: lineHeightFor(fontSize.body), letterSpacing: -0.64, color: colors.textBody },
   note: { borderWidth: 1, borderColor: colors.panelBorder, borderRadius: radii.panel, padding: spacing.lg, gap: spacing.sm },

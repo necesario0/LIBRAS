@@ -2,8 +2,9 @@
 # and Saved, each with "Search the catalog", which opens search mode on Home. The
 # Student saves two Books from their pages (the button toggles), finds them under
 # My Books > Saved, newest first, with their availability, removes one and takes
-# it back with Undo, and opens a Saved book. A Visitor can save too: their tab is
-# "Saved" with no segments.
+# it back with Undo, and opens a Saved book. The Available now chip keeps the
+# Saved books with a Copy on the shelf, and says so with Show all when none has
+# one. A Visitor can save too: their tab is "Saved" with no segments.
 # Needs the end-to-end API on port 3000 (npm run e2e starts it).
 appId: ph.edu.umak.libras
 ---
@@ -14,22 +15,11 @@ appId: ph.edu.umak.libras
 - extendedWaitUntil:
     visible: "SIGN UP"
     timeout: 30000
-- tapOn:
-    id: welcome-sign-in
-- tapOn:
-    id: sign-in-email
-- retry:
-    maxRetries: 3
-    commands:
-      - eraseText: 80
-      - inputText: ${output.email}
-      - assertVisible: ${output.email}
-- tapOn:
-    id: sign-in-password
-- inputText: ${output.password}
-- hideKeyboard
-- tapOn:
-    id: sign-in-continue
+- runFlow:
+    file: subflows/sign-in.yaml
+    env:
+      EMAIL: ${output.email}
+      PASSWORD: ${output.password}
 - extendedWaitUntil:
     visible:
       id: search-(open|input)
@@ -254,27 +244,79 @@ appId: ph.edu.umak.libras
       id: saved-list
     timeout: 10000
 
+# A Book saved on another device shows on Saved once the Member pulls it down.
+- runScript: scripts/save-elsewhere.js
+- assertNotVisible: ${output.thirdTitle}
+- swipe:
+    start: 50%, 35%
+    end: 50%, 85%
+    duration: 800
+- extendedWaitUntil:
+    visible: ${output.thirdTitle}
+    timeout: 15000
+- assertVisible:
+    id: saved-title
+    index: 0
+    text: ${output.thirdTitle}
+- takeScreenshot: saved-books-refreshed
+
+# Available now keeps the Saved books with a Copy on the shelf. The third
+# Book's only Copy goes out (to this Member), and a pull shows it.
+- runScript:
+    file: scripts/confirm-book-loan.js
+    env:
+      BOOK_ID: ${output.thirdBookId}
+- swipe:
+    start: 50%, 35%
+    end: 50%, 85%
+    duration: 800
+- extendedWaitUntil:
+    visible: "None available"
+    timeout: 15000
+- tapOn:
+    id: saved-available-now
+- assertVisible:
+    id: saved-available-now
+    selected: true
+- assertVisible: ${output.firstTitle}
+- assertNotVisible: ${output.thirdTitle}
+- takeScreenshot: saved-books-available-now
+
+# Removing the one available Book leaves nothing to show: the filtered empty
+# state says so, and Show all turns the filter off.
+- tapOn:
+    id: saved-remove
+    index: 0
+- extendedWaitUntil:
+    visible:
+      id: saved-none-available
+    timeout: 10000
+- assertVisible: "None available right now"
+- assertVisible: "None of your saved books has a copy on the shelf right now."
+- assertNotVisible:
+    id: saved-empty
+- takeScreenshot: saved-books-none-available
+- tapOn:
+    id: saved-show-all
+- extendedWaitUntil:
+    visible: ${output.thirdTitle}
+    timeout: 10000
+- assertVisible:
+    id: saved-available-now
+    selected: false
+- assertNotVisible:
+    id: saved-none-available
+
 # A Visitor can save a Book. Their tab is "Saved", with no segments.
 - runFlow: subflows/sign-out.yaml
 - extendedWaitUntil:
     visible: "SIGN UP"
     timeout: 20000
-- tapOn:
-    id: welcome-sign-in
-- tapOn:
-    id: sign-in-email
-- retry:
-    maxRetries: 3
-    commands:
-      - eraseText: 80
-      - inputText: ${output.visitorEmail}
-      - assertVisible: ${output.visitorEmail}
-- tapOn:
-    id: sign-in-password
-- inputText: ${output.visitorPassword}
-- hideKeyboard
-- tapOn:
-    id: sign-in-continue
+- runFlow:
+    file: subflows/sign-in.yaml
+    env:
+      EMAIL: ${output.visitorEmail}
+      PASSWORD: ${output.visitorPassword}
 - extendedWaitUntil:
     visible:
       id: search-(open|input)

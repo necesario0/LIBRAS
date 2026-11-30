@@ -68,8 +68,12 @@ describe("Announcements on the desk page", () => {
     const response = await fetch(url);
     return { status: response.status, bytes: Buffer.from(await response.arrayBuffer()) };
   };
+  // The audit log of the local database keeps every earlier run's entries (oldest first), so read only this suite's.
+  let auditStart = 0;
   const entriesFor = async (id: string) =>
-    (await createAuditLog(h.api()).entries({ limit: 5000 })).filter((entry) => entry.subject === id && entry.type.startsWith("announcement_"));
+    (await createAuditLog(h.api()).entries({ afterSeq: auditStart, limit: 5000 })).filter(
+      (entry) => entry.subject === id && entry.type.startsWith("announcement_"),
+    );
   const clearAnnouncements = async () => {
     const { rows } = await h.api().db.query<{ id: string }>("select id from public.announcements");
     for (const { id } of rows) await remove(lita, id);
@@ -78,6 +82,7 @@ describe("Announcements on the desk page", () => {
 
   before(async () => {
     await h.start();
+    auditStart = (await createAuditLog(h.api()).newest())?.seq ?? 0;
     lita = await h.librarian("Lita Reyes");
     manuel = await h.librarian("Manuel Cruz");
     ana = await createTestMember(h.api(), { firstName: "Ana", lastName: "Santos" });

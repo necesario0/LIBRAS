@@ -1,22 +1,22 @@
 import Constants from "expo-constants";
 import { useRouter } from "expo-router";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { api } from "../../src/api";
 import { ApiError } from "../../src/api/client";
 import { useAuth, useMember } from "../../src/auth/AuthContext";
 import { ConfirmDialog } from "../../src/components/ConfirmDialog";
 import { DevicesIcon, HistoryIcon, PinIcon } from "../../src/components/OutlineIcons";
+import { useToast } from "../../src/components/ToastProvider";
 import { useScreenBottom, useScreenTop } from "../../src/hooks/useScreenTop";
 import { PushedHeader } from "../../src/navigation/PushedHeader";
-import { clearRecentSearches, loadRecentSearches } from "../../src/search/recent-searches-store";
+import { recentSearches } from "../../src/search/recent-searches-store";
 import { DeleteAccountSection } from "../../src/settings/DeleteAccount";
 import { PushNotificationsSection } from "../../src/settings/PushNotifications";
 import { SectionLabel, SettingsGroup, SettingsRow } from "../../src/settings/SettingsParts";
-import { colors, fontFamily, fontSize, radii, spacing } from "../../src/theme/tokens";
+import { colors, fontFamily, fontSize, spacing } from "../../src/theme/tokens";
 
 const ICON = 20;
-const TOAST_MS = 2500;
 
 /**
  * Settings (approved Tier 3 preview): Push notifications (a switch per kind,
@@ -32,31 +32,25 @@ export default function SettingsScreen() {
   const screenBottom = useScreenBottom();
   const toastBottom = useScreenBottom(spacing.lg);
   const [recentCount, setRecentCount] = useState<number | undefined>();
-  const [toast, setToast] = useState<string | undefined>();
   const [confirmingSignOutAll, setConfirmingSignOutAll] = useState(false);
   const [signingOutAll, setSigningOutAll] = useState(false);
   const [signOutAllError, setSignOutAllError] = useState<string | undefined>();
-  const toastTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   useEffect(() => {
     let live = true;
-    void loadRecentSearches(member.id).then((searches) => {
+    void recentSearches.read(member.id).then((searches) => {
       if (live) setRecentCount(searches.length);
     });
     return () => {
       live = false;
-      clearTimeout(toastTimer.current);
     };
   }, [member.id]);
 
-  const showToast = useCallback((message: string) => {
-    clearTimeout(toastTimer.current);
-    setToast(message);
-    toastTimer.current = setTimeout(() => setToast(undefined), TOAST_MS);
-  }, []);
+  const { showToast: show } = useToast();
+  const showToast = useCallback((message: string) => show({ message, bottom: toastBottom, testID: "settings-toast" }), [show, toastBottom]);
 
   async function clearHistory() {
-    await clearRecentSearches();
+    await recentSearches.clear();
     setRecentCount(0);
     showToast("Search history cleared");
   }
@@ -137,12 +131,6 @@ export default function SettingsScreen() {
         </View>
       </ScrollView>
 
-      {toast === undefined ? null : (
-        <View style={[styles.toast, { bottom: toastBottom }]} pointerEvents="none" accessibilityLiveRegion="polite" testID="settings-toast">
-          <Text style={styles.toastText}>{toast}</Text>
-        </View>
-      )}
-
       <ConfirmDialog
         visible={confirmingSignOutAll}
         title="Sign out of all devices?"
@@ -163,16 +151,4 @@ const styles = StyleSheet.create({
   content: { paddingBottom: spacing.xxl },
   body: { paddingHorizontal: spacing.home, marginTop: 6 },
   version: { marginTop: 22, textAlign: "center", fontFamily: fontFamily.regular, fontSize: fontSize.resultNote, lineHeight: 16, color: colors.textMuted },
-  toast: {
-    position: "absolute",
-    left: spacing.screen,
-    right: spacing.screen,
-    bottom: 36,
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.lg,
-    borderRadius: radii.option,
-    backgroundColor: colors.ink,
-    alignItems: "center",
-  },
-  toastText: { fontFamily: fontFamily.medium, fontSize: fontSize.label, lineHeight: 20, color: colors.white },
 });

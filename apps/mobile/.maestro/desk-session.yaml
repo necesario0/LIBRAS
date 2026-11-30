@@ -1,0 +1,141 @@
+# A UMAK Student borrows three Books in one Desk session. The Librarian confirms
+# the first Loan while the Digital ID shows (the end-to-end API does it, with the
+# code on the Member's phone): Successfully Borrowed opens. It keeps watching:
+# the second Loan, confirmed while it is open, is stacked on top, the heading
+# becomes "2 Books Borrowed" and each card counts the Books out once it was
+# confirmed. Add to calendar opens the phone's calendar app on the due date.
+# Show Digital ID again goes back to the Digital ID, and the third Loan opens
+# Successfully Borrowed with all three. My Books lists the three Loans.
+# Needs the end-to-end API on port 3000 (npm run e2e starts it).
+appId: ph.edu.umak.libras
+---
+- launchApp:
+    clearState: true
+- runScript: scripts/create-desk-session.js
+
+# The UMAK Student signs in. The emulator sometimes doubles the first character
+# typed after a tap: check and retype.
+- extendedWaitUntil:
+    visible: "SIGN UP"
+    timeout: 30000
+- runFlow:
+    file: subflows/sign-in.yaml
+    env:
+      EMAIL: ${output.email}
+      PASSWORD: ${output.password}
+- extendedWaitUntil:
+    visible:
+      id: tab-digital-id
+    timeout: 20000
+
+# The Member shows the Digital ID at the desk, and the Librarian lends the first Book.
+- runFlow: subflows/leave-search.yaml
+- tapOn:
+    id: tab-digital-id
+- extendedWaitUntil:
+    visible:
+      id: digital-id-code
+    timeout: 15000
+- runScript:
+    file: scripts/confirm-book-loan.js
+    env:
+      BOOK_ID: ${output.firstBookId}
+- extendedWaitUntil:
+    visible:
+      id: borrowed-card
+    timeout: 20000
+- assertVisible: "Successfully.*Borrowed"
+- assertVisible: "The librarian scanned your code. Enjoy your book!"
+- assertVisible: ${output.firstTitle}
+- assertVisible:
+    id: borrowed-count
+    text: "1 of 3 allowed"
+- assertVisible: "Please return it by [A-Z][a-z]{2} [0-9]{1,2} to avoid a fine\\."
+- takeScreenshot: desk-session-first
+
+# The Librarian lends the second Book while Successfully Borrowed is open: it is
+# stacked on top, with the heading and counts brought up to date.
+- runScript:
+    file: scripts/confirm-book-loan.js
+    env:
+      BOOK_ID: ${output.secondBookId}
+- extendedWaitUntil:
+    visible: "2 Books.*Borrowed"
+    timeout: 20000
+- assertVisible: "The librarian scanned your code. Enjoy your books!"
+- assertVisible:
+    id: borrowed-title
+    index: 0
+    text: ${output.secondTitle}
+- assertVisible:
+    id: borrowed-count
+    index: 0
+    text: "2 of 3 allowed"
+- assertVisible: ${output.firstTitle}
+- takeScreenshot: desk-session-second
+
+# Add to calendar on the newest card opens the calendar app on its due date.
+- runFlow:
+    file: subflows/add-to-calendar.yaml
+    env:
+      BUTTON_ID: borrowed-calendar
+      INDEX: 0
+      BACK_TO_ID: borrowed-heading
+      SHOT: desk-session-calendar
+
+# Under the cards: the reminder for both, then Show Digital ID again, Home and View My Books.
+- scrollUntilVisible:
+    element:
+      id: borrowed-digital-id
+    direction: DOWN
+- assertVisible: "Please return them by [A-Z][a-z]{2} [0-9]{1,2} to avoid a fine\\."
+- assertVisible: "Show Digital ID again"
+- assertVisible:
+    id: borrowed-home
+- assertVisible:
+    id: borrowed-my-loans
+- takeScreenshot: desk-session-actions
+
+# Show Digital ID again goes back to the Digital ID for the next Book. The third
+# Loan opens Successfully Borrowed again, with the whole Desk session on it.
+- tapOn:
+    id: borrowed-digital-id
+- extendedWaitUntil:
+    visible:
+      id: digital-id-code
+    timeout: 15000
+- assertVisible: "Show this to the librarian"
+- assertNotVisible:
+    id: borrowed-card
+- runScript:
+    file: scripts/confirm-book-loan.js
+    env:
+      BOOK_ID: ${output.thirdBookId}
+- extendedWaitUntil:
+    visible: "3 Books.*Borrowed"
+    timeout: 20000
+- assertVisible:
+    id: borrowed-title
+    index: 0
+    text: ${output.thirdTitle}
+- assertVisible:
+    id: borrowed-count
+    index: 0
+    text: "3 of 3 allowed"
+- takeScreenshot: desk-session-third
+
+# View My Books lists the three Loans.
+- scrollUntilVisible:
+    element:
+      id: borrowed-my-loans
+    direction: DOWN
+- tapOn:
+    id: borrowed-my-loans
+- extendedWaitUntil:
+    visible:
+      id: loans-current
+    timeout: 15000
+- assertVisible: "Borrowed now · 3 of 3 allowed"
+- assertVisible: ${output.firstTitle}
+- assertVisible: ${output.secondTitle}
+- assertVisible: ${output.thirdTitle}

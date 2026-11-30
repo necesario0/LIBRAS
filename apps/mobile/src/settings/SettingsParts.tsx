@@ -111,17 +111,42 @@ export function SettingsNote({ children, testID }: { children: ReactNode; testID
   );
 }
 
-/** A bordered table of label and value lines (Help and policies, Library info). */
-export function FactTable({ facts, testID }: { facts: readonly { label: string; value: string }[]; testID?: string }) {
+/** One line of a `FactTable`. A fact with `onPress` shows its value as a link (an email address or a phone number). */
+export interface Fact {
+  label: string;
+  value: string;
+  onPress?: (() => void) | undefined;
+}
+
+/**
+ * A bordered table of label and value lines (Help and policies, Library info).
+ * A fact that opens something is a tappable row with its value in blue; its
+ * testID is the table's followed by the label ("library-info-contact-email").
+ */
+export function FactTable({ facts, testID }: { facts: readonly Fact[]; testID?: string }) {
   return (
     <View style={styles.group} testID={testID}>
       {withHairlines(
-        facts.map((fact) => (
-          <View key={fact.label} style={styles.fact}>
-            <Text style={styles.factLabel}>{fact.label}</Text>
-            <Text style={styles.factValue}>{fact.value}</Text>
-          </View>
-        )),
+        facts.map((fact) =>
+          fact.onPress === undefined ? (
+            <View key={fact.label} style={styles.fact}>
+              <Text style={styles.factLabel}>{fact.label}</Text>
+              <Text style={styles.factValue}>{fact.value}</Text>
+            </View>
+          ) : (
+            <Pressable
+              key={fact.label}
+              accessibilityRole="link"
+              accessibilityLabel={`${fact.label}: ${fact.value}`}
+              onPress={fact.onPress}
+              style={({ pressed }) => [styles.fact, pressed && styles.pressed]}
+              testID={testID === undefined ? undefined : `${testID}-${fact.label.toLowerCase().replaceAll(" ", "-")}`}
+            >
+              <Text style={styles.factLabel}>{fact.label}</Text>
+              <Text style={[styles.factValue, styles.factLink]}>{fact.value}</Text>
+            </Pressable>
+          ),
+        ),
       )}
     </View>
   );
@@ -170,4 +195,5 @@ const styles = StyleSheet.create({
   },
   factLabel: { flexShrink: 1, fontFamily: fontFamily.regular, fontSize: fontSize.listRow - 1, lineHeight: 19, color: colors.black },
   factValue: { flexShrink: 1, textAlign: "right", fontFamily: fontFamily.semiBold, fontSize: fontSize.listRow - 1, lineHeight: 19, color: colors.black },
+  factLink: { color: colors.primary },
 });

@@ -19,19 +19,35 @@ type SessionApi = Pick<ApiClient, "refreshSession" | "signOut">;
  *   it is cleared, `onEnded` fires and the call fails with 401 `not_signed_in`.
  *   A failure to reach the server leaves the session alone: being offline is
  *   not being signed out.
+ * - What a session leaves on the phone besides the tokens (the offline read
+ *   cache, recent searches) is forgotten whenever a session begins or ends:
+ *   on sign-in, on sign-out (account deletion signs out too) and when the
+ *   server refuses the session. Renewing the session keeps it.
+ * - `generation()` changes whenever a session begins or ends, so a caller
+ *   whose answer arrives later can tell it belongs to a session that is gone.
  */
 export class SessionManager {
   readonly #store: SessionStore;
   readonly #api: SessionApi;
   readonly #now: () => number;
   readonly #onEnded: () => void;
+  readonly #forgetDeviceData: () => Promise<void>;
   #session: Session | undefined;
   #renewal: Promise<Session> | undefined;
+  #generation = 0;
 
-  constructor(options: { store: SessionStore; api: SessionApi; onEnded: () => void; now?: () => number }) {
+  constructor(options: {
+    store: SessionStore;
+    api: SessionApi;
+    onEnded: () => void;
+    /** Forgets the Member's data kept on the phone. Must not throw. */
+    forgetDeviceData: () => Promise<void>;
+    now?: () => number;
+  }) {
     this.#store = options.store;
     this.#api = options.api;
     this.#onEnded = options.onEnded;
+    this.#forgetDeviceData = options.forgetDeviceData;
     this.#now = options.now ?? Date.now;
   }
 
@@ -41,8 +57,19 @@ export class SessionManager {
     return this.#session !== undefined;
   }
 
-  /** Starts a session: a sign-in just succeeded. */
+  /** Which session this device is on: it changes when a session begins or ends (sign-in, sign-out, a refused session), not when one is renewed. */
+  generation(): number {
+    return this.#generation;
+  }
+
+  /** Starts a session: a sign-in just succeeded. Nothing an earlier session left on the phone survives it. */
   async begin(session: Session): Promise<void> {
+    this.#generation += 1;
+    await this.#forgetDeviceData();
+    await this.#keep(session);
+  }
+
+  async #keep(session: Session): Promise<void> {
     this.#session = session;
     await this.#store.write(session);
   }
@@ -55,7 +82,8 @@ export class SessionManager {
     const session = this.#session;
     this.#session = undefined;
     this.#renewal = undefined;
-    await this.#store.clear();
+    this.#generation += 1;
+    await Promise.all([this.#store.clear(), this.#forgetDeviceData()]);
     if (session === undefined && pushToken === undefined) return;
     try {
       await this.#api.signOut(session?.accessToken, pushToken);
@@ -96,12 +124,13 @@ export class SessionManager {
       const { session } = await this.#api.refreshSession(stale.refreshToken);
       // A sign-out while the renewal was in flight wins.
       if (this.#session !== stale) throw notSignedIn();
-      await this.begin(session);
+      await this.#keep(session);
       return session;
     } catch (error) {
       if (error instanceof ApiError && error.status === 401 && this.#session === stale) {
         this.#session = undefined;
-        await this.#store.clear();
+        this.#generation += 1;
+        await Promise.all([this.#store.clear(), this.#forgetDeviceData()]);
         this.#onEnded();
         throw notSignedIn();
       }

@@ -1,8 +1,9 @@
 import { z } from "zod";
+import { HOUR_MS } from "./durations.ts";
 import { CATALOG_SORTS } from "./search/editions.ts";
 import type { CatalogSort } from "./search/editions.ts";
 import type { CatalogSuggestion } from "./search/suggestions.ts";
-import { LIBRARY_UTC_OFFSET_HOURS } from "./loans.ts";
+import { LIBRARY_UTC_OFFSET_HOURS, formatLibraryDay } from "./loans.ts";
 import { SUBJECTS } from "./subjects.ts";
 import type { Subject } from "./subjects.ts";
 
@@ -31,6 +32,24 @@ export const CATALOG_SORT_LABELS: Record<CatalogSort, string> = {
   title: "Title A to Z",
   borrowed: "Most borrowed",
 };
+
+/** How a browse (filters with no search words) is ordered unless the Member picks another sort: Best match needs words. */
+export const BROWSE_SORT: CatalogSort = "borrowed";
+
+/** Whether a search for `query` with these filters is a browse: no words, and a filter that narrows the catalog. */
+export function isBrowse(query: string, filters: CatalogSearchFilters): boolean {
+  return query.trim() === "" && anyFilterOn(filters);
+}
+
+/** The sort a search runs with: Best match turns into Most borrowed for a browse, as the API does. */
+export function effectiveCatalogSort(query: string, filters: CatalogSearchFilters): CatalogSort {
+  return isBrowse(query, filters) && filters.sort === "best" ? BROWSE_SORT : filters.sort;
+}
+
+/** The orders the Sort menu offers: all four, but no Best match for a browse. */
+export function catalogSortsFor(query: string, filters: CatalogSearchFilters): CatalogSort[] {
+  return isBrowse(query, filters) ? CATALOG_SORTS.filter((sort) => sort !== "best") : [...CATALOG_SORTS];
+}
 
 /**
  * The Published filter as the Member picks it: any time, the last 5 or 10 years
@@ -66,7 +85,7 @@ export const PUBLISHED_YEAR_MAX = 9999;
 
 /** The library's calendar year (Manila time) at `now`. */
 export function libraryYear(now: Date): number {
-  return new Date(now.getTime() + LIBRARY_UTC_OFFSET_HOURS * 3_600_000).getUTCFullYear();
+  return new Date(now.getTime() + LIBRARY_UTC_OFFSET_HOURS * HOUR_MS).getUTCFullYear();
 }
 
 /**
@@ -127,45 +146,90 @@ const queryYear = z.coerce
 
 const querySubject = z.enum(SUBJECTS, { error: CATALOG_SEARCH_MESSAGES.invalid });
 
+/** Where a page of rows starts in the query string: a whole number from 0, or left out for the first row. */
+const queryOffset = z
+  .string({ error: CATALOG_SEARCH_MESSAGES.invalid })
+  .regex(/^\d+$/, CATALOG_SEARCH_MESSAGES.invalid)
+  .optional()
+  .transform((value) => (value === undefined ? 0 : Number(value)));
+
+/** The filters a read query string carries, as the app holds them: a year range reads back as a custom Published range. */
+function queryFilters(query: {
+  sort: CatalogSort;
+  availableNow: boolean;
+  latestEditionOnly: boolean;
+  subject: Subject[];
+  publishedFrom?: number | undefined;
+  publishedTo?: number | undefined;
+}): CatalogSearchFilters {
+  const { publishedFrom: from, publishedTo: to } = query;
+  return {
+    sort: query.sort,
+    availableNow: query.availableNow,
+    latestEditionOnly: query.latestEditionOnly,
+    subjects: query.subject,
+    published: from === undefined && to === undefined ? { kind: "any" } : { kind: "between", from: from ?? PUBLISHED_YEAR_MIN, to: to ?? PUBLISHED_YEAR_MAX },
+  };
+}
+
 /**
  * The query string of `GET /catalog/search`. `subject` may repeat (a Book in any
  * of them matches); `publishedFrom` and `publishedTo` are years, both included.
+ *
+ * `q` may be left out or blank when a filter narrows the catalog (Available now, a Subject,
+ * a year, or all editions): that is a browse. A browse has no best match, so it is ordered by
+ * Most borrowed unless another sort is asked for. `offset` is where the page of `limit` rows starts.
  */
-export const catalogSearchQuerySchema = z.object({
-  q: z
-    .string({ error: CATALOG_SEARCH_MESSAGES.queryRequired })
-    .trim()
-    .min(1, CATALOG_SEARCH_MESSAGES.queryRequired)
-    .max(CATALOG_SEARCH_MAX_QUERY_LENGTH, CATALOG_SEARCH_MESSAGES.queryTooLong),
-  limit: z.coerce
-    .number({ error: CATALOG_SEARCH_MESSAGES.invalid })
-    .int(CATALOG_SEARCH_MESSAGES.invalid)
-    .min(1, CATALOG_SEARCH_MESSAGES.invalid)
-    .max(CATALOG_SEARCH_MAX_LIMIT, CATALOG_SEARCH_MESSAGES.invalid)
-    .default(CATALOG_SEARCH_DEFAULT_LIMIT),
-  sort: z.enum(CATALOG_SORTS, { error: CATALOG_SEARCH_MESSAGES.invalid }).default(DEFAULT_CATALOG_SEARCH_FILTERS.sort),
-  availableNow: queryFlag(DEFAULT_CATALOG_SEARCH_FILTERS.availableNow),
-  latestEditionOnly: queryFlag(DEFAULT_CATALOG_SEARCH_FILTERS.latestEditionOnly),
-  subject: z
-    .union([querySubject, z.array(querySubject)])
-    .optional()
-    .transform((value): Subject[] => (value === undefined ? [] : [...new Set(Array.isArray(value) ? value : [value])])),
-  publishedFrom: queryYear,
-  publishedTo: queryYear,
-}).refine((query) => query.publishedFrom === undefined || query.publishedTo === undefined || query.publishedFrom <= query.publishedTo, {
-  error: CATALOG_SEARCH_MESSAGES.invalid,
-});
+export const catalogSearchQuerySchema = z
+  .object({
+    q: z
+      .string({ error: CATALOG_SEARCH_MESSAGES.queryRequired })
+      .trim()
+      .max(CATALOG_SEARCH_MAX_QUERY_LENGTH, CATALOG_SEARCH_MESSAGES.queryTooLong)
+      .default(""),
+    limit: z.coerce
+      .number({ error: CATALOG_SEARCH_MESSAGES.invalid })
+      .int(CATALOG_SEARCH_MESSAGES.invalid)
+      .min(1, CATALOG_SEARCH_MESSAGES.invalid)
+      .max(CATALOG_SEARCH_MAX_LIMIT, CATALOG_SEARCH_MESSAGES.invalid)
+      .default(CATALOG_SEARCH_DEFAULT_LIMIT),
+    offset: queryOffset,
+    sort: z.enum(CATALOG_SORTS, { error: CATALOG_SEARCH_MESSAGES.invalid }).default(DEFAULT_CATALOG_SEARCH_FILTERS.sort),
+    availableNow: queryFlag(DEFAULT_CATALOG_SEARCH_FILTERS.availableNow),
+    latestEditionOnly: queryFlag(DEFAULT_CATALOG_SEARCH_FILTERS.latestEditionOnly),
+    subject: z
+      .union([querySubject, z.array(querySubject)])
+      .optional()
+      .transform((value): Subject[] => (value === undefined ? [] : [...new Set(Array.isArray(value) ? value : [value])])),
+    publishedFrom: queryYear,
+    publishedTo: queryYear,
+  })
+  .refine((query) => query.publishedFrom === undefined || query.publishedTo === undefined || query.publishedFrom <= query.publishedTo, {
+    error: CATALOG_SEARCH_MESSAGES.invalid,
+  })
+  // No words is a browse, which needs a filter that narrows the catalog, and has no best match: as the app decides (`isBrowse`).
+  .refine((query) => query.q !== "" || anyFilterOn(queryFilters(query)), { error: CATALOG_SEARCH_MESSAGES.queryRequired })
+  .transform((query) => ({ ...query, sort: effectiveCatalogSort(query.q, queryFilters(query)) }));
 
 /** A search as the API runs it once the query string is read: everything but the query text. */
 export type CatalogSearchCriteria = Omit<z.output<typeof catalogSearchQuerySchema>, "q">;
 
+/** One page of a catalog search as the app asks for it: an empty `query` is a browse, `offset` is where the page of `limit` rows starts. */
+export interface CatalogSearchPage {
+  query: string;
+  filters: CatalogSearchFilters;
+  limit?: number;
+  offset?: number;
+}
+
 /**
- * The query string of a search for `query` with these filters, as `GET /catalog/search` reads it.
- * Filters at their default are left out. `now` places "last 5 years" on the library calendar.
+ * The query string of a search page, as `GET /catalog/search` reads it. Filters at their default are
+ * left out, and so are an empty `query` (a browse) and offset 0. `now` places "last 5 years" on the library calendar.
  */
-export function catalogSearchQueryString(query: string, filters: CatalogSearchFilters, limit?: number, now: Date = new Date()): string {
-  const params = new URLSearchParams({ q: query });
+export function catalogSearchQueryString({ query, filters, limit, offset = 0, now }: CatalogSearchPage & { now: Date }): string {
+  const params = new URLSearchParams(query === "" ? {} : { q: query });
   if (limit !== undefined) params.set("limit", String(limit));
+  if (offset > 0) params.set("offset", String(offset));
   if (filters.sort !== DEFAULT_CATALOG_SEARCH_FILTERS.sort) params.set("sort", filters.sort);
   if (filters.availableNow !== DEFAULT_CATALOG_SEARCH_FILTERS.availableNow) params.set("availableNow", String(filters.availableNow));
   if (filters.latestEditionOnly !== DEFAULT_CATALOG_SEARCH_FILTERS.latestEditionOnly) {
@@ -223,6 +287,16 @@ export interface CatalogSearchResponse {
   results: CatalogSearchRow[];
 }
 
+/**
+ * The line over the results: "12 results", "1 result", or "Showing 20 of 64 results" while more
+ * can be loaded, and whether older editions were folded into the rows shown.
+ */
+export function catalogResultCount(response: Pick<CatalogSearchResponse, "total" | "results">): string {
+  const { total, results } = response;
+  const count = total === 1 ? "1 result" : total > results.length ? `Showing ${results.length} of ${total} results` : `${total} results`;
+  return results.some((row) => row.olderEditions.length > 0) ? `${count} · older editions folded in` : count;
+}
+
 /** The body of `GET /catalog/subjects`: the Subjects with at least one Book in the catalog, in table order (`SUBJECTS`). */
 export interface CatalogSubjectsResponse {
   subjects: Subject[];
@@ -237,12 +311,25 @@ export const BOOK_MESSAGES = {
 /** A Book id as it appears in `GET /catalog/books/:id`. */
 export const bookIdSchema = z.uuid(BOOK_MESSAGES.invalidId);
 
-/** One Book with its details and Copy counts: the fields a search result carries, plus the Book's own texts. */
+/**
+ * One Book with its details and Copy counts: the fields a search result carries, plus the Book's
+ * own texts, its other editions, and its queue as counts and dates that name no Member.
+ */
 export interface BookDetail extends BookSearchResult {
   /** What the Book is about, plain text as the library wrote it (line breaks kept). Null when the catalog has none. Search does not use it. */
   summary: string | null;
   /** The Book's table of contents, plain text as the library wrote it. Null when the catalog has none. Search does not use it. */
   contents: string | null;
+  /** The publisher as the library's accession list names it, for a citation. Null when the catalog has none. */
+  publisher: string | null;
+  /** The other Books of the same work (`workKey`) anywhere in the catalog, newest edition first (no year last). Empty when there are none. */
+  otherEditions: BookSearchResult[];
+  /** How many Holds wait in the Book's queue. A count only: never who placed them. */
+  waitingHoldCount: number;
+  /** The earliest due date still to come among the Book's Copies out on Loan (ISO 8601), or null when none is out or each one out is overdue. */
+  earliestDueAt: string | null;
+  /** Whether a Copy of the Book is out on a Loan past its due date. */
+  hasOverdueLoan: boolean;
 }
 
 /**
@@ -267,6 +354,27 @@ export function bookAvailabilityLabel(book: Pick<BookDetail, "availableCopies" |
   if (book.totalCopies === 0) return "No copies";
   if (book.availableCopies === 0) return "None available";
   return `${book.availableCopies} of ${book.totalCopies} available`;
+}
+
+/**
+ * The queue line of the Book page for a Book with no Copy on the shelf, shown to every Account
+ * Type: how many Holds wait, then when a Copy should come back. "2 waiting - next copy due Dec 3";
+ * "2 waiting - copy overdue" when a Copy out is past due; the count alone when no Copy is out
+ * (each is set aside on the hold shelf). Null while a Copy is on the shelf, and for a Book the
+ * library has no Copy of.
+ *
+ * Never a date in the past: the answer may be older than `now` (a page kept offline, or left
+ * open), so a due date `now` has passed reads as an overdue Copy too.
+ */
+export function bookQueueLabel(
+  book: Pick<BookDetail, "availableCopies" | "totalCopies" | "waitingHoldCount" | "earliestDueAt" | "hasOverdueLoan">,
+  now: Date,
+): string | null {
+  if (book.availableCopies > 0 || book.totalCopies === 0) return null;
+  const waiting = book.waitingHoldCount === 0 ? "No one waiting" : `${book.waitingHoldCount} waiting`;
+  const { earliestDueAt } = book;
+  if (book.hasOverdueLoan || (earliestDueAt !== null && Date.parse(earliestDueAt) <= now.getTime())) return `${waiting} - copy overdue`;
+  return earliestDueAt === null ? waiting : `${waiting} - next copy due ${formatLibraryDay(earliestDueAt)}`;
 }
 
 /** The body of `GET /catalog/books/:id`. Availability is read live from the Copies. */

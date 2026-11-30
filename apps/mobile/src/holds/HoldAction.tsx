@@ -5,6 +5,8 @@ import { HOLD_STATUS_LABELS, canPlaceHold, formatLibraryDateTime } from "@libras
 import type { AccountType, BookDetail, GoodStanding } from "@libras/shared";
 import { useAuth } from "../auth/AuthContext";
 import { Button } from "../components/Button";
+import { CurrentLoanNotice, currentLoanOf } from "../loans/CurrentLoanNotice";
+import type { LoansState } from "../loans/useLoans";
 import { StandingNotice } from "../standing/StandingNotice";
 import { colors, fontFamily, fontSize, radii, spacing } from "../theme/tokens";
 import { activeHolds, holdFailureMessage, placeHold, useHolds } from "./useHolds";
@@ -17,15 +19,26 @@ import { activeHolds, holdFailureMessage, placeHold, useHolds } from "./useHolds
  * A Member who is not in Good standing (`goodStanding`, from the API; undefined
  * until it loads) gets the red `StandingNotice` in place of the button, as the
  * Borrow action, Home and the Digital ID do.
+ *
+ * A Member who already has a Copy of this Book out (from `loans`, read by the
+ * Book page) cannot hold it (the API refuses): they read `CurrentLoanNotice` in
+ * place of "Place a hold". So does a Visitor or Alumni Member with a same-day
+ * Loan of it, who has no Holds at all. Nothing shows until both the Holds and
+ * the Loans are known, so the button never flashes before the notice.
  */
 export function HoldAction({
   book,
   accountType,
   goodStanding,
+  loans,
+  onPlaced,
 }: {
   book: BookDetail;
   accountType: AccountType;
   goodStanding: GoodStanding | undefined;
+  loans: LoansState;
+  /** Called once a Hold is placed, so the Book page can read its queue again. */
+  onPlaced: () => void;
 }) {
   const router = useRouter();
   const { request } = useAuth();
@@ -33,7 +46,9 @@ export function HoldAction({
   const [placing, setPlacing] = useState(false);
   const [failure, setFailure] = useState<string | undefined>(undefined);
 
-  if (!canPlaceHold(accountType) || book.availableCopies > 0) return null;
+  if (book.availableCopies > 0 || loans.status === "loading") return null;
+  const currentLoan = currentLoanOf(loans.status === "loaded" ? loans.loans : undefined, book.id);
+  if (!canPlaceHold(accountType)) return currentLoan ? <CurrentLoanNotice loan={currentLoan} /> : null;
   if (state.status === "loading") return null;
 
   const existing = state.status === "loaded" ? activeHolds(state.holds).find((hold) => hold.bookId === book.id) : undefined;
@@ -59,6 +74,8 @@ export function HoldAction({
     );
   }
 
+  if (currentLoan) return <CurrentLoanNotice loan={currentLoan} />;
+
   if (goodStanding && !goodStanding.inGoodStanding) {
     return <StandingNotice title="You can’t place a hold right now" reasons={goodStanding.reasons} from="pushed" testID="hold-not-in-good-standing" />;
   }
@@ -69,6 +86,7 @@ export function HoldAction({
     try {
       await placeHold(request, book.id);
       await reload();
+      onPlaced();
     } catch (error) {
       setFailure(holdFailureMessage(error, "Your hold could not be placed. Please try again."));
     } finally {

@@ -1,0 +1,35 @@
+# Signs in from the welcome screen with ${EMAIL} and ${PASSWORD} and taps Continue;
+# the caller waits for whatever should come next. The emulator sometimes doubles
+# the first character typed right after a tap, so each field is checked and
+# retyped (the password with Show password on, so it can be read).
+appId: ph.edu.umak.libras
+---
+- tapOn:
+    id: welcome-sign-in
+- tapOn:
+    id: sign-in-email
+- retry:
+    maxRetries: 3
+    commands:
+      - eraseText: 80
+      - inputText: ${EMAIL}
+      - assertVisible:
+          id: sign-in-email
+          text: ${EMAIL}
+- tapOn:
+    id: sign-in-password
+- tapOn:
+    id: sign-in-password-toggle
+- retry:
+    maxRetries: 3
+    commands:
+      - tapOn:
+          id: sign-in-password
+      - eraseText: 80
+      - inputText: ${PASSWORD}
+      - assertVisible:
+          id: sign-in-password
+          text: ${PASSWORD}
+- hideKeyboard
+- tapOn:
+    id: sign-in-continue

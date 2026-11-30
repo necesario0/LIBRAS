@@ -1,0 +1,301 @@
+# Offline read cache. A UMAK Student with a Loan, a Hold and two Saved books reads
+# My Books online (each Saved book shows its call number) and opens one Saved
+# book's page. With the phone offline (airplane mode), pulling My Books shows the
+# kept Loans, Holds and Saved books under "Offline - last updated ...", the Book
+# page opened before comes back from the phone with the same strip, and the Saved
+# book never opened shows its summary card: title, authors and call number. The
+# borrowed and the held Book's pages, opened online, still say offline that the
+# Member has the Book out or holds it, from the kept Loans and Holds. Save
+# does not change offline (it says it could not reach the library), and Digital ID
+# stays online only. Closed and opened again while still offline, the app starts on
+# the profile kept on the phone and shows the kept My Books (an offline cold start).
+# Back online, a pull takes the strip away and the Digital ID shows a code again.
+# Needs the end-to-end API on port 3000 (npm run e2e starts it). The emulator reaches
+# the API at 10.0.2.2, which airplane mode cuts off.
+appId: ph.edu.umak.libras
+---
+- runFlow:
+    file: subflows/airplane-mode.yaml
+    env:
+      ON: "false"
+- launchApp:
+    clearState: true
+- runScript: scripts/create-offline-cache.js
+
+- extendedWaitUntil:
+    visible: "SIGN UP"
+    timeout: 30000
+- runFlow:
+    file: subflows/sign-in.yaml
+    env:
+      EMAIL: ${output.email}
+      PASSWORD: ${output.password}
+- extendedWaitUntil:
+    visible:
+      id: search-(open|input)
+    timeout: 20000
+- runFlow: subflows/leave-search.yaml
+
+# Online: every list loads and is kept on the phone.
+- tapOn:
+    id: tab-my-books
+- tapOn:
+    id: my-books-loans
+- extendedWaitUntil:
+    visible: ${output.loanTitle}
+    timeout: 15000
+- tapOn: ${output.loanTitle}
+- extendedWaitUntil:
+    visible:
+      id: book-current-loan
+    timeout: 15000
+- tapOn:
+    id: book-close
+- extendedWaitUntil:
+    visible:
+      id: loans-segment
+    timeout: 10000
+- tapOn:
+    id: my-books-holds
+- extendedWaitUntil:
+    visible: ${output.heldTitle}
+    timeout: 15000
+- tapOn: ${output.heldTitle}
+- extendedWaitUntil:
+    visible:
+      id: hold-placed
+    timeout: 15000
+- tapOn:
+    id: book-close
+- extendedWaitUntil:
+    visible:
+      id: holds-segment
+    timeout: 10000
+- tapOn:
+    id: my-books-saved
+- extendedWaitUntil:
+    visible: ${output.summaryTitle}
+    timeout: 15000
+- assertVisible: ${output.pageTitle}
+- assertVisible:
+    id: saved-call-number
+- assertVisible: ".*${output.summaryCallNumber}.*"
+- assertVisible: ".*${output.pageCallNumber}.*"
+- assertNotVisible:
+    id: saved-offline
+- takeScreenshot: offline-cache-saved-online
+
+# Open one Saved book online: its page is kept too.
+- tapOn: ${output.pageTitle}
+- extendedWaitUntil:
+    visible:
+      id: book-detail-title
+      text: ${output.pageTitle}
+    timeout: 15000
+- assertNotVisible:
+    id: book-offline
+- tapOn:
+    id: book-close
+- extendedWaitUntil:
+    visible:
+      id: saved-list
+    timeout: 10000
+
+# Offline.
+- runFlow:
+    file: subflows/airplane-mode.yaml
+    env:
+      ON: "true"
+- swipe:
+    start: 50%, 35%
+    end: 50%, 85%
+    duration: 800
+# A request gives up after 10 seconds when nothing answers.
+- extendedWaitUntil:
+    visible:
+      id: saved-offline
+    timeout: 30000
+- assertVisible:
+    id: saved-offline-text
+    text: "Offline - last updated .*"
+- assertVisible: ${output.summaryTitle}
+- assertVisible: ".*${output.summaryCallNumber}.*"
+- takeScreenshot: offline-cache-saved-offline
+
+- tapOn:
+    id: my-books-loans
+- extendedWaitUntil:
+    visible:
+      id: loans-offline
+    timeout: 30000
+- assertVisible: ${output.loanTitle}
+- takeScreenshot: offline-cache-loans-offline
+# The borrowed Book's kept page still says the Member has it out, from the kept Loans.
+- tapOn: ${output.loanTitle}
+- extendedWaitUntil:
+    visible:
+      id: book-offline
+    timeout: 30000
+- extendedWaitUntil:
+    visible:
+      id: book-current-loan
+    timeout: 30000
+- assertNotVisible:
+    id: hold-place
+- takeScreenshot: offline-cache-book-current-loan
+- tapOn:
+    id: book-close
+- extendedWaitUntil:
+    visible:
+      id: loans-offline
+    timeout: 10000
+- tapOn:
+    id: my-books-holds
+- extendedWaitUntil:
+    visible:
+      id: holds-offline
+    timeout: 30000
+- assertVisible: ${output.heldTitle}
+# The held Book's kept page still shows the Hold, from the kept Holds, not "Place a hold".
+- tapOn: ${output.heldTitle}
+- extendedWaitUntil:
+    visible:
+      id: book-offline
+    timeout: 30000
+- extendedWaitUntil:
+    visible:
+      id: hold-placed
+    timeout: 30000
+- assertNotVisible:
+    id: hold-place
+- takeScreenshot: offline-cache-book-hold
+- tapOn:
+    id: book-close
+- extendedWaitUntil:
+    visible:
+      id: holds-offline
+    timeout: 10000
+
+# The Book page opened before comes back from the phone.
+- tapOn:
+    id: my-books-saved
+- extendedWaitUntil:
+    visible:
+      id: saved-offline
+    timeout: 30000
+- tapOn: ${output.pageTitle}
+- extendedWaitUntil:
+    visible:
+      id: book-offline
+    timeout: 30000
+- assertVisible:
+    id: book-detail-title
+    text: ${output.pageTitle}
+- assertVisible:
+    id: book-call-number
+- takeScreenshot: offline-cache-book-offline
+# Save stays online: the button does not change, and the page says why.
+- assertVisible:
+    id: book-save-label
+    text: "Saved"
+- tapOn:
+    id: book-save
+# The toast's message sits beside book-toast in the accessibility tree, not inside it:
+# wait for the message, then check the toast.
+- extendedWaitUntil:
+    visible: "We could not remove this Book.*"
+    timeout: 30000
+- assertVisible:
+    id: book-toast
+- assertVisible:
+    id: book-save-label
+    text: "Saved"
+- tapOn:
+    id: book-close
+- extendedWaitUntil:
+    visible:
+      id: saved-list
+    timeout: 10000
+
+# A Saved book never opened: its summary card from the kept Saved books.
+- tapOn: ${output.summaryTitle}
+- extendedWaitUntil:
+    visible:
+      id: book-offline-summary
+    timeout: 30000
+- assertVisible:
+    id: book-offline
+- assertVisible:
+    id: book-detail-title
+    text: ${output.summaryTitle}
+- assertVisible: "Zxqy, Rosa"
+- assertVisible:
+    id: book-call-number
+- assertVisible: ".*${output.summaryCallNumber}.*"
+- takeScreenshot: offline-cache-book-summary
+- tapOn:
+    id: book-close
+- extendedWaitUntil:
+    visible:
+      id: saved-list
+    timeout: 10000
+
+# Digital ID is never kept: offline it cannot show a code.
+- tapOn:
+    id: tab-digital-id
+- extendedWaitUntil:
+    visible:
+      id: digital-id-error
+    timeout: 30000
+- assertNotVisible:
+    id: digital-id-code
+- takeScreenshot: offline-cache-digital-id-offline
+
+# An offline cold start: the app opens on the kept profile (after the 10 s the check of the
+# session waits for the library service), read-only, with the kept My Books.
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: search-(open|input)
+    timeout: 40000
+- tapOn:
+    id: tab-my-books
+- tapOn:
+    id: my-books-saved
+- extendedWaitUntil:
+    visible:
+      id: saved-offline
+    timeout: 30000
+- assertVisible: ${output.summaryTitle}
+- takeScreenshot: offline-cache-cold-start
+
+# Back online: a pull reads My Books again and the strip goes.
+- runFlow:
+    file: subflows/airplane-mode.yaml
+    env:
+      ON: "false"
+- tapOn:
+    id: tab-my-books
+- tapOn:
+    id: my-books-saved
+- retry:
+    maxRetries: 3
+    commands:
+      - swipe:
+          start: 50%, 35%
+          end: 50%, 85%
+          duration: 800
+      - extendedWaitUntil:
+          notVisible:
+            id: saved-offline
+          timeout: 20000
+- assertVisible: ${output.summaryTitle}
+
+# The session is checked again once the library service answers: the Digital ID works.
+- tapOn:
+    id: tab-digital-id
+- extendedWaitUntil:
+    visible:
+      id: digital-id-code
+    timeout: 30000

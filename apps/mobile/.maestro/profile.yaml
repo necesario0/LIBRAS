@@ -8,7 +8,8 @@
 # Loan that comes back late, the Fine stands in the way after the Loan is back.
 # Not in Good standing (an overdue Loan, then an unsettled Fine), the Member
 # reads why on Profile, in the Loans segment of My Books in place of Renew, and on the Book page in
-# place of Place a Hold.
+# place of Place a Hold. A Loan or a Fine in the Clearance panel opens its Book,
+# and pulling Profile down reads Clearance again.
 # Needs the end-to-end API on port 3000 (npm run e2e starts it).
 appId: ph.edu.umak.libras
 ---
@@ -19,17 +20,11 @@ appId: ph.edu.umak.libras
 - extendedWaitUntil:
     visible: "SIGN UP"
     timeout: 30000
-- tapOn:
-    id: welcome-sign-in
-- tapOn:
-    id: sign-in-email
-- inputText: ${output.email}
-- tapOn:
-    id: sign-in-password
-- inputText: ${output.password}
-- hideKeyboard
-- tapOn:
-    id: sign-in-continue
+- runFlow:
+    file: subflows/sign-in.yaml
+    env:
+      EMAIL: ${output.email}
+      PASSWORD: ${output.password}
 
 # Home: the header opens the profile, and Sign out is no longer on Home.
 - extendedWaitUntil:
@@ -99,6 +94,22 @@ appId: ph.edu.umak.libras
 - assertNotVisible: "Overdue"
 - takeScreenshot: profile-clearance-loan-out
 
+# The Loan in the Clearance panel opens its Book page; closing it returns to Profile.
+- tapOn:
+    id: "profile-clearance-loan-.*"
+- extendedWaitUntil:
+    visible:
+      id: book-detail-title
+      text: ${output.borrowTitle}
+    timeout: 15000
+- takeScreenshot: profile-clearance-opens-book
+- tapOn:
+    id: book-close
+- extendedWaitUntil:
+    visible:
+      id: profile-clearance-loans
+    timeout: 10000
+
 # A second Loan goes overdue (it was lent ten days ago, while the Member was in
 # Good standing): Profile says the Member cannot borrow, place a Hold or renew.
 - tapOn:
@@ -143,6 +154,21 @@ appId: ph.edu.umak.libras
     id: profile-good-standing
     text: "You cannot borrow, place a hold or renew a loan while you have an unsettled fine. Settle it at the library desk."
 - takeScreenshot: profile-clearance-fine
+
+# The unsettled Fine opens the Book it is on.
+- tapOn:
+    id: "profile-clearance-fine-.*"
+- extendedWaitUntil:
+    visible:
+      id: book-detail-title
+      text: ${output.lateTitle}
+    timeout: 15000
+- tapOn:
+    id: book-close
+- extendedWaitUntil:
+    visible:
+      id: profile-clearance-fines
+    timeout: 10000
 
 # The Loans segment says why the on-time Loan cannot be renewed, in place of Renew.
 - runFlow: subflows/leave-search.yaml
@@ -198,16 +224,23 @@ appId: ph.edu.umak.libras
       id: profile-name
     timeout: 10000
 
-# The on-time Loan comes back: only the Fine is left in the way.
-- tapOn:
-    id: profile-my-account
+# The on-time Loan comes back while the Member is on Profile. Nothing changes
+# until they pull Profile down: then only the Fine is left in the way.
 - extendedWaitUntil:
     visible:
-      id: my-account-name
+      id: profile-clearance-loans
     timeout: 10000
 - runScript: scripts/return-borrowed-loan.js
-- tapOn:
-    id: my-account-back
+- assertVisible:
+    id: profile-clearance-loans
+- swipe:
+    start: 50%, 35%
+    end: 50%, 85%
+    duration: 800
+- extendedWaitUntil:
+    notVisible:
+      id: profile-clearance-loans
+    timeout: 15000
 - extendedWaitUntil:
     visible:
       id: profile-clearance-fines

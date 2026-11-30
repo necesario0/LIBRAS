@@ -7,8 +7,10 @@ import { ClearancePanel } from "../../../src/clearance/ClearancePanel";
 import { useClearance } from "../../../src/clearance/useClearance";
 import { Avatar } from "../../../src/components/Avatar";
 import { GearIcon, HelpIcon, KeyIcon, PersonOutlineIcon } from "../../../src/components/OutlineIcons";
+import { useRefreshControl } from "../../../src/hooks/useRefreshControl";
 import { useScreenTop } from "../../../src/hooks/useScreenTop";
 import { useTabBarSpace } from "../../../src/navigation/FloatingTabBar";
+import { useOpenBook } from "../../../src/navigation/useOpenBook";
 import { colors, fontFamily, fontSize, lineHeightFor, minTouchTarget, radii, spacing } from "../../../src/theme/tokens";
 
 const AVATAR = 64;
@@ -21,21 +23,26 @@ const ROW_ICON = 22;
  * the Member is cleared, the Loans still out and the unsettled Fines) and
  * Change password, then Sign out, which lives only here.
  *
- * Then Settings and Help and policies.
+ * Then Settings and Help and policies. Pulling the screen down reads
+ * Clearance again.
  */
 export default function ProfileScreen() {
   const router = useRouter();
+  const openBook = useOpenBook();
   const member = useMember();
   const { request, signOut } = useAuth();
   const { state: clearance, reload: reloadClearance } = useClearance(request);
   const screenTop = useScreenTop();
   const tabBarSpace = useTabBarSpace();
+  const refreshControl = useRefreshControl([reloadClearance], screenTop);
 
   return (
     <ScrollView
       style={styles.screen}
       contentContainerStyle={[styles.content, { paddingTop: screenTop, paddingBottom: tabBarSpace }]}
       showsVerticalScrollIndicator={false}
+      refreshControl={refreshControl}
+      testID="profile-scroll"
     >
       <Text style={styles.title} accessibilityRole="header">
         Profile
@@ -63,7 +70,11 @@ export default function ProfileScreen() {
           onPress={() => router.push("/my-account")}
           testID="profile-my-account"
         />
-        <ClearancePanel state={clearance} onRetry={() => void reloadClearance()} />
+        <ClearancePanel
+          state={clearance}
+          onRetry={() => void reloadClearance()}
+          onOpenBook={openBook}
+        />
         <MenuRow
           icon={<KeyIcon color={colors.black} size={ROW_ICON} />}
           label="Change password"

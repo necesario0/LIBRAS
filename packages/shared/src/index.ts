@@ -1,8 +1,18 @@
 export type { ApiErrorBody, HealthResponse } from "./api.ts";
+export { DAY_MS, HOUR_MS, MINUTE_MS } from "./durations.ts";
+export {
+  bookDetailResponseSchema,
+  memberMeResponseSchema,
+  myHoldsResponseSchema,
+  myLoansResponseSchema,
+  mySavedBooksResponseSchema,
+} from "./answer-schemas.ts";
+export type { AnswerSchema } from "./answer-schemas.ts";
 export { CODE128_QUIET_ZONE_MODULES, encodeCode128C } from "./barcode/code128.ts";
 export type { Code128Symbol } from "./barcode/code128.ts";
 export {
   DESK_SESSION_MINUTES,
+  DESK_SESSION_MS,
   DIGITAL_ID_LENGTH,
   DIGITAL_ID_MESSAGES,
   DIGITAL_ID_NUMBER_DIGITS,
@@ -60,8 +70,12 @@ export {
   inLibraryLoanDueAt,
   isWithinLibraryHours,
   libraryHoursOn,
+  libraryStatusAt,
 } from "./library-hours.ts";
-export type { DailySchedule, LibraryHoursWindow } from "./library-hours.ts";
+export type { DailySchedule, LibraryHoursWindow, LibraryStatus } from "./library-hours.ts";
+export { contactLink } from "./contact-links.ts";
+export { CITATION_STYLES, CITATION_STYLE_LABELS, apaCitation, citation, mlaCitation } from "./citations.ts";
+export type { CitationStyle, CitedBook } from "./citations.ts";
 export type { AccountType } from "./accounts.ts";
 export { memberCollege, memberFullName } from "./members.ts";
 export { loanPolicyHelp } from "./loan-policy-help.ts";
@@ -147,6 +161,7 @@ export type {
 } from "./search/catalog-index.ts";
 export {
   BOOK_MESSAGES,
+  BROWSE_SORT,
   CATALOG_SEARCH_DEFAULT_LIMIT,
   CATALOG_SEARCH_MAX_LIMIT,
   CATALOG_SEARCH_MAX_QUERY_LENGTH,
@@ -160,6 +175,11 @@ export {
   anyFilterOn,
   bookAvailabilityLabel,
   bookIdSchema,
+  bookQueueLabel,
+  catalogResultCount,
+  catalogSortsFor,
+  effectiveCatalogSort,
+  isBrowse,
   COPY_STATUSES,
   catalogSearchQuerySchema,
   catalogSearchQueryString,
@@ -174,6 +194,7 @@ export type {
   BookSearchResult,
   CatalogSearchCriteria,
   CatalogSearchFilters,
+  CatalogSearchPage,
   CatalogSearchQuery,
   CatalogSearchResponse,
   CatalogSearchRow,
@@ -192,9 +213,10 @@ export {
   holdIdSchema,
   holdPlaceInLine,
   isActiveHold,
+  isReadyHold,
   placeHoldRequestSchema,
 } from "./holds.ts";
-export type { CancelHoldResponse, Hold, HoldStatus, MyHoldsResponse, PlaceHoldRequest, PlaceHoldResponse } from "./holds.ts";
+export type { CancelHoldResponse, Hold, HoldStatus, MyHoldsResponse, PlaceHoldRequest, PlaceHoldResponse, ReadyHold } from "./holds.ts";
 export {
   LIBRARY_UTC_OFFSET_HOURS,
   LOAN_MESSAGES,
@@ -233,10 +255,17 @@ export type {
   RenewalRefusal,
   ReturnedLoan,
 } from "./loans.ts";
-export { SAVED_BOOK_MESSAGES } from "./saved-books.ts";
+export { SAVED_BOOK_MESSAGES, availableSavedBooks } from "./saved-books.ts";
 export type { MySavedBooksResponse, SaveBookResponse, SavedBook } from "./saved-books.ts";
-export { myBooksAttention, myBooksStartSegment } from "./my-books.ts";
-export type { CirculationSegment, MyBooksAttention, MyBooksSegment } from "./my-books.ts";
+export {
+  RETURNED_SEARCH_THRESHOLD,
+  circulationStrips,
+  myBooksAttention,
+  myBooksStartSegment,
+  returnedHistoryOpensExpanded,
+  searchReturnedLoans,
+} from "./my-books.ts";
+export type { CirculationSegment, CirculationStrip, MyBooksAttention, MyBooksSegment } from "./my-books.ts";
 export { FINE_MESSAGES, FINE_OUTCOMES, SETTLE_AT_RETURN_MINUTES, formatPesos, settleFineRequestSchema } from "./fines.ts";
 export type { FineOutcome, FineSettlement, LoanFine, SettleFineRequest, SettleFineResponse } from "./fines.ts";
 export { readEventStream } from "./event-stream.ts";
@@ -342,3 +371,7 @@ export type {
   NotificationSubject,
   NotificationsUnreadResponse,
 } from "./notifications.ts";
+export { LIBRARY_LOCATION, holdCalendarEvent, loanCalendarEvent } from "./calendar.ts";
+export type { CalendarEvent, CalendarEventTime } from "./calendar.ts";
+export { borrowedHeading, borrowedReminder, deskSessionLoans } from "./desk-session-loans.ts";
+export type { DeskSessionLoan } from "./desk-session-loans.ts";

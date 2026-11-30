@@ -1,0 +1,75 @@
+# Pull-to-refresh on Home. A UMAK Student is on Home, in Good standing, with no
+# unread Notification and nothing in My Books that needs them. While Home is open
+# a Loan of theirs goes overdue (it was lent ten days ago) and its overdue
+# Notification is recorded. Nothing changes until they pull Home down: then the
+# red Good standing notice shows, the bell has a badge of 1, and the My Books tab
+# has its dot (Home reloads the shelves, Good standing, the unread count and the
+# Loans and Holds behind the dot).
+# Needs the end-to-end API on port 3000 (npm run e2e starts it).
+appId: ph.edu.umak.libras
+---
+- launchApp:
+    clearState: true
+- runScript: scripts/create-loans.js
+
+# The UMAK Student signs in. The emulator sometimes doubles the first character
+# typed after a tap: check and retype.
+- extendedWaitUntil:
+    visible: "SIGN UP"
+    timeout: 30000
+- runFlow:
+    file: subflows/sign-in.yaml
+    env:
+      EMAIL: ${output.email}
+      PASSWORD: ${output.password}
+
+# Home, with nothing in the way.
+- extendedWaitUntil:
+    visible: "Hi, Cobby"
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      id: home-bell
+    timeout: 15000
+- assertNotVisible:
+    id: home-standing
+- assertNotVisible:
+    id: home-bell-badge
+- runFlow: subflows/leave-search.yaml
+- assertNotVisible:
+    id: tab-my-books-dot
+- takeScreenshot: home-refresh-before
+
+# While Home is open, a Loan goes overdue and its Notification is recorded.
+- runScript: scripts/overdue-loan.js
+- runScript:
+    file: scripts/notify-loan-overdue.js
+    env:
+      BOOK_ID: ${output.lateBookId}
+- assertNotVisible:
+    id: home-standing
+
+# Pulling Home down reads it all again.
+- swipe:
+    start: 50%, 40%
+    end: 50%, 85%
+    duration: 800
+- extendedWaitUntil:
+    visible:
+      id: home-standing
+    timeout: 15000
+- assertVisible: "You can’t borrow right now"
+- extendedWaitUntil:
+    visible:
+      id: home-bell-badge
+      text: "1"
+    timeout: 15000
+- runFlow: subflows/leave-search.yaml
+- assertVisible:
+    id: tab-my-books-dot
+- takeScreenshot: home-refresh-after
+
+- runFlow: subflows/sign-out.yaml
+- extendedWaitUntil:
+    visible: "SIGN UP"
+    timeout: 20000

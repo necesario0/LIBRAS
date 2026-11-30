@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
-import { HOLD_STATUS_LABELS, formatLibraryDate, formatLibraryDateTime, holdPlaceInLine } from "@libras/shared";
-import type { Hold, HoldStatus } from "@libras/shared";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { HOLD_STATUS_LABELS, formatLibraryDate, formatLibraryDateTime, holdPlaceInLine, isReadyHold } from "@libras/shared";
+import type { Hold, HoldStatus, ReadyHold } from "@libras/shared";
 import { BookCover } from "../components/BookCover";
 import { RowAction, RowActions, RowConfirmation } from "../components/RowConfirmation";
 import { StatusPill } from "../components/StatusPill";
@@ -23,6 +23,10 @@ interface HoldRowProps {
   onCancel: (hold: Hold) => Promise<void>;
   /** Opens the Digital ID, which the Member shows at the desk to pick up a ready Hold. */
   onShowDigitalId: () => void;
+  /** Opens the Hold's Book page. */
+  onOpenBook: (bookId: string) => void;
+  /** Opens the calendar app on the end of a ready Hold's Pickup Window (Add to calendar). */
+  onAddToCalendar: (hold: ReadyHold) => void;
 }
 
 /**
@@ -32,9 +36,13 @@ interface HoldRowProps {
  * the place can move back. A ready Hold says that a Copy is set aside and when the Pickup Window ends, in
  * the library's time. A waiting or ready Hold has a Cancel button that asks once
  * more: a waiting Hold leaves the queue, a ready one gives its Copy up. A
- * ready Hold also has Show my Digital ID, the way to pick it up.
+ * ready Hold also has Show my Digital ID, the way to pick it up, and Add to
+ * calendar, which opens the phone's calendar app on the end of its Pickup Window.
+ *
+ * Tapping the Book (cover, text and pill) opens its Book page; the buttons sit
+ * below, outside that tap.
  */
-export function HoldRow({ hold, onCancel, onShowDigitalId }: HoldRowProps) {
+export function HoldRow({ hold, onCancel, onShowDigitalId, onOpenBook, onAddToCalendar }: HoldRowProps) {
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | undefined>(undefined);
@@ -54,7 +62,7 @@ export function HoldRow({ hold, onCancel, onShowDigitalId }: HoldRowProps) {
 
   return (
     <View style={styles.row} testID={`hold-${hold.id}`}>
-      <View style={styles.main}>
+      <Pressable accessibilityRole="button" onPress={() => onOpenBook(hold.bookId)} style={styles.main} testID="hold-open">
         <BookCover id={hold.bookId} width={36} height={52} radius={radii.coverSmall} />
         <View style={styles.text}>
           <Text style={styles.title} numberOfLines={2} testID="hold-title">
@@ -66,10 +74,9 @@ export function HoldRow({ hold, onCancel, onShowDigitalId }: HoldRowProps) {
           <Text style={styles.placed}>{`Placed ${formatLibraryDate(hold.placedAt)}`}</Text>
         </View>
         <StatusPill label={HOLD_STATUS_LABELS[hold.status]} tone={PILL_TONES[hold.status]} testID="hold-status" />
-      </View>
+      </Pressable>
 
-      {/* A number only: an API from before the place in line was added sends no queuePosition at all. */}
-      {hold.status === "waiting" && typeof hold.queuePosition === "number" ? (
+      {hold.status === "waiting" && hold.queuePosition !== null ? (
         <View style={styles.queue} testID="hold-queue">
           <Text style={styles.queueTitle} testID="hold-queue-position">
             {holdPlaceInLine(hold.queuePosition)}
@@ -78,7 +85,7 @@ export function HoldRow({ hold, onCancel, onShowDigitalId }: HoldRowProps) {
         </View>
       ) : null}
 
-      {hold.status === "ready" && hold.pickupEndsAt !== null ? (
+      {isReadyHold(hold) ? (
         <View style={styles.pickup} testID="hold-pickup">
           <Text style={styles.pickupTitle}>A copy is set aside for you</Text>
           <Text style={styles.pickupBody}>
@@ -109,6 +116,9 @@ export function HoldRow({ hold, onCancel, onShowDigitalId }: HoldRowProps) {
       ) : (
         <RowActions>
           {hold.status === "ready" ? <RowAction label="Show my Digital ID" fill onPress={onShowDigitalId} testID="hold-digital-id" /> : null}
+          {isReadyHold(hold) ? (
+            <RowAction label="Add to calendar" onPress={() => onAddToCalendar(hold)} testID="hold-calendar" />
+          ) : null}
           <RowAction label="Cancel hold" onPress={() => setConfirming(true)} testID="hold-cancel" />
         </RowActions>
       )}

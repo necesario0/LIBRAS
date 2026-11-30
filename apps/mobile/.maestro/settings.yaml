@@ -17,17 +17,11 @@ appId: ph.edu.umak.libras
 - extendedWaitUntil:
     visible: "SIGN UP"
     timeout: 30000
-- tapOn:
-    id: welcome-sign-in
-- tapOn:
-    id: sign-in-email
-- inputText: ${output.email}
-- tapOn:
-    id: sign-in-password
-- inputText: ${output.password}
-- hideKeyboard
-- tapOn:
-    id: sign-in-continue
+- runFlow:
+    file: subflows/sign-in.yaml
+    env:
+      EMAIL: ${output.email}
+      PASSWORD: ${output.password}
 - extendedWaitUntil:
     visible: "Hi, Cobby"
     timeout: 20000
@@ -134,7 +128,50 @@ appId: ph.edu.umak.libras
 - assertVisible: "Saturday"
 - assertVisible: "library@umak.edu.ph"
 - assertVisible: "Example values.*"
+# Whether the library is open now, in Manila time.
+- assertVisible:
+    id: library-info-status
+    text: "(Open now - closes at (7:00|12:00) PM)|(Closed - opens (at|Mon|Tue|Wed|Thu|Fri|Sat) 8:00 AM)"
 - takeScreenshot: library-info
+# The email is a link; the phone, still "To confirm", is plain text and opens nothing.
+- assertVisible:
+    id: library-info-contact-email
+- assertNotVisible:
+    id: library-info-contact-phone
+- tapOn: "To confirm"
+- assertVisible:
+    id: library-info-status
+- assertNotVisible:
+    id: library-info-toast
+# Tapping the email hands it to the mail app, or says no app can. Which mail app
+# the phone has, and what it shows first (the emulator's Gmail opens with an
+# update sheet), is not part of this flow: LIBRAS is brought back to the front
+# as it was, without a restart, and is still on Library info.
+- tapOn:
+    id: library-info-contact-email
+- waitForAnimationToEnd:
+    timeout: 5000
+- runFlow:
+    when:
+      visible:
+        id: library-info-toast
+    commands:
+      - assertVisible: "No app on this phone can open it"
+- runFlow:
+    when:
+      notVisible:
+        id: library-info-toast
+    commands:
+      - extendedWaitUntil:
+          notVisible:
+            id: library-info-status
+          timeout: 10000
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible:
+      id: library-info-status
+    timeout: 10000
 - tapOn:
     id: library-info-back
 - extendedWaitUntil:
@@ -172,17 +209,11 @@ appId: ph.edu.umak.libras
       OTHER_TOKEN: ${output.accessToken}
 
 # The same password signs in again.
-- tapOn:
-    id: welcome-sign-in
-- tapOn:
-    id: sign-in-email
-- inputText: ${output.email}
-- tapOn:
-    id: sign-in-password
-- inputText: ${output.password}
-- hideKeyboard
-- tapOn:
-    id: sign-in-continue
+- runFlow:
+    file: subflows/sign-in.yaml
+    env:
+      EMAIL: ${output.email}
+      PASSWORD: ${output.password}
 - extendedWaitUntil:
     visible: "Hi, Cobby"
     timeout: 20000

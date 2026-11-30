@@ -59,6 +59,8 @@ export interface Hold {
   bookTitle: string;
   /** One entry per author, "Surname, Given". */
   bookAuthors: string[];
+  /** The Book's Library of Congress call number, where it stands on the shelf. Null when the catalog has none. */
+  lcCallNumber: string | null;
   status: HoldStatus;
   /** When the Hold was placed, ISO 8601, by the API's clock. */
   placedAt: string;
@@ -74,6 +76,14 @@ export interface Hold {
    * with more weight joins. Null for a Hold that is not waiting.
    */
   queuePosition: number | null;
+}
+
+/** A Hold whose Copy is set aside for the Member, with the end of its Pickup Window. */
+export type ReadyHold = Hold & { status: "ready"; pickupEndsAt: string };
+
+/** Whether the Hold is ready for pickup: a Copy is set aside and its Pickup Window is known. */
+export function isReadyHold(hold: Hold): hold is ReadyHold {
+  return hold.status === "ready" && hold.pickupEndsAt !== null;
 }
 
 /** The body of `POST /holds`. */

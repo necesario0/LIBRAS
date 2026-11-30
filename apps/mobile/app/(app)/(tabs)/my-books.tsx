@@ -6,12 +6,12 @@ import { myBooksStartSegment } from "@libras/shared";
 import type { MyBooksSegment } from "@libras/shared";
 import { useAuth } from "../../../src/auth/AuthContext";
 import { useClearance } from "../../../src/clearance/useClearance";
-import { Toast } from "../../../src/components/Toast";
+import { useRefreshControl } from "../../../src/hooks/useRefreshControl";
 import { useScreenTop } from "../../../src/hooks/useScreenTop";
 import { HoldsSegment } from "../../../src/my-books/HoldsSegment";
 import { LoansSegment } from "../../../src/my-books/LoansSegment";
 import { SavedSegment } from "../../../src/my-books/SavedSegment";
-import type { SavedMessage } from "../../../src/my-books/SavedSegment";
+import type { SavedSegmentHandle } from "../../../src/my-books/SavedSegment";
 import { useMyBooks } from "../../../src/my-books/MyBooksContext";
 import { SegmentControl } from "../../../src/my-books/SegmentControl";
 import type { Segment } from "../../../src/my-books/SegmentControl";
@@ -35,13 +35,16 @@ function segmentParam(value: string | string[] | undefined): MyBooksSegment | un
  * A Member who cannot borrow (a loan limit of zero) has no segments: the tab
  * is "Saved" and shows only Saved books. Everyone else has Saved as the third
  * segment. Removing a Saved book shows a message with Undo at the foot.
+ *
+ * Pulling the screen down reads everything again, whichever segment shows:
+ * the Loans and Holds, Good standing and the Saved books.
  */
 export default function MyBooksScreen() {
   const navigation = useNavigation<NavigationProp<{ "my-books": { segment?: string } }>>();
   const params = useLocalSearchParams<{ segment?: string }>();
   const { loans, holds, canBorrow, inLibraryOnly, attention, reload } = useMyBooks();
   const { request } = useAuth();
-  const { state: clearance } = useClearance(request);
+  const { state: clearance, reload: reloadClearance } = useClearance(request);
   const goodStanding = clearance.status === "loaded" ? clearance.goodStanding : undefined;
   const screenTop = useScreenTop();
   const tabBarSpace = useTabBarSpace();
@@ -49,14 +52,11 @@ export default function MyBooksScreen() {
   // The Loans and Holds fetched on this visit have arrived: the segment to open on is decided from them, then kept.
   const [fresh, setFresh] = useState(false);
   const linked = segmentParam(params.segment);
-  const [message, setMessage] = useState<SavedMessage | undefined>(undefined);
-  const messageTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const showMessage = useCallback((next: SavedMessage | undefined) => {
-    clearTimeout(messageTimer.current);
-    setMessage(next);
-    if (next !== undefined) messageTimer.current = setTimeout(() => setMessage(undefined), next.undo === undefined ? MESSAGE_MS : UNDO_MS);
+  const savedSegment = useRef<SavedSegmentHandle>(null);
+  const reloadSaved = useCallback(async () => {
+    await savedSegment.current?.reload();
   }, []);
-  useEffect(() => () => clearTimeout(messageTimer.current), []);
+  const refreshControl = useRefreshControl([reload, reloadClearance, reloadSaved], screenTop);
 
   // A link that names a segment wins once.
   useEffect(() => {
@@ -89,9 +89,8 @@ export default function MyBooksScreen() {
         const state = navigation.getState();
         const active = state?.routes[state.index]?.name;
         if (active !== "my-books") setChosen(undefined);
-        showMessage(undefined);
       };
-    }, [navigation, reload, showMessage]),
+    }, [navigation, reload]),
   );
 
   const saved = canBorrow === false;
@@ -119,13 +118,17 @@ export default function MyBooksScreen() {
         style={styles.scroll}
         contentContainerStyle={[styles.content, { paddingTop: screenTop, paddingBottom: tabBarSpace }]}
         showsVerticalScrollIndicator={false}
+        // The Returned search's clear button clears on the first tap, with the keyboard up.
+        keyboardShouldPersistTaps="handled"
+        refreshControl={refreshControl}
+        testID="my-books-scroll"
       >
         <Text style={styles.title} accessibilityRole="header" testID="my-books-title">
           {saved ? "Saved books" : "My Books"}
         </Text>
 
         {saved ? (
-          <SavedSegment onMessage={showMessage} />
+          <SavedSegment ref={savedSegment} />
         ) : (
           <>
             <View style={styles.segments}>
@@ -134,25 +137,13 @@ export default function MyBooksScreen() {
             {selected === undefined ? <ActivityIndicator color={colors.primary} style={styles.spinner} testID="my-books-loading" /> : null}
             {selected === "loans" ? <LoansSegment state={loans} reload={reload} /> : null}
             {selected === "holds" ? <HoldsSegment state={holds} reload={reload} goodStanding={goodStanding} /> : null}
-            {selected === "saved" ? <SavedSegment onMessage={showMessage} /> : null}
+            {selected === "saved" ? <SavedSegment ref={savedSegment} /> : null}
           </>
         )}
       </ScrollView>
-      {message === undefined ? null : (
-        <Toast
-          message={message.text}
-          action={message.undo === undefined ? undefined : { label: "Undo", onPress: message.undo, testID: "saved-undo" }}
-          bottom={tabBarSpace}
-          testID="saved-toast"
-        />
-      )}
     </View>
   );
 }
-
-/** How long a message stays, and how long Undo is offered. */
-const MESSAGE_MS = 2500;
-const UNDO_MS = 5000;
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.white },

@@ -2,7 +2,7 @@
 # closes, the Digital ID tab opens and nothing is recorded. When the Librarian
 # confirms the Loan at the desk (the end-to-end API does it, with the code on the
 # Member's phone), the app shows "Successfully Borrowed" (with the library hours for returns), and the Loans segment
-# of My Books lists the Loan with its dates. The Member renews the Loan there
+# of My Books lists the Loan with its dates (and Add to calendar). The Member renews the Loan there
 # after a confirmation that shows the new due date. A Loan due tomorrow puts a
 # dot on the My Books tab. A Renewal refused because another Member's Hold
 # arrived after the list loaded says so, and a Hold on a Book the Member has on
@@ -22,22 +22,11 @@ appId: ph.edu.umak.libras
 - extendedWaitUntil:
     visible: "SIGN UP"
     timeout: 30000
-- tapOn:
-    id: welcome-sign-in
-- tapOn:
-    id: sign-in-email
-- retry:
-    maxRetries: 3
-    commands:
-      - eraseText: 80
-      - inputText: ${output.email}
-      - assertVisible: ${output.email}
-- tapOn:
-    id: sign-in-password
-- inputText: ${output.password}
-- hideKeyboard
-- tapOn:
-    id: sign-in-continue
+- runFlow:
+    file: subflows/sign-in.yaml
+    env:
+      EMAIL: ${output.email}
+      PASSWORD: ${output.password}
 
 # Home has no Loans, Holds or Digital ID cards: those are tabs now. No bell, no menu.
 - runFlow: subflows/leave-search.yaml
@@ -171,8 +160,10 @@ appId: ph.edu.umak.libras
     text: "7 days"
 - assertVisible:
     id: borrowed-count
-    text: "1 of 3"
+    text: "1 of 3 allowed"
 - assertVisible: "Please return it by [A-Z][a-z]{2} [0-9]{1,2} to avoid a fine\\."
+- assertVisible:
+    id: borrowed-calendar
 # Under the reminder: where and when Books go back, written from the library hours.
 - scrollUntilVisible:
     element:
@@ -206,7 +197,29 @@ appId: ph.edu.umak.libras
 - assertNotVisible: "Overdue"
 - assertVisible:
     id: loan-renew
+- assertVisible:
+    id: loan-calendar
 - takeScreenshot: loans-list
+
+# Tapping the Loan's Book (not its Renew button) opens its Book page over My Books.
+- tapOn:
+    id: loan-open
+- extendedWaitUntil:
+    visible:
+      id: book-detail-title
+      text: ${output.borrowTitle}
+    timeout: 15000
+- assertNotVisible:
+    id: loan-renew-confirmation
+- takeScreenshot: loans-loan-opens-book
+- tapOn:
+    id: book-close
+- extendedWaitUntil:
+    visible:
+      id: loan-renew
+    timeout: 10000
+- assertNotVisible:
+    id: loan-renew-confirmation
 
 # Renew asks first, with the new due date; "Not now" changes nothing.
 - copyTextFrom:
@@ -256,8 +269,28 @@ appId: ph.edu.umak.libras
     id: my-books-loans-dot
 
 # A second Loan, of a Book nobody waits for yet, can be renewed. It is due
-# tomorrow: the My Books tab and its Loans segment get a dot.
+# tomorrow: Home names it in its circulation strip, which opens the Loans
+# segment, and the My Books tab and its Loans segment get a dot.
 - runScript: scripts/wanted-loan.js
+- runFlow: subflows/leave-search.yaml
+- tapOn:
+    id: tab-home
+- extendedWaitUntil:
+    visible:
+      id: home-strip-loans
+    timeout: 15000
+- assertVisible:
+    id: home-strip-loans-text
+    text: "1 book due tomorrow"
+- assertNotVisible:
+    id: home-strip-holds
+- takeScreenshot: loans-home-strip
+- tapOn:
+    id: home-strip-loans
+- extendedWaitUntil:
+    visible:
+      id: loans-current
+    timeout: 15000
 - runFlow: subflows/leave-search.yaml
 - tapOn:
     id: tab-home
@@ -301,8 +334,9 @@ appId: ph.edu.umak.libras
 - tapOn:
     id: tab-home
 
-# That Book's only Copy is out with this Member: a Hold on it is refused, with
-# the reason, because their own return would set the Copy aside for them.
+# That Book's only Copy is out with this Member: the Book page says so in place
+# of Place a hold (the API would refuse the Hold, because their own return would
+# set the Copy aside for them).
 - runFlow:
     file: subflows/search-for.yaml
     env:
@@ -313,16 +347,15 @@ appId: ph.edu.umak.libras
 - tapOn: ${output.wantedTitle}
 - extendedWaitUntil:
     visible:
-      id: hold-action
+      id: book-current-loan
     timeout: 15000
-- tapOn:
-    id: hold-place
-- extendedWaitUntil:
-    visible:
-      id: hold-error
-    timeout: 15000
-- assertVisible: "You have a copy of this book on loan, so you cannot place a hold on it. You can see it in My Books."
-- takeScreenshot: loans-hold-refused
+- assertVisible: "You have this book out"
+- assertVisible:
+    id: book-current-loan-due
+    text: "It is due back [A-Z][a-z]{2} [0-9]{1,2}, [0-9]{4}\\."
+- assertNotVisible:
+    id: hold-action
+- takeScreenshot: loans-current-loan-no-hold
 - tapOn:
     id: book-close
 - extendedWaitUntil:
@@ -363,7 +396,8 @@ appId: ph.edu.umak.libras
     id: tab-home
 
 # With an overdue Loan the Member is not in Good standing. The Book page says
-# so in place of Borrow (the Book has one Copy fewer on the shelf now) ...
+# so in place of Borrow (the Book has one Copy fewer on the shelf now), under
+# the notice that the Member already has a Copy of it out ...
 - runFlow:
     file: subflows/search-for.yaml
     env:
@@ -377,12 +411,16 @@ appId: ph.edu.umak.libras
       id: borrow-not-in-good-standing
     timeout: 15000
 - assertVisible: "1 of 2 available"
+- assertVisible:
+    id: book-current-loan
 - assertVisible: "You cannot borrow, place a hold or renew a loan while you have an overdue loan. Return it to the library desk and settle its fine there."
 - assertNotVisible:
     id: book-borrow
 - takeScreenshot: loans-book-not-in-good-standing
 
-# ... and in place of Place a Hold, on a Book with no Copy on the shelf.
+# ... and in place of Place a Hold, on a Book with no Copy on the shelf that
+# someone else has out (on the overdue Book itself, the Book page says the
+# Member has it out instead).
 - tapOn:
     id: book-close
 - extendedWaitUntil:
@@ -392,11 +430,11 @@ appId: ph.edu.umak.libras
 - runFlow:
     file: subflows/search-for.yaml
     env:
-      QUERY: ${output.lateWord}
+      QUERY: ${output.outWord}
 - extendedWaitUntil:
-    visible: ${output.lateTitle}
+    visible: ${output.outTitle}
     timeout: 15000
-- tapOn: ${output.lateTitle}
+- tapOn: ${output.outTitle}
 - extendedWaitUntil:
     visible:
       id: hold-not-in-good-standing
@@ -418,6 +456,10 @@ appId: ph.edu.umak.libras
       id: home-standing
     timeout: 15000
 - assertVisible: "You can’t borrow right now"
+# The circulation strip still names the Loan due tomorrow, and not the overdue one.
+- assertVisible:
+    id: home-strip-loans-text
+    text: "1 book due tomorrow"
 - takeScreenshot: loans-home-not-in-good-standing
 - tapOn:
     id: home-standing-action

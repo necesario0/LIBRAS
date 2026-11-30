@@ -1,39 +1,36 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { addRecentSearch, removeRecentSearch } from "@libras/shared";
-import { clearRecentSearches, loadRecentSearches, saveRecentSearches } from "./recent-searches-store";
+import { recentSearches } from "./recent-searches-store";
 
-/** The signed-in Member's recent searches (newest first, at most 10), loaded from the phone when `active` turns on. */
+/**
+ * The signed-in Member's recent searches (newest first, at most 10), read from the phone each time `active`
+ * turns on, so a history cleared elsewhere (Settings) is not shown again. Changes go through the one store in
+ * order: a change made before the history has been read (a Book page's author link opens search mode and
+ * searches at once) adds to it instead of replacing it.
+ */
 export function useRecentSearches(memberId: string, active: boolean) {
   const [searches, setSearches] = useState<string[]>([]);
-  const current = useRef<string[]>([]);
-
-  const set = useCallback(
-    (next: string[]) => {
-      current.current = next;
-      setSearches(next);
-      void (next.length === 0 ? clearRecentSearches() : saveRecentSearches(memberId, next));
-    },
-    [memberId],
-  );
 
   useEffect(() => {
     if (!active) return;
     let stale = false;
-    void loadRecentSearches(memberId).then((loaded) => {
-      if (stale) return;
-      current.current = loaded;
-      setSearches(loaded);
+    void recentSearches.read(memberId).then((history) => {
+      if (!stale) setSearches(history);
     });
     return () => {
       stale = true;
     };
   }, [memberId, active]);
 
+  const change = (edit: (history: string[]) => string[]) => {
+    void recentSearches.change(memberId, edit).then(setSearches);
+  };
+
   return {
     searches,
     /** Records a submitted search at the top. */
-    add: (query: string) => set(addRecentSearch(current.current, query)),
-    remove: (query: string) => set(removeRecentSearch(current.current, query)),
-    clear: () => set([]),
+    add: (query: string) => change((history) => addRecentSearch(history, query)),
+    remove: (query: string) => change((history) => removeRecentSearch(history, query)),
+    clear: () => change(() => []),
   };
 }

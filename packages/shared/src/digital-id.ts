@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { DeskMember } from "./desk.ts";
+import { MINUTE_MS } from "./durations.ts";
 
 /**
  * The Digital ID: 12 digits, drawn as a Code 128 subset C barcode (ADR 0004).
@@ -63,6 +64,8 @@ export interface DeskSession {
 
 /** How long a desk session lasts after it starts or is last used. */
 export const DESK_SESSION_MINUTES = 10;
+/** `DESK_SESSION_MINUTES` in milliseconds. */
+export const DESK_SESSION_MS = DESK_SESSION_MINUTES * MINUTE_MS;
 
 /** The body of `POST /desk/members/identify`: who the Member is, and the desk session that lends to them. */
 export interface IdentifyMemberResponse {

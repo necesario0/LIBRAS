@@ -253,6 +253,24 @@ describe("Holds: seeing and cancelling them", () => {
     assert.deepEqual(holds[0]?.bookAuthors, ["Reyes, Ana"]);
   });
 
+  it("gives each Hold its Book's call number, or null when the Book has none", async () => {
+    const member = await createTestMember(h.api());
+    const [shelved, unshelved] = [await h.addBook("Held With Call Number"), await h.addBook("Held Without")] as [string, string];
+    await h.api().db.query("update public.books set lc_call_number = $2 where id = $1", [shelved, "PR6068 .O93 1997"]);
+    h.api().clock.set("2026-11-20T08:00:00.000Z");
+    const placed = await place(member, shelved);
+    assert.equal(placed.lcCallNumber, "PR6068 .O93 1997");
+    await place(member, unshelved);
+
+    assert.deepEqual(
+      new Map((await holdsOf(member)).map((hold) => [hold.bookId, hold.lcCallNumber])),
+      new Map([
+        [shelved, "PR6068 .O93 1997"],
+        [unshelved, null],
+      ]),
+    );
+  });
+
   it("cancelling takes the Member out of the queue and keeps everyone else's place", async () => {
     h.api().clock.set("2026-11-21T08:00:00.000Z");
     const bookId = await h.addBook("Queue Shrinks");

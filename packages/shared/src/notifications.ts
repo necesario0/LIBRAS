@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { libraryDayOf } from "./announcements.ts";
+import { DAY_MS, HOUR_MS, MINUTE_MS } from "./durations.ts";
 import { formatLibraryDate } from "./loans.ts";
 import { counted } from "./plural.ts";
 import { pushDestination } from "./push.ts";
@@ -87,9 +88,6 @@ export function bellLabel(unread: number): string {
   return unread > 0 ? `Notifications, ${unread} unread` : "Notifications";
 }
 
-const MINUTE_MS = 60_000;
-const HOUR_MS = 60 * MINUTE_MS;
-const DAY_MS = 24 * HOUR_MS;
 const WEEK_DAYS = 7;
 
 /**

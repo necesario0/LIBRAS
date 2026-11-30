@@ -8,14 +8,15 @@ import { api } from "../../src/api";
 import { ApiError } from "../../src/api/client";
 import { useAuth } from "../../src/auth/AuthContext";
 import { BellIcon } from "../../src/components/OutlineIcons";
-import { Toast } from "../../src/components/Toast";
+import { useToast } from "../../src/components/ToastProvider";
+import { useRefreshControl } from "../../src/hooks/useRefreshControl";
 import { useScreenTop } from "../../src/hooks/useScreenTop";
 import { PushedHeader } from "../../src/navigation/PushedHeader";
 import { NotificationRow } from "../../src/notifications/NotificationRow";
+import { useUnreadCount } from "../../src/notifications/UnreadNotifications";
 import { colors, fontFamily, fontSize, lineHeightFor, spacing } from "../../src/theme/tokens";
 
 const RING = 64;
-const TOAST_MS = 2500;
 
 type InboxState =
   | { status: "loading" }
@@ -28,7 +29,10 @@ type InboxState =
  * first (a page at a time as the list scrolls), each with an unread dot, its
  * title, line and how long ago. Tapping one marks it read and opens the screen
  * a tap on its push notification opens: My Books on Holds or Loans, or the
- * Announcement. With none, one line says what will show here.
+ * Announcement. With none, one line says what will show here. Pulling the
+ * list down reads the first page again, with what is read and unread now (a
+ * failure keeps the list and says so), and the unread count the Home bell
+ * shows; marking read sets that count from the API's answer.
  *
  * It needs no push notification setup: everything comes from the API.
  */
@@ -39,20 +43,16 @@ export default function NotificationsScreen() {
   const insets = useSafeAreaInsets();
   const [state, setState] = useState<InboxState>({ status: "loading" });
   const [markingAll, setMarkingAll] = useState(false);
-  const [toast, setToast] = useState<string | undefined>();
-  const toastTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const { showToast } = useToast();
+  const unreadCount = useUnreadCount();
   const opening = useRef(false);
   const requestRef = useRef(request);
   requestRef.current = request;
-
-  const showToast = useCallback((message: string) => {
-    clearTimeout(toastTimer.current);
-    setToast(message);
-    toastTimer.current = setTimeout(() => setToast(undefined), TOAST_MS);
-  }, []);
-  useEffect(() => () => clearTimeout(toastTimer.current), []);
+  // Counts each fresh read of the first page, so a later page that arrives after one is not added to it twice.
+  const firstPageReads = useRef(0);
 
   const load = useCallback(async () => {
+    firstPageReads.current += 1;
     setState({ status: "loading" });
     try {
       const page = await requestRef.current((accessToken) => api.getNotifications(accessToken));
@@ -66,12 +66,29 @@ export default function NotificationsScreen() {
     void load();
   }, [load]);
 
+  const refresh = useCallback(async () => {
+    firstPageReads.current += 1;
+    try {
+      const page = await requestRef.current((accessToken) => api.getNotifications(accessToken));
+      setState({ status: "loaded", notifications: page.notifications, nextCursor: page.nextCursor, loadingMore: false });
+    } catch (error) {
+      showToast({
+        message: error instanceof ApiError ? error.message : NOTIFICATION_MESSAGES.loadFailed,
+        bottom: insets.bottom + spacing.xxl,
+        testID: "notifications-toast",
+      });
+    }
+  }, [showToast, insets.bottom]);
+  const refreshControl = useRefreshControl([refresh, unreadCount.refresh]);
+
   const loadMore = async () => {
     if (state.status !== "loaded" || state.nextCursor === null || state.loadingMore) return;
     const cursor = state.nextCursor;
+    const read = firstPageReads.current;
     setState({ ...state, loadingMore: true });
     try {
       const page = await request((accessToken) => api.getNotifications(accessToken, cursor));
+      if (read !== firstPageReads.current) return;
       setState((current) =>
         current.status === "loaded"
           ? { status: "loaded", notifications: [...current.notifications, ...page.notifications], nextCursor: page.nextCursor, loadingMore: false }
@@ -97,8 +114,9 @@ export default function NotificationsScreen() {
     try {
       if (!notification.read) {
         try {
-          await request((accessToken) => api.markNotificationRead(accessToken, notification.id));
+          const { unread } = await request((accessToken) => api.markNotificationRead(accessToken, notification.id));
           showRead(new Set([notification.id]));
+          unreadCount.set(unread);
         } catch {
           // It stays unread; what it is about still opens.
         }
@@ -114,10 +132,11 @@ export default function NotificationsScreen() {
   const markAll = async () => {
     setMarkingAll(true);
     try {
-      await request((accessToken) => api.markAllNotificationsRead(accessToken));
+      const { unread } = await request((accessToken) => api.markAllNotificationsRead(accessToken));
       showRead("all");
+      unreadCount.set(unread);
     } catch {
-      showToast(NOTIFICATION_MESSAGES.markFailed);
+      showToast({ message: NOTIFICATION_MESSAGES.markFailed, bottom: insets.bottom + spacing.xxl, testID: "notifications-toast" });
     } finally {
       setMarkingAll(false);
     }
@@ -177,11 +196,10 @@ export default function NotificationsScreen() {
             </View>
           }
           showsVerticalScrollIndicator={false}
+          refreshControl={refreshControl}
           testID="notifications-list"
         />
       ) : null}
-
-      {toast === undefined ? null : <Toast message={toast} bottom={insets.bottom + spacing.xxl} testID="notifications-toast" />}
     </View>
   );
 }

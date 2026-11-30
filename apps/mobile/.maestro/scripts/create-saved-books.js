@@ -5,6 +5,7 @@
 //   visitorEmail, visitorPassword       the Visitor
 //   firstWord, firstTitle               the Book with a Copy available (saved first)
 //   secondWord, secondTitle             the Book with no Copy available (saved second)
+//   thirdBookId, thirdTitle             a Book the Member saves on another device (save-elsewhere.js)
 //
 // Needs the end-to-end API on port 3000 (npm run e2e starts it).
 const base = "http://127.0.0.1:3000";
@@ -49,6 +50,8 @@ const firstTitle = "The " + capitalize(firstWord) + " Keepsake";
 const secondTitle = "The " + capitalize(secondWord) + " Backlog";
 post("/e2e/books", { title: firstTitle, authors: ["Zxqy, Sara"], availableCopies: 2, onLoanCopies: 1 });
 post("/e2e/books", { title: secondTitle, authors: ["Zxqy, Tomas"], availableCopies: 0, onLoanCopies: 1 });
+const thirdTitle = "The " + capitalize(randomWord("zu")) + " Sampler";
+const thirdBook = post("/e2e/books", { title: thirdTitle, authors: ["Zxqy, Uma"], availableCopies: 1, onLoanCopies: 0 });
 
 output.email = student.email;
 output.password = student.password;
@@ -58,3 +61,5 @@ output.firstWord = firstWord;
 output.firstTitle = firstTitle;
 output.secondWord = secondWord;
 output.secondTitle = secondTitle;
+output.thirdBookId = thirdBook.id;
+output.thirdTitle = thirdTitle;

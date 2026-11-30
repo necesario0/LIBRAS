@@ -12,6 +12,7 @@
 //   email, password                the UMAK Student on the phone
 //   heldTitle                      the Book of the ready Hold
 //   loanTitle                      the Book of the Loan due tomorrow
+//   loanBookId                     its id, for notify-loan-overdue.js
 //   announcementTitle              the running Announcement
 //
 // Needs the end-to-end API on port 3000 (npm run e2e starts it).
@@ -83,4 +84,5 @@ output.email = student.email;
 output.password = student.password;
 output.heldTitle = heldTitle;
 output.loanTitle = loanTitle;
+output.loanBookId = lent.id;
 output.announcementTitle = announcementTitle;

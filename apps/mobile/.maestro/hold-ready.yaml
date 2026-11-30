@@ -2,9 +2,11 @@
 # Member. The Librarian records the return (the end-to-end API does it, as the
 # desk page would): the Hold becomes ready, and the app shows it with the end of
 # the Pickup Window in the Holds segment of My Books, which now opens on Holds,
-# and on the Book page; the My Books tab and its Holds segment get a dot. The
-# Member shows the Digital ID, the Librarian lends the set-aside Copy, and the
-# Hold is listed as borrowed, with the dot gone.
+# and on the Book page; the My Books tab and its Holds segment get a dot, and
+# Home names it in its circulation strip. Add to calendar opens the calendar app
+# on the end of the Pickup Window. The Member shows the Digital ID, the
+# Librarian lends the set-aside Copy, and the Hold is listed as borrowed, with
+# the dot gone.
 # Needs the end-to-end API on port 3000 (npm run e2e starts it).
 appId: ph.edu.umak.libras
 ---
@@ -17,22 +19,11 @@ appId: ph.edu.umak.libras
 - extendedWaitUntil:
     visible: "SIGN UP"
     timeout: 30000
-- tapOn:
-    id: welcome-sign-in
-- tapOn:
-    id: sign-in-email
-- retry:
-    maxRetries: 3
-    commands:
-      - eraseText: 80
-      - inputText: ${output.email}
-      - assertVisible: ${output.email}
-- tapOn:
-    id: sign-in-password
-- inputText: ${output.password}
-- hideKeyboard
-- tapOn:
-    id: sign-in-continue
+- runFlow:
+    file: subflows/sign-in.yaml
+    env:
+      EMAIL: ${output.email}
+      PASSWORD: ${output.password}
 
 # The Book's only Copy is out: the Member places a Hold.
 - extendedWaitUntil:
@@ -103,6 +94,15 @@ appId: ph.edu.umak.libras
 - assertNotVisible: "Waiting"
 - takeScreenshot: hold-ready-list
 
+# Add to calendar opens the phone's calendar app on the end of the Pickup Window.
+- runFlow:
+    file: subflows/add-to-calendar.yaml
+    env:
+      BUTTON_ID: hold-calendar
+      INDEX: 0
+      BACK_TO_ID: hold-pickup
+      SHOT: hold-ready-calendar
+
 # A ready Hold can be cancelled too: the app asks once more, in other words.
 - tapOn:
     id: hold-cancel
@@ -121,6 +121,30 @@ appId: ph.edu.umak.libras
       id: digital-id-code
     timeout: 15000
 - assertVisible: "Show this to the librarian"
+
+# Home names the ready Hold and the end of its Pickup Window in its circulation
+# strip, which opens the Holds segment.
+- runFlow: subflows/leave-search.yaml
+- tapOn:
+    id: tab-home
+- extendedWaitUntil:
+    visible:
+      id: home-strip-holds
+    timeout: 15000
+- assertVisible:
+    id: home-strip-holds-text
+    text: "1 hold ready for pickup - by ([A-Z][a-z]{2} )?[0-9]{1,2}:[0-9]{2} (AM|PM)( today)?"
+- assertNotVisible:
+    id: home-strip-loans
+- takeScreenshot: hold-ready-home-strip
+- tapOn:
+    id: home-strip-holds
+- extendedWaitUntil:
+    visible:
+      id: hold-pickup
+    timeout: 15000
+- assertVisible:
+    id: holds-segment
 
 # The Book page says until when the Copy is set aside, and leads to the Holds segment and to the Digital ID.
 - runFlow: subflows/leave-search.yaml

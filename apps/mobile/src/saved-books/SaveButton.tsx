@@ -16,7 +16,7 @@ export function SaveButton({ saved, onPress }: { saved: boolean; onPress: () => 
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ selected: saved }}
-      accessibilityLabel={saved ? "Saved. Remove from Saved books" : "Save this Book"}
+      accessibilityLabel={saved ? "Saved. Remove from Saved books" : "Save this book"}
       onPress={onPress}
       style={styles.target}
       testID="book-save"

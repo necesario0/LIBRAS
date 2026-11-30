@@ -5,6 +5,7 @@ import { myBooksAttention } from "@libras/shared";
 import type { MyBooksAttention } from "@libras/shared";
 import { api } from "../api";
 import { useAuth } from "../auth/AuthContext";
+import { useOfflineList } from "../cache/useOfflineList";
 import type { HoldsState } from "../holds/useHolds";
 import type { LoansState } from "../loans/useLoans";
 import { useFetch } from "../hooks/useFocusedFetch";
@@ -31,12 +32,15 @@ const MyBooksContext = createContext<MyBooksValue | undefined>(undefined);
  * The Member's Loans and Holds for the tabs: one copy shared by the My Books
  * screen and the dot on its tab, so the two never disagree. The tabs layout
  * mounts it and calls `reload` whenever a tab comes into focus; it also
- * reloads when the app comes back to the foreground.
+ * reloads when the app comes back to the foreground. When the library service
+ * cannot be reached, both show the last answer kept on the phone, marked
+ * `offline`.
  */
 export function MyBooksProvider({ children }: { children: ReactNode }) {
   const { request } = useAuth();
-  const loans = useFetch(request, api.getLoans, "Your borrowed Books could not be loaded. Please try again.");
-  const holds = useFetch(request, api.getHolds, "Your Holds could not be loaded. Please try again.");
+  // Kept on the phone, so My Books still reads in a dead spot of the library's Wi-Fi.
+  const loans = useFetch({ request, fetch: api.getLoans, failure: "Your borrowed books could not be loaded. Please try again.", offline: useOfflineList("loans") });
+  const holds = useFetch({ request, fetch: api.getHolds, failure: "Your holds could not be loaded. Please try again.", offline: useOfflineList("holds") });
   const reloadLoans = loans.reload;
   const reloadHolds = holds.reload;
 

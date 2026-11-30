@@ -1,0 +1,113 @@
+# A UMAK Student with a Book out and six returned Loans opens My Books. The
+# Returned history is folded under its header while a Loan is out; tapping the
+# header opens it, with a search over the returned Loans (more than five) by a
+# word of the Book or its author, on the phone. A search that finds nothing says
+# so, and clearing it lists them all again.
+# Needs the end-to-end API on port 3000 (npm run e2e starts it).
+appId: ph.edu.umak.libras
+---
+- launchApp:
+    clearState: true
+- runScript: scripts/create-returned-history.js
+
+# The UMAK Student signs in. The emulator sometimes doubles the first character
+# typed after a tap: check and retype.
+- extendedWaitUntil:
+    visible: "SIGN UP"
+    timeout: 30000
+- runFlow:
+    file: subflows/sign-in.yaml
+    env:
+      EMAIL: ${output.email}
+      PASSWORD: ${output.password}
+- extendedWaitUntil:
+    visible:
+      id: tab-my-books
+    timeout: 20000
+
+# With a Loan out, the Returned history is folded: only its header shows.
+- runFlow: subflows/leave-search.yaml
+- tapOn:
+    id: tab-my-books
+- extendedWaitUntil:
+    visible:
+      id: loans-current
+    timeout: 15000
+- assertVisible: ${output.currentTitle}
+- assertVisible:
+    id: loans-past-count
+    text: "Returned · 6"
+- assertNotVisible: ${output.findTitle}
+- assertNotVisible:
+    id: loans-past-search
+- assertNotVisible:
+    id: loan-returned
+- takeScreenshot: returned-history-folded
+
+# Tapping the header opens it, with the search.
+- tapOn:
+    id: loans-past-toggle
+- scrollUntilVisible:
+    element:
+      id: loans-past-search
+    direction: DOWN
+- scrollUntilVisible:
+    element: ${output.findTitle}
+    direction: DOWN
+- takeScreenshot: returned-history-open
+
+# A word of one Book's title finds it alone.
+- tapOn:
+    id: loans-past-search
+- inputText: ${output.findWord}
+- hideKeyboard
+- extendedWaitUntil:
+    visible: ${output.findTitle}
+    timeout: 5000
+- assertNotVisible: ${output.otherTitle}
+- assertVisible: ${output.currentTitle}
+- takeScreenshot: returned-history-found
+
+# So does its author's surname.
+- tapOn:
+    id: loans-past-search-clear
+- tapOn:
+    id: loans-past-search
+- inputText: ${output.findAuthor}
+- hideKeyboard
+- extendedWaitUntil:
+    visible: ${output.findTitle}
+    timeout: 5000
+- assertNotVisible: ${output.otherTitle}
+
+# A search that finds nothing says so; clearing it lists them all again.
+- tapOn:
+    id: loans-past-search-clear
+- tapOn:
+    id: loans-past-search
+- inputText: "zzqqxxnothing"
+- hideKeyboard
+- extendedWaitUntil:
+    visible:
+      id: loans-past-no-match
+    timeout: 5000
+- assertVisible: "No returned books match “zzqqxxnothing”."
+- takeScreenshot: returned-history-no-match
+- tapOn:
+    id: loans-past-search-clear
+- assertNotVisible:
+    id: loans-past-no-match
+- scrollUntilVisible:
+    element: ${output.otherTitle}
+    direction: DOWN
+
+# Tapping the header again folds it.
+- scrollUntilVisible:
+    element:
+      id: loans-past-toggle
+    direction: UP
+- tapOn:
+    id: loans-past-toggle
+- assertNotVisible:
+    id: loans-past-search
+- assertNotVisible: ${output.findTitle}

@@ -14,5 +14,5 @@ export type ClearanceState = FetchState<ClearanceResponse>;
  * cleared and why not.
  */
 export function useClearance(request: AuthorizedRequest) {
-  return useFocusedFetch(request, api.getClearance, "Your Clearance could not be loaded. Please try again.");
+  return useFocusedFetch({ request, fetch: api.getClearance, failure: "Your clearance could not be loaded. Please try again." });
 }

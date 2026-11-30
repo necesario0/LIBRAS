@@ -9,10 +9,14 @@ import type { ClearanceState } from "./useClearance";
 interface ClearancePanelProps {
   state: ClearanceState;
   onRetry: () => void;
+  /** Opens the Book page of a Loan still out or of an unsettled Fine. */
+  onOpenBook: (bookId: string) => void;
 }
 
 interface LineProps {
   testID: string;
+  /** Opens the Book; none when the API is from before Clearance named the Book. */
+  onPress: (() => void) | undefined;
   title: string;
   note: string;
   /** The note in red: the Loan is overdue. */
@@ -21,10 +25,16 @@ interface LineProps {
   amountCentavos?: number;
 }
 
-/** One Loan still out or one unsettled Fine: the Book, then the Copy and the dates, with the amount for a Fine. */
-function Line({ testID, title, note, alert = false, amountCentavos }: LineProps) {
+/** One Loan still out or one unsettled Fine: the Book, then the Copy and the dates, with the amount for a Fine. Tapping it opens the Book. */
+function Line({ testID, onPress, title, note, alert = false, amountCentavos }: LineProps) {
   return (
-    <View style={styles.line} testID={testID}>
+    <Pressable
+      accessibilityRole={onPress === undefined ? undefined : "button"}
+      disabled={onPress === undefined}
+      onPress={onPress}
+      style={styles.line}
+      testID={testID}
+    >
       <View style={styles.lineText}>
         <Text style={styles.lineTitle} numberOfLines={2}>
           {title}
@@ -32,12 +42,22 @@ function Line({ testID, title, note, alert = false, amountCentavos }: LineProps)
         <Text style={[styles.lineNote, alert && styles.overdue]}>{note}</Text>
       </View>
       {amountCentavos === undefined ? null : <Text style={styles.amount}>{formatPesos(amountCentavos)}</Text>}
-    </View>
+    </Pressable>
   );
 }
 
-function Blockers({ clearance, goodStanding }: { clearance: Clearance; goodStanding: GoodStanding }) {
+function Blockers({
+  clearance,
+  goodStanding,
+  onOpenBook,
+}: {
+  clearance: Clearance;
+  goodStanding: GoodStanding;
+  onOpenBook: (bookId: string) => void;
+}) {
   const { loansOut, unsettledFines } = clearance;
+  // A string only: an API from before Clearance named the Book sends no bookId at all.
+  const opener = ({ bookId }: { bookId?: string }) => (typeof bookId === "string" ? () => onOpenBook(bookId) : undefined);
   return (
     <View style={styles.details}>
       {goodStanding.inGoodStanding ? (
@@ -54,6 +74,7 @@ function Blockers({ clearance, goodStanding }: { clearance: Clearance; goodStand
             <Line
               key={loan.loanId}
               testID={`profile-clearance-loan-${loan.loanId}`}
+              onPress={opener(loan)}
               title={loan.bookTitle}
               note={`Copy ${loan.accessionNumber} · ${loan.overdue ? "overdue, was due" : "due"} ${formatLoanDueAt(loan.dueAt)}`}
               alert={loan.overdue}
@@ -68,6 +89,7 @@ function Blockers({ clearance, goodStanding }: { clearance: Clearance; goodStand
             <Line
               key={fine.loanId}
               testID={`profile-clearance-fine-${fine.loanId}`}
+              onPress={opener(fine)}
               title={fine.bookTitle}
               note={`Copy ${fine.accessionNumber} · ${counted(fine.daysLate, "day")} late, returned ${formatLibraryDate(fine.returnedAt)}`}
               amountCentavos={fine.amountCentavos}
@@ -87,8 +109,9 @@ function Blockers({ clearance, goodStanding }: { clearance: Clearance; goodStand
  * and the unsettled Fines in the way; a Member who is not in Good standing
  * (which only a Member who is not cleared can be) reads first why they cannot
  * borrow, place a Hold or renew. The API works both out; this only shows them.
+ * Tapping a Loan or a Fine opens its Book page.
  */
-export function ClearancePanel({ state, onRetry }: ClearancePanelProps) {
+export function ClearancePanel({ state, onRetry, onOpenBook }: ClearancePanelProps) {
   const loaded = state.status === "loaded" ? state : undefined;
   const clearance = loaded?.clearance;
   const pill: { label: string; tone: PillTone } | undefined =
@@ -127,7 +150,7 @@ export function ClearancePanel({ state, onRetry }: ClearancePanelProps) {
           </Text>
         </View>
       ) : (
-        <Blockers clearance={loaded.clearance} goodStanding={loaded.goodStanding} />
+        <Blockers clearance={loaded.clearance} goodStanding={loaded.goodStanding} onOpenBook={onOpenBook} />
       )}
     </View>
   );

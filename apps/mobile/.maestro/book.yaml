@@ -14,22 +14,11 @@ appId: ph.edu.umak.libras
 - extendedWaitUntil:
     visible: "SIGN UP"
     timeout: 30000
-- tapOn:
-    id: welcome-sign-in
-- tapOn:
-    id: sign-in-email
-- retry:
-    maxRetries: 3
-    commands:
-      - eraseText: 80
-      - inputText: ${output.email}
-      - assertVisible: ${output.email}
-- tapOn:
-    id: sign-in-password
-- inputText: ${output.password}
-- hideKeyboard
-- tapOn:
-    id: sign-in-continue
+- runFlow:
+    file: subflows/sign-in.yaml
+    env:
+      EMAIL: ${output.email}
+      PASSWORD: ${output.password}
 - extendedWaitUntil:
     visible:
       id: search-(open|input)
@@ -88,6 +77,10 @@ appId: ph.edu.umak.libras
       id: book-sheet
     timeout: 15000
 - assertVisible: "None available"
+# The queue line: nobody waits, and no Loan of its Copy has a due date to tell.
+- assertVisible:
+    id: book-queue
+    text: "No one waiting"
 - takeScreenshot: book-none-available
 - tapOn:
     id: book-close
@@ -114,9 +107,12 @@ appId: ph.edu.umak.libras
 - assertVisible:
     id: book-detail-title
     text: ${output.longTitle}
+# Each author is a link of its own, all but the last followed by a semicolon.
 - assertVisible:
     id: book-detail-authors
-    text: ${output.longAuthors}
+- assertVisible: "${output.longAuthor1};"
+- assertVisible: "${output.longAuthor2};"
+- assertVisible: ${output.longAuthor3}
 - assertVisible: ${output.longEdition}
 - assertVisible: "2021"
 - assertVisible: "2 of 3 available"
@@ -130,22 +126,11 @@ appId: ph.edu.umak.libras
     timeout: 20000
 
 # A Visitor sees the Book and is told they cannot borrow.
-- tapOn:
-    id: welcome-sign-in
-- tapOn:
-    id: sign-in-email
-- retry:
-    maxRetries: 3
-    commands:
-      - eraseText: 80
-      - inputText: ${output.visitorEmail}
-      - assertVisible: ${output.visitorEmail}
-- tapOn:
-    id: sign-in-password
-- inputText: ${output.visitorPassword}
-- hideKeyboard
-- tapOn:
-    id: sign-in-continue
+- runFlow:
+    file: subflows/sign-in.yaml
+    env:
+      EMAIL: ${output.visitorEmail}
+      PASSWORD: ${output.visitorPassword}
 - extendedWaitUntil:
     visible:
       id: search-(open|input)

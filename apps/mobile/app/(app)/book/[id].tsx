@@ -1,24 +1,27 @@
-import { useLocalSearchParams } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Animated, BackHandler, PanResponder, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { bookSheetSnapBounds, clampBookSheetTop, resolveBookSheetRelease } from "@libras/shared";
-import type { BookSheetPosition } from "@libras/shared";
+import { CITATION_STYLE_LABELS, bookSheetSnapBounds, clampBookSheetTop, resolveBookSheetRelease } from "@libras/shared";
+import type { BookSheetPosition, Subject } from "@libras/shared";
 import { useAuth, useMember } from "../../../src/auth/AuthContext";
-import { BookInfo } from "../../../src/book/BookInfo";
+import { BOOK_TOAST_ID, BookInfo } from "../../../src/book/BookInfo";
+import { CitationSheet } from "../../../src/book/CitationSheet";
+import { OfflineBookSummary } from "../../../src/book/OfflineBookSummary";
+import { OtherEditions } from "../../../src/book/OtherEditions";
+import { useCopy } from "../../../src/book/useCopy";
 import { useBook } from "../../../src/catalog/useBook";
 import { useClearance } from "../../../src/clearance/useClearance";
 import { Button } from "../../../src/components/Button";
-import { Toast } from "../../../src/components/Toast";
+import { OfflineStrip } from "../../../src/components/OfflineStrip";
+import { useToast } from "../../../src/components/ToastProvider";
 import { CloseIcon } from "../../../src/components/icons";
 import { useGoBack } from "../../../src/hooks/useGoBack";
 import { HoldAction } from "../../../src/holds/HoldAction";
 import { BorrowAction } from "../../../src/loans/BorrowAction";
+import { useLoans } from "../../../src/loans/useLoans";
 import { SaveAction } from "../../../src/saved-books/SaveAction";
 import { colors, fontFamily, fontSize, radii, spacing } from "../../../src/theme/tokens";
-
-/** How long the message after saving or removing stays. */
-const MESSAGE_MS = 2500;
 
 /**
  * A Book, opened from a search result or shelf: the Figma "Book detail" sheet
@@ -31,6 +34,18 @@ const MESSAGE_MS = 2500;
  * (drag, the close button, the dimmed area, Android's back button) slides the
  * sheet down first, so the dimming fades out instead of sliding off with the
  * screen.
+ *
+ * An author or the Subject pill leads to Home's search (the sheet slides away
+ * first): the author searched, or the Subject browsed. Another edition opens
+ * in place of this sheet, so sheets never stack.
+ *
+ * When the library service cannot be reached, the sheet shows the page kept on
+ * the phone (one of the last 30 opened) under an "Offline - last updated ..."
+ * strip, or a summary (title, authors, call number) of a Book the Member has
+ * saved, borrowed or held. A kept page still says the Member has the Book out
+ * or holds it, from the Loans and Holds kept on the phone. Save, Borrow and
+ * Hold still go to the library service and say so when they cannot reach it:
+ * nothing is written offline.
  */
 export default function BookScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -38,19 +53,18 @@ export default function BookScreen() {
   const { request } = useAuth();
   const { height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  const { state, retry } = useBook(request, id);
+  const { state, retry, refresh } = useBook(request, id, member.id);
   // Whether the Member may borrow or place a Hold now; until it loads (or if it fails) the actions show as usual.
   const { state: standing } = useClearance(request);
   const goodStanding = standing.status === "loaded" ? standing.goodStanding : undefined;
+  // The Member's Loans and Loan Policy, for Borrow and Hold (and whether this Book is already out with them).
+  const { state: loans } = useLoans(request);
   const close = useGoBack();
-  const [message, setMessage] = useState<string | undefined>(undefined);
-  const messageTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const showMessage = useCallback((text: string) => {
-    clearTimeout(messageTimer.current);
-    setMessage(text);
-    messageTimer.current = setTimeout(() => setMessage(undefined), MESSAGE_MS);
-  }, []);
-  useEffect(() => () => clearTimeout(messageTimer.current), []);
+  const router = useRouter();
+  const { showToast } = useToast();
+  const showMessage = useCallback((text: string) => showToast({ message: text, testID: BOOK_TOAST_ID }), [showToast]);
+  const copy = useCopy(BOOK_TOAST_ID);
+  const [citing, setCiting] = useState(false);
 
   const bounds = useMemo(() => bookSheetSnapBounds(height), [height]);
   const [position, setPosition] = useState<Exclude<BookSheetPosition, "closed">>("default");
@@ -66,6 +80,8 @@ export default function BookScreen() {
   const closingRef = useRef(false);
   const closeRef = useRef(close);
   closeRef.current = close;
+  // Where the sheet goes once it has slid away, when a link leads elsewhere: undefined goes back.
+  const leaveToRef = useRef<(() => void) | undefined>(undefined);
 
   useEffect(() => {
     const sub = sheetTop.addListener(({ value }) => {
@@ -88,7 +104,7 @@ export default function BookScreen() {
         if (closingRef.current) return;
         closingRef.current = true;
         Animated.timing(sheetTop, { toValue: b.closedTop, duration: 180, useNativeDriver: false }).start(() => {
-          closeRef.current();
+          (leaveToRef.current ?? closeRef.current)();
         });
         return;
       }
@@ -101,6 +117,12 @@ export default function BookScreen() {
   );
 
   const dismiss = useCallback(() => snapTo("closed"), [snapTo]);
+
+  /** Slides the sheet away, then opens Home's search with these words or this Subject. */
+  const leaveToSearch = (params: { author: string } | { subject: Subject }) => {
+    leaveToRef.current = () => router.dismissTo({ pathname: "/home", params });
+    dismiss();
+  };
 
   useEffect(() => {
     const sub = BackHandler.addEventListener("hardwareBackPress", () => {
@@ -179,7 +201,14 @@ export default function BookScreen() {
           <View style={styles.grabber} />
           <View style={styles.top}>
             {state.status === "loaded" ? (
-              <SaveAction bookId={state.book.id} accountType={member.accountType} initiallySaved={state.saved} onMessage={showMessage} />
+              <SaveAction
+                bookId={state.book.id}
+                accountType={member.accountType}
+                initiallySaved={state.saved}
+                onMessage={showMessage}
+                onSaved={() => void refresh()}
+                offline={state.offline !== undefined}
+              />
             ) : null}
             <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={dismiss} hitSlop={8} testID="book-close">
               <CloseIcon />
@@ -196,11 +225,29 @@ export default function BookScreen() {
             showsVerticalScrollIndicator={false}
           >
             {state.status === "loading" ? <ActivityIndicator color={colors.primary} style={styles.spinner} testID="book-loading" /> : null}
+            <OfflineStrip state={state} testID="book-offline" />
+            {state.status === "summary" ? <OfflineBookSummary summary={state.summary} onRetry={retry} /> : null}
             {state.status === "loaded" ? (
               <>
-                <BookInfo book={state.book} accountType={member.accountType} />
-                <BorrowAction book={state.book} accountType={member.accountType} goodStanding={goodStanding} />
-                <HoldAction book={state.book} accountType={member.accountType} goodStanding={goodStanding} />
+                <BookInfo
+                  book={state.book}
+                  accountType={member.accountType}
+                  onAuthor={(author) => leaveToSearch({ author })}
+                  onSubject={(subject) => leaveToSearch({ subject })}
+                  onCopyCitation={() => setCiting(true)}
+                />
+                <BorrowAction book={state.book} accountType={member.accountType} goodStanding={goodStanding} loans={loans} />
+                <HoldAction book={state.book} accountType={member.accountType} goodStanding={goodStanding} loans={loans} onPlaced={() => void refresh()} />
+                <OtherEditions editions={state.book.otherEditions} onOpen={(other) => router.replace({ pathname: "/book/[id]", params: { id: other } })} />
+                <CitationSheet
+                  book={state.book}
+                  visible={citing}
+                  onClose={() => setCiting(false)}
+                  onPick={(style, text) => {
+                    setCiting(false);
+                    void copy(text, `${CITATION_STYLE_LABELS[style]} citation copied`);
+                  }}
+                />
               </>
             ) : null}
             {state.status === "missing" ? (
@@ -223,7 +270,6 @@ export default function BookScreen() {
             ) : null}
           </ScrollView>
         </View>
-        {message === undefined ? null : <Toast message={message} bottom={insets.bottom + spacing.xl} testID="book-toast" />}
       </Animated.View>
     </View>
   );

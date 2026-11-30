@@ -1,9 +1,11 @@
-import { useEffect, useRef } from "react";
-import { isCurrentLoan } from "@libras/shared";
-import type { Loan, MyLoansResponse } from "@libras/shared";
+import { useFocusEffect } from "expo-router";
+import { useCallback, useEffect, useRef } from "react";
+import { DESK_SESSION_MS, deskSessionLoans, isCurrentLoan } from "@libras/shared";
+import type { DeskSessionLoan, Loan, MyLoansResponse } from "@libras/shared";
 import { api } from "../api";
 import { ApiError } from "../api/client";
 import type { AuthorizedRequest } from "../auth/authorized-request";
+import { useOfflineList } from "../cache/useOfflineList";
 import { useFocusedFetch } from "../hooks/useFocusedFetch";
 import type { FetchState } from "../hooks/useFocusedFetch";
 
@@ -18,10 +20,13 @@ export function currentLoans(loans: readonly Loan[]): Loan[] {
 /**
  * The Member's Loans. They are fetched when the screen comes into focus (so
  * Home shows a Loan confirmed while another screen was open) and again on
- * `reload`. A failed refresh keeps the Loans already shown.
+ * `reload`. A failed refresh keeps the Loans already shown. Where the library
+ * service cannot be reached, they are the Loans kept on the phone (the same
+ * copy My Books keeps), marked `offline`, so a Book page opened offline still
+ * says the Member has the Book out.
  */
 export function useLoans(request: AuthorizedRequest) {
-  return useFocusedFetch(request, api.getLoans, "Your borrowed Books could not be loaded. Please try again.");
+  return useFocusedFetch({ request, fetch: api.getLoans, failure: "Your borrowed books could not be loaded. Please try again.", offline: useOfflineList("loans") });
 }
 
 /** A refusal or failure as words the Member can read. */
@@ -87,4 +92,40 @@ export function useNewLoan(request: AuthorizedRequest, onLoan: (loan: Loan) => v
       clearTimeout(timer);
     };
   }, []);
+}
+
+/**
+ * The Loans of the Desk session that opened Successfully Borrowed with
+ * `anchorLoanId` (`deskSessionLoans`), kept live: while the screen is in focus
+ * it asks the API again every few seconds, so each Copy the Librarian confirms
+ * next is stacked onto the screen. It stops on blur, and once
+ * `DESK_SESSION_MINUTES` have passed since the screen opened or the Desk
+ * session's last Loan arrived (each Loan moves the Desk session's end on).
+ */
+export function useDeskSessionLoans(request: AuthorizedRequest, anchorLoanId: string): { state: LoansState; session: DeskSessionLoan[] } {
+  const { state, reload } = useLoans(request);
+  const session = state.status === "loaded" ? deskSessionLoans(state.loans, anchorLoanId) : [];
+  const count = session.length;
+  const watchUntil = useRef(Date.now() + DESK_SESSION_MS);
+  useEffect(() => {
+    watchUntil.current = Date.now() + DESK_SESSION_MS;
+  }, [count]);
+
+  useFocusEffect(
+    useCallback(() => {
+      let stopped = false;
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const next = () => {
+        if (stopped || Date.now() >= watchUntil.current) return;
+        timer = setTimeout(() => void reload().finally(next), WATCH_INTERVAL_MS);
+      };
+      next();
+      return () => {
+        stopped = true;
+        clearTimeout(timer);
+      };
+    }, [reload]),
+  );
+
+  return { state, session };
 }

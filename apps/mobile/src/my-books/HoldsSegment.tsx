@@ -3,11 +3,15 @@ import { ActivityIndicator, Text, View } from "react-native";
 import { isActiveHold } from "@libras/shared";
 import type { GoodStanding, Hold } from "@libras/shared";
 import { useAuth } from "../auth/AuthContext";
+import { useAddToCalendar } from "../calendar/addToCalendar";
 import { Button } from "../components/Button";
+import { OfflineStrip } from "../components/OfflineStrip";
 import { ClockIcon } from "../components/OutlineIcons";
 import { HoldRow } from "../holds/HoldRow";
 import { cancelHold, holdFailureMessage } from "../holds/useHolds";
 import type { HoldsState } from "../holds/useHolds";
+import { useTabBarSpace } from "../navigation/FloatingTabBar";
+import { useOpenBook } from "../navigation/useOpenBook";
 import { StandingNotice } from "../standing/StandingNotice";
 import { colors, radii } from "../theme/tokens";
 import { EmptyState } from "./EmptyState";
@@ -17,7 +21,7 @@ import { panelStyles as styles } from "./panelStyles";
  * The Holds segment of My Books (the Tier 2 My Holds screen): the Member's
  * Holds in two groups, Active (waiting, ready for pickup) and Past (borrowed,
  * expired, cancelled). A ready Hold shows the end of its Pickup Window and the
- * way to the Digital ID; a waiting or ready Hold can be cancelled.
+ * way to the Digital ID and Add to calendar; a waiting or ready Hold can be cancelled.
  */
 export function HoldsSegment({
   state,
@@ -37,17 +41,20 @@ export function HoldsSegment({
     } catch (error) {
       // The Hold may have changed since the list was loaded: show the refusal, then the truth.
       void reload();
-      throw new Error(holdFailureMessage(error, "Your Hold could not be cancelled. Please try again."), { cause: error });
+      throw new Error(holdFailureMessage(error, "Your hold could not be cancelled. Please try again."), { cause: error });
     }
     await reload();
   };
   const showDigitalId = () => router.navigate("/digital-id");
+  const openBook = useOpenBook();
+  const calendar = useAddToCalendar(useTabBarSpace());
 
   const active = state.status === "loaded" ? state.holds.filter((hold) => isActiveHold(hold.status)) : [];
   const past = state.status === "loaded" ? state.holds.filter((hold) => !isActiveHold(hold.status)) : [];
 
   return (
     <View style={styles.segment} testID="holds-segment">
+      <OfflineStrip state={state} testID="holds-offline" />
       {state.status === "loading" ? <ActivityIndicator color={colors.primary} style={styles.spinner} testID="holds-loading" /> : null}
 
       {state.status === "error" ? (
@@ -82,7 +89,7 @@ export function HoldsSegment({
         <View testID="holds-active">
           <Text style={styles.section}>Active</Text>
           {active.map((hold) => (
-            <HoldRow key={hold.id} hold={hold} onCancel={cancel} onShowDigitalId={showDigitalId} />
+            <HoldRow key={hold.id} hold={hold} onCancel={cancel} onShowDigitalId={showDigitalId} onOpenBook={openBook} onAddToCalendar={calendar.hold} />
           ))}
         </View>
       ) : null}
@@ -91,7 +98,7 @@ export function HoldsSegment({
         <View testID="holds-past">
           <Text style={styles.section}>Past</Text>
           {past.map((hold) => (
-            <HoldRow key={hold.id} hold={hold} onCancel={cancel} onShowDigitalId={showDigitalId} />
+            <HoldRow key={hold.id} hold={hold} onCancel={cancel} onShowDigitalId={showDigitalId} onOpenBook={openBook} onAddToCalendar={calendar.hold} />
           ))}
         </View>
       ) : null}

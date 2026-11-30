@@ -9,6 +9,8 @@
 export interface UnsettledFine {
   /** The id of the Loan the Fine is on, which names the Fine. */
   loanId: string;
+  /** The Book the Copy belongs to, so the app can open its Book page. */
+  bookId: string;
   bookTitle: string;
   accessionNumber: string;
   /** What the Member owes, in centavos. */
@@ -22,6 +24,8 @@ export interface UnsettledFine {
 /** A Loan whose Copy is still out. */
 export interface ClearanceLoan {
   loanId: string;
+  /** The Book the Copy belongs to, so the app can open its Book page. */
+  bookId: string;
   bookTitle: string;
   accessionNumber: string;
   /** The end of the day the Copy is due, ISO 8601. */
