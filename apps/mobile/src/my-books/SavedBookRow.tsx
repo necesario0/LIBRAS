@@ -20,8 +20,7 @@ interface SavedBookRowProps {
  */
 export function SavedBookRow({ book, onOpen, onRemove }: SavedBookRowProps) {
   const available = book.availableCopies > 0;
-  // A string only: an API from before the call number was added sends none (undefined).
-  const { lcCallNumber }: { lcCallNumber?: string | null } = book;
+  const { lcCallNumber } = book;
   return (
     <View style={styles.row} testID={`saved-${book.bookId}`}>
       <Pressable accessibilityRole="button" onPress={() => onOpen(book)} style={styles.open} testID="saved-open">
@@ -33,7 +32,7 @@ export function SavedBookRow({ book, onOpen, onRemove }: SavedBookRowProps) {
           <Text style={styles.authors} numberOfLines={1}>
             {book.authors.length > 0 ? book.authors.join("; ") : "Unknown author"}
           </Text>
-          {typeof lcCallNumber === "string" && lcCallNumber !== "" ? (
+          {lcCallNumber !== null && lcCallNumber !== "" ? (
             <Text style={styles.callNumber} accessibilityLabel={`Call number ${lcCallNumber}`} testID="saved-call-number">
               <Text style={styles.callNumberLabel}>CALL NO. </Text>
               {lcCallNumber}

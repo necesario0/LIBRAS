@@ -9,9 +9,8 @@ import { colors, fontFamily, fontSize, lineHeightFor } from "../theme/tokens";
  * edition, authors, year and availability). Tapping one opens it in place of
  * this page (`onOpen`), so Book sheets never stack. Nothing when there are none.
  */
-export function OtherEditions({ editions, onOpen }: { editions: readonly BookSearchResult[] | undefined; onOpen: (id: string) => void }) {
-  // An API from before #85 sends no other editions at all.
-  if (editions === undefined || editions.length === 0) return null;
+export function OtherEditions({ editions, onOpen }: { editions: readonly BookSearchResult[]; onOpen: (id: string) => void }) {
+  if (editions.length === 0) return null;
   return (
     <View testID="book-other-editions">
       <Text style={styles.heading} accessibilityRole="header">

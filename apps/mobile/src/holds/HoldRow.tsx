@@ -76,8 +76,7 @@ export function HoldRow({ hold, onCancel, onShowDigitalId, onOpenBook, onAddToCa
         <StatusPill label={HOLD_STATUS_LABELS[hold.status]} tone={PILL_TONES[hold.status]} testID="hold-status" />
       </Pressable>
 
-      {/* A number only: an API from before the place in line was added sends no queuePosition at all. */}
-      {hold.status === "waiting" && typeof hold.queuePosition === "number" ? (
+      {hold.status === "waiting" && hold.queuePosition !== null ? (
         <View style={styles.queue} testID="hold-queue">
           <Text style={styles.queueTitle} testID="hold-queue-position">
             {holdPlaceInLine(hold.queuePosition)}

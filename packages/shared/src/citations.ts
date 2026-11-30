@@ -29,10 +29,10 @@ const sentence = (text: string) => {
   return /[?!]$/.test(trimmed) ? trimmed : `${trimmed}.`;
 };
 
-/** The publisher without a trailing period, or null when the catalog has none (or an API from before #85 sent none). */
+/** The publisher without a trailing period, or null when the catalog has none. */
 function publisherOf(book: CitedBook): string | null {
-  const publisher = (book.publisher as string | null | undefined) ?? "";
-  return bare(publisher) === "" ? null : bare(publisher);
+  const publisher = bare(book.publisher ?? "");
+  return publisher === "" ? null : publisher;
 }
 
 /** "Surname, Given, Suffix" into its parts; a name with no comma has only a surname. */

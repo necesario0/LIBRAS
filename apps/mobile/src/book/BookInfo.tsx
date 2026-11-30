@@ -61,9 +61,7 @@ export function BookInfo({
 }) {
   const available = book.availableCopies > 0;
   const copy = useCopy(BOOK_TOAST_ID);
-  // A number only: an API from before #85 sends no queue counts at all (as with a Hold's queuePosition).
-  const { waitingHoldCount }: { waitingHoldCount?: number } = book;
-  const queue = typeof waitingHoldCount === "number" ? bookQueueLabel(book, new Date()) : null;
+  const queue = bookQueueLabel(book, new Date());
   const subject = book.subject;
   return (
     <>

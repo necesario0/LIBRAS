@@ -1,7 +1,7 @@
-import { catalogSearchQueryString } from "@libras/shared";
+import { bookDetailResponseSchema, catalogSearchQueryString, myHoldsResponseSchema, myLoansResponseSchema, mySavedBooksResponseSchema } from "@libras/shared";
 import type {
+  AnswerSchema,
   ApiErrorBody,
-  BookDetailResponse,
   CancelHoldResponse,
   CatalogSearchFilters,
   CatalogSearchResponse,
@@ -18,10 +18,7 @@ import type {
   MemberLoanPolicyResponse,
   MemberMeResponse,
   MemberSignInResponse,
-  MyHoldsResponse,
-  MyLoansResponse,
   MyNotificationsResponse,
-  MySavedBooksResponse,
   NotificationsUnreadResponse,
   PasswordResetRequestedResponse,
   PlaceHoldResponse,
@@ -70,6 +67,10 @@ function isErrorBody(value: unknown): value is ApiErrorBody {
   );
 }
 
+function unexpectedResponse(status: number): ApiError {
+  return new ApiError(status, "unexpected_response", "The library service sent an unexpected reply. Please try again.");
+}
+
 export interface ApiClientOptions {
   baseUrl: string;
   fetch?: typeof fetch;
@@ -101,9 +102,16 @@ export function createApiClient({ baseUrl, fetch: fetchImpl = fetch, timeoutMs =
     }
     if (!response.ok) {
       if (isErrorBody(body)) throw new ApiError(response.status, body.error.code, body.error.message);
-      throw new ApiError(response.status, "unexpected_response", "The library service sent an unexpected reply. Please try again.");
+      throw unexpectedResponse(response.status);
     }
     return body as T;
+  }
+
+  /** `request` for an answer the app keeps on the phone: parsed with its schema, which fills what an older hosted API does not send yet. */
+  async function requestParsed<T>(schema: AnswerSchema<T>, path: string, init: RequestInit = {}): Promise<T> {
+    const parsed = schema.safeParse(await request<unknown>(path, init));
+    if (!parsed.success) throw unexpectedResponse(200);
+    return parsed.data;
   }
 
   const bearer = (accessToken: string) => ({ Authorization: `Bearer ${accessToken}` });
@@ -136,19 +144,19 @@ export function createApiClient({ baseUrl, fetch: fetchImpl = fetch, timeoutMs =
     getHome: (accessToken: string) => request<HomeResponse>("/home", { headers: bearer(accessToken) }),
     /** One Book with its details and how many Copies exist and are available. `book_not_found` (404) when there is no such Book. */
     getBook: (accessToken: string, id: string) =>
-      request<BookDetailResponse>(`/catalog/books/${encodeURIComponent(id)}`, { headers: bearer(accessToken) }),
+      requestParsed(bookDetailResponseSchema, `/catalog/books/${encodeURIComponent(id)}`, { headers: bearer(accessToken) }),
     /**
      * Puts the Member in the queue of a Book that has no available Copy. Failures: `cannot_borrow` (403),
      * `book_not_found` (404), `copy_available`, `book_on_loan` and `hold_exists` (409).
      */
     placeHold: (accessToken: string, bookId: string) => post<PlaceHoldResponse>("/holds", { bookId }, accessToken),
     /** The Member's own Holds, active ones first. */
-    getHolds: (accessToken: string) => request<MyHoldsResponse>("/members/me/holds", { headers: bearer(accessToken) }),
+    getHolds: (accessToken: string) => requestParsed(myHoldsResponseSchema, "/members/me/holds", { headers: bearer(accessToken) }),
     /** Takes the Member out of a Book's queue. Failures: `hold_not_found` (404), `hold_not_cancellable` (409). */
     cancelHold: (accessToken: string, holdId: string) =>
       request<CancelHoldResponse>(`/holds/${encodeURIComponent(holdId)}/cancel`, { method: "POST", headers: bearer(accessToken) }),
     /** The Member's own Saved books, newest first, with each Book's availability. */
-    getSavedBooks: (accessToken: string) => request<MySavedBooksResponse>("/members/me/saved-books", { headers: bearer(accessToken) }),
+    getSavedBooks: (accessToken: string) => requestParsed(mySavedBooksResponseSchema, "/members/me/saved-books", { headers: bearer(accessToken) }),
     /** Saves a Book (saving again changes nothing). `book_not_found` (404) when there is no such Book. */
     saveBook: (accessToken: string, bookId: string) =>
       request<SaveBookResponse>(`/members/me/saved-books/${encodeURIComponent(bookId)}`, { method: "PUT", headers: bearer(accessToken) }),
@@ -189,7 +197,7 @@ export function createApiClient({ baseUrl, fetch: fetchImpl = fetch, timeoutMs =
     markAllNotificationsRead: (accessToken: string) =>
       request<NotificationsUnreadResponse>("/members/me/notifications/read-all", { method: "POST", headers: bearer(accessToken) }),
     /** The Member's own Loans, current ones first, with the loan limit and loan period of their Loan Policy. */
-    getLoans: (accessToken: string) => request<MyLoansResponse>("/members/me/loans", { headers: bearer(accessToken) }),
+    getLoans: (accessToken: string) => requestParsed(myLoansResponseSchema, "/members/me/loans", { headers: bearer(accessToken) }),
     /**
      * Renews one of the Member's Loans: its due date moves one loan period later. Failures: `loan_not_found` (404),
      * `loan_returned`, `loan_overdue`, `renewal_limit_reached`, `hold_waiting`, `overdue_loan` and `unsettled_fine` (409).
