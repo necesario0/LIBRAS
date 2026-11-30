@@ -1,0 +1,64 @@
+# Turns airplane mode on (ON: "true") or off (ON: "false") the way a person does: the
+# Airplane mode tile in Quick Settings, then closes Quick Settings. Maestro's own
+# setAirplaneMode needs root on Android before 9, which the project emulator (API 26,
+# Google Play image) does not give. The tile is a switch whose description is
+# "Airplane mode" (its label is a plain text that is never checked).
+appId: ph.edu.umak.libras
+---
+# Two pulls from the top edge open Quick Settings in full, with the tile labels.
+- swipe:
+    start: 50%, 0%
+    end: 50%, 60%
+- swipe:
+    start: 50%, 10%
+    end: 50%, 80%
+- extendedWaitUntil:
+    visible: "Airplane mode"
+    timeout: 5000
+- waitForAnimationToEnd:
+    timeout: 2000
+- runFlow:
+    when:
+      true: ${ON === "true"}
+    commands:
+      - runFlow:
+          when:
+            notVisible:
+              text: "Airplane mode"
+              checked: true
+          commands:
+            - tapOn: "Airplane mode"
+      - extendedWaitUntil:
+          visible:
+            text: "Airplane mode"
+            checked: true
+          timeout: 5000
+- runFlow:
+    when:
+      true: ${ON !== "true"}
+    commands:
+      - runFlow:
+          when:
+            visible:
+              text: "Airplane mode"
+              checked: true
+          commands:
+            - tapOn:
+                text: "Airplane mode"
+                checked: true
+      - extendedWaitUntil:
+          notVisible:
+            text: "Airplane mode"
+            checked: true
+          timeout: 5000
+# Back folds Quick Settings away; a second back closes the notification shade when it is still open
+# (told by the Do not disturb tile, which only the shade shows; the status bar's airplane icon is also
+# called "Airplane mode").
+- back
+- waitForAnimationToEnd:
+    timeout: 2000
+- runFlow:
+    when:
+      visible: "Do not disturb.*"
+    commands:
+      - back

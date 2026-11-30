@@ -12,7 +12,10 @@
 # the API at 10.0.2.2, which airplane mode cuts off.
 appId: ph.edu.umak.libras
 ---
-- setAirplaneMode: disabled
+- runFlow:
+    file: subflows/airplane-mode.yaml
+    env:
+      ON: "false"
 - launchApp:
     clearState: true
 - runScript: scripts/create-offline-cache.js
@@ -75,7 +78,10 @@ appId: ph.edu.umak.libras
     timeout: 10000
 
 # Offline.
-- setAirplaneMode: enabled
+- runFlow:
+    file: subflows/airplane-mode.yaml
+    env:
+      ON: "true"
 - swipe:
     start: 50%, 35%
     end: 50%, 85%
@@ -201,7 +207,10 @@ appId: ph.edu.umak.libras
 - takeScreenshot: offline-cache-cold-start
 
 # Back online: a pull reads My Books again and the strip goes.
-- setAirplaneMode: disabled
+- runFlow:
+    file: subflows/airplane-mode.yaml
+    env:
+      ON: "false"
 - tapOn:
     id: tab-my-books
 - tapOn:
