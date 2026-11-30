@@ -1,15 +1,17 @@
-// Prepares the notification inbox flow through the end-to-end API: a verified UMAK
-// Student (the Member on the phone) with three unread Notifications, made the way
-// the product makes them:
+// Prepares the notification inbox flow through the end-to-end API, in two steps chosen by the STEP variable.
+//   member  a verified UMAK Student (the Member on the phone) and a second one to lend from, with no
+//           Notification and no running Announcement (every one is removed), so the inbox starts empty;
+//   inbox   three unread Notifications for that Member, made the way the product makes them:
 //   - a running Announcement (it replaces any other);
-//   - a ready Hold: a second UMAK Student has the only Copy of a Book out, the
+//   - a ready Hold: the second UMAK Student has the only Copy of a Book out, the
 //     Member places a Hold on it, and the Librarian records the return (the real
 //     Hold dispatch records the Notification);
 //   - a Loan due tomorrow: the Member borrowed a Copy six days ago, and the Loan
 //     notice job's Notification is recorded for it now (POST /e2e/notifications/loan:
 //     the real notice only goes out from 08:00 library time).
 // Outputs:
-//   email, password                the UMAK Student on the phone
+//   email, password                the UMAK Student on the phone (member)
+//   lenderEmail                    the second UMAK Student (member)
 //   heldTitle                      the Book of the ready Hold
 //   loanTitle                      the Book of the Loan due tomorrow
 //   loanBookId                     its id, for notify-loan-overdue.js
@@ -55,34 +57,43 @@ function signUpStudent(tag, firstName, studentNumber) {
   return student;
 }
 
-const stamp = String(Date.now()).slice(-7);
-const student = signUpStudent("n", "Cobby", "K" + stamp + "3");
-const lender = signUpStudent("m", "Lena", "K" + stamp + "4");
-const word = randomWord("zn");
-const Word = capitalize(word);
+if (STEP === "member") {
+  const stamp = String(Date.now()).slice(-7);
+  const student = signUpStudent("n", "Cobby", "K" + stamp + "3");
+  const lender = signUpStudent("m", "Lena", "K" + stamp + "4");
+  post("/e2e/announcements/clear", {});
+  output.email = student.email;
+  output.password = student.password;
+  output.lenderEmail = lender.email;
+} else if (STEP === "inbox") {
+  const student = { email: output.email, password: output.password };
+  const lender = { email: output.lenderEmail };
+  const word = randomWord("zn");
+  const Word = capitalize(word);
 
-// The Announcement, running today.
-const announcementTitle = "Library Week " + Word;
-post("/e2e/announcements", { title: announcementTitle, body: "Talks, games and a book swap all week." });
+  // The Announcement, running today.
+  const announcementTitle = "Library Week " + Word;
+  post("/e2e/announcements", { title: announcementTitle, body: "Talks, games and a book swap all week." });
 
-// The ready Hold.
-const heldTitle = "The " + Word + " Pickup";
-const held = post("/e2e/books", { title: heldTitle, authors: ["Zxqy, Pia"], availableCopies: 1, onLoanCopies: 0 });
-post("/e2e/loans", { email: lender.email, bookId: held.id });
-const session = post("/members/sign-in", { email: student.email, password: student.password }).session;
-post("/holds", { bookId: held.id }, session.accessToken);
-const returned = post("/e2e/returns", { email: lender.email, bookId: held.id });
-if (!returned.loan.heldFor) throw new Error("The returned Copy was not set aside for the Member: " + JSON.stringify(returned));
+  // The ready Hold.
+  const heldTitle = "The " + Word + " Pickup";
+  const held = post("/e2e/books", { title: heldTitle, authors: ["Zxqy, Pia"], availableCopies: 1, onLoanCopies: 0 });
+  post("/e2e/loans", { email: lender.email, bookId: held.id });
+  const session = post("/members/sign-in", { email: student.email, password: student.password }).session;
+  post("/holds", { bookId: held.id }, session.accessToken);
+  const returned = post("/e2e/returns", { email: lender.email, bookId: held.id });
+  if (!returned.loan.heldFor) throw new Error("The returned Copy was not set aside for the Member: " + JSON.stringify(returned));
 
-// The Loan due tomorrow.
-const loanTitle = Word + " Handbook";
-const lent = post("/e2e/books", { title: loanTitle, authors: ["Zxqy, Lou"], availableCopies: 1, onLoanCopies: 0 });
-post("/e2e/loans", { email: student.email, bookId: lent.id, daysAgo: 6 });
-post("/e2e/notifications/loan", { email: student.email, bookId: lent.id, notice: "dueTomorrow" });
+  // The Loan due tomorrow.
+  const loanTitle = Word + " Handbook";
+  const lent = post("/e2e/books", { title: loanTitle, authors: ["Zxqy, Lou"], availableCopies: 1, onLoanCopies: 0 });
+  post("/e2e/loans", { email: student.email, bookId: lent.id, daysAgo: 6 });
+  post("/e2e/notifications/loan", { email: student.email, bookId: lent.id, notice: "dueTomorrow" });
 
-output.email = student.email;
-output.password = student.password;
-output.heldTitle = heldTitle;
-output.loanTitle = loanTitle;
-output.loanBookId = lent.id;
-output.announcementTitle = announcementTitle;
+  output.heldTitle = heldTitle;
+  output.loanTitle = loanTitle;
+  output.loanBookId = lent.id;
+  output.announcementTitle = announcementTitle;
+} else {
+  throw new Error("STEP must be member or inbox");
+}

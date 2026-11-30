@@ -1,6 +1,8 @@
-# The notification inbox: a UMAK Student has three unread Notifications (a running
-# Announcement, a ready Hold and a Loan due tomorrow; scripts/create-notifications.js).
-# The bell at the right of the Home header shows a badge of 3 and opens the
+# The notification inbox. A new UMAK Student with no Notifications and no running
+# Announcement: the Home bell has no badge, and the Notifications screen says in one
+# line what will show there. Then the Member gets three unread Notifications (a running
+# Announcement, a ready Hold and a Loan due tomorrow; scripts/create-notifications.js)
+# and pulls Home down: the bell at the right of the Home header shows a badge of 3 and opens the
 # Notifications screen, newest first, each unread with a dot. Tapping one marks it
 # read and opens the screen its push notification opens: the Hold opens My Books on
 # Holds, the Announcement the Announcement screen. Mark all as read clears the dots
@@ -13,10 +15,12 @@ tags:
 ---
 - launchApp:
     clearState: true
-- runScript: scripts/create-notifications.js
+- runScript:
+    file: scripts/create-notifications.js
+    env:
+      STEP: member
 
-# The UMAK Student signs in. The emulator sometimes doubles the first character
-# typed after a tap: check and retype.
+# The UMAK Student signs in.
 - extendedWaitUntil:
     visible: "SIGN UP"
     timeout: 30000
@@ -26,11 +30,43 @@ tags:
       EMAIL: ${output.email}
       PASSWORD: ${output.password}
 
-# The bell, with the unread count.
+# Nothing yet: no badge, and the empty inbox says what will show there.
 - extendedWaitUntil:
     visible:
       id: home-bell
     timeout: 20000
+- extendedWaitUntil:
+    visible:
+      id: home-shelves
+    timeout: 20000
+- assertNotVisible:
+    id: home-bell-badge
+- tapOn:
+    id: home-bell
+- extendedWaitUntil:
+    visible:
+      id: notifications-empty
+    timeout: 15000
+- assertVisible: "Ready Holds, Loans due soon and library Announcements show up here."
+- assertNotVisible:
+    id: notifications-mark-all
+- takeScreenshot: notifications-empty
+- tapOn:
+    id: notifications-back
+- extendedWaitUntil:
+    visible:
+      id: home-shelves
+    timeout: 10000
+
+# Three Notifications arrive; pulling Home down shows the unread count on the bell.
+- runScript:
+    file: scripts/create-notifications.js
+    env:
+      STEP: inbox
+- swipe:
+    start: 50%, 40%
+    end: 50%, 85%
+    duration: 800
 - extendedWaitUntil:
     visible:
       id: home-bell-badge
@@ -152,8 +188,3 @@ tags:
       text: "1"
     timeout: 15000
 - takeScreenshot: home-bell-after-refresh
-
-- runFlow: subflows/sign-out.yaml
-- extendedWaitUntil:
-    visible: "SIGN UP"
-    timeout: 20000

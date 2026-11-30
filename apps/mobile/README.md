@@ -80,7 +80,7 @@ The notification inbox works on every build, with or without push notifications:
 
 - **The bell** (`src/home/NotificationBell.tsx`, testID `home-bell`) sits at the right of the Home header. Its red badge (`home-bell-badge`) counts the unread Notifications (`unreadBadgeText` in `@libras/shared`: none at zero, "9+" above nine). The count is one store for the signed-in screens (`UnreadNotificationsProvider` in `src/notifications/UnreadNotifications.tsx`, mounted by `app/(app)/_layout.tsx`): `useUnreadNotifications` reads `GET /members/me/notifications/unread` whenever Home comes into view and whenever the app returns to the foreground while Home shows, and the Notifications screen reads it again on a pull and sets it from the answers of marking read. There is no polling.
 - **The Notifications screen** (`app/(app)/notifications.tsx`, pushed): back at the top left and Mark all as read at the right (`PushedHeader`'s `action`, which moves under the title when large text leaves no room beside it), then the list (`src/notifications/NotificationRow.tsx`): the kind's icon in a ring, the title, how long ago (`notificationAge`), the line, and a blue dot while unread (`notification-unread`). Rows have the testID `notification-<kind>`. More pages load as the list reaches its end. Tapping a row marks it read (`POST .../:id/read`) and opens the screen its push notification opens (`notificationDestination`): My Books on Holds or Loans (`router.dismissTo`), or the Announcement (pushed, so back returns to the list). Mark all as read calls `POST .../read-all`. With no Notification, one line says what will show there (`notifications-empty`).
-- Flows: `notifications.yaml` (with `scripts/create-notifications.js`) and `notifications-empty.yaml`.
+- Flow: `notifications.yaml` (with `scripts/create-notifications.js`), which also checks the empty inbox.
 
 ## The Book page
 
@@ -138,16 +138,16 @@ To build against the hosted API on Render, run `npm run build:apk:hosted -w @lib
 
 ## End-to-end test
 
-`npm run e2e` runs every flow directly in `.maestro/`: 42 of them. Steps several flows share are in `.maestro/subflows/` (flows that sign in on the way to their screen use `sign-in.yaml`, which checks each field after typing and retypes it, since the emulator sometimes doubles the first character), and the scripts that make their data through the end-to-end API are in `.maestro/scripts/` (for example `create-member.js`). Each flow starts with a comment that says what it checks.
+`npm run e2e` runs every flow directly in `.maestro/`: 38 of them. Steps several flows share are in `.maestro/subflows/` (flows that sign in on the way to their screen use `sign-in.yaml`, which checks each field after typing and erases and retypes it only when it does not read back exactly, since the emulator sometimes doubles the first character), and the scripts that make their data through the end-to-end API are in `.maestro/scripts/` (for example `create-member.js`). Each flow starts with a comment that says what it checks, and has Maestro `tags:` naming its area: `smoke`, `auth`, `home`, `search`, `book`, `loans`, `holds`, `saved`, `offline`, `profile`, `settings` or `notifications`. Flows start from `launchApp: clearState: true`, so they do not sign out at the end; `sign-in.yaml` and `settings.yaml` test signing out.
 
 - **Start, sign-up and sign-in:** `smoke.yaml` (the `libras://status` screen shows the health result); `sign-up-umak-student.yaml`, `sign-up-umak-student-a.yaml`, `sign-up-faculty.yaml`, `sign-up-ntp-employee.yaml`, `sign-up-visitor.yaml` and `sign-up-alumni.yaml` (each Account Type through the real screens, the verification code read from the emails the end-to-end API captured, see `apps/api/README.md`); `sign-in.yaml` (stay signed in across a restart, sign out, protected screens unreachable, wrong credentials, Forgot password, unverified account).
-- **Home:** `home-shelves.yaml`, `home-shelves-visitor.yaml`, `home-announcement.yaml`, `home-announcement-book.yaml`, `home-announcement-broken-poster.yaml`, `home-no-announcement.yaml` and `home-refresh.yaml` (pull-to-refresh: Good standing, the bell's badge and the My Books dot).
+- **Home:** `home-shelves.yaml`, `home-shelves-visitor.yaml`, `home-announcement.yaml` (no Announcement, a poster that fails to load, a Book link and a web link, switched through the end-to-end API and read again by pulling Home down) and `home-refresh.yaml` (pull-to-refresh: Good standing, the bell's badge and the My Books dot).
 - **Search:** `search.yaml`, `search-mode.yaml`, `search-sort.yaml`, `search-filters.yaml` and `search-browse.yaml` (browsing by filters alone, and Load more).
 - **The Book page:** `book.yaml`, `book-texts.yaml` and `book-discovery.yaml` (copy the call number and ISBN, citations, other editions, author and Subject links, the queue line, the current-Loan notice).
 - **Circulation:** `loans.yaml`, `in-library-loans.yaml`, `desk-session.yaml` (several Loans in one Desk session, Add to calendar), `returns.yaml`, `returned-history.yaml`, `holds.yaml`, `hold-ready.yaml` and `hold-expired.yaml`.
 - **My Books and offline:** `saved-books.yaml` and `offline-cache.yaml` (airplane mode: kept My Books lists and Book pages with the Offline strip, and an offline cold start).
 - **Digital ID, Profile and Settings:** `digital-id.yaml`, `profile.yaml`, `change-password.yaml`, `settings.yaml`, `settings-push.yaml`, `help-policies.yaml` and `delete-account.yaml`.
-- **Notifications:** `notifications.yaml` and `notifications-empty.yaml`.
+- **Notifications:** `notifications.yaml` (the empty inbox first, then three Notifications).
 
 The end-to-end API raises the sign-in and Forgot password limits so repeated runs from one address are not blocked.
 
@@ -155,9 +155,11 @@ The end-to-end API raises the sign-in and Forgot password limits so repeated run
 npm run db:start
 npm run build:apk -w @libras/mobile
 npm run e2e -w @libras/mobile
+npm run e2e -w @libras/mobile -- sign-in smoke   # only these flows
+npm run e2e -w @libras/mobile -- --tag home      # only the flows tagged home (repeat --tag for more)
 ```
 
-`npm run e2e` starts the end-to-end API (the one that captures emails; it refuses to run if another API already holds port 3000), starts the emulator if no device is connected, installs `build/libras.apk` and runs every flow in `.maestro/` with Maestro. It stops what it started. It also runs `adb reverse tcp:54321 tcp:54321`: the local API gives Announcement images at the local Supabase address (`http://127.0.0.1:54321`), which the device can only reach through that forward. Run the same command when you try the app against a local API by hand. The flows run at the default text size: `npm run e2e` sets the device's font scale to 1.0 for the run and puts the device's own setting back afterwards, since at a larger size a tap into a long field lands mid-text and `eraseText` leaves part of it. Check larger text sizes by eye. It is not part of `npm test` because it needs an emulator.
+`npm run e2e` starts the end-to-end API (the one that captures emails; it refuses to run if another API already holds port 3000), starts the emulator if no device is connected, installs `build/libras.apk` and runs the flows in one `maestro test` call (`--tag` becomes `--include-tags`). It stops what it started. The emulator resumes from its Quick Boot snapshot; set `LIBRAS_COLD_BOOT=1` to boot it from scratch (`-no-snapshot`), for example when the snapshot went bad. It also runs `adb reverse` for the API port (`PORT`, default 3000) and for `tcp:54321`: the local API gives Announcement images at the local Supabase address (`http://127.0.0.1:54321`), which the device can only reach through that forward, and an APK built with `EXPO_PUBLIC_API_URL=http://127.0.0.1:3000` reaches the API the same way on the emulator and on a USB phone. Run the same commands when you try the app against a local API by hand. The flows run at the default text size: `npm run e2e` sets the device's font scale to 1.0 for the run and puts the device's own setting back afterwards, since at a larger size a tap into a long field lands mid-text and `eraseText` leaves part of it. Check larger text sizes by eye. It is not part of `npm test` because it needs an emulator.
 
 Checks that need no emulator: `npm run typecheck` and `npm run lint` from the repo root.
 
