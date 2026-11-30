@@ -426,7 +426,9 @@ appId: ph.edu.umak.libras
     id: book-borrow
 - takeScreenshot: loans-book-not-in-good-standing
 
-# ... and in place of Place a Hold, on a Book with no Copy on the shelf.
+# ... and in place of Place a Hold, on a Book with no Copy on the shelf that
+# someone else has out (on the overdue Book itself, the Book page says the
+# Member has it out instead).
 - tapOn:
     id: book-close
 - extendedWaitUntil:
@@ -436,11 +438,11 @@ appId: ph.edu.umak.libras
 - runFlow:
     file: subflows/search-for.yaml
     env:
-      QUERY: ${output.lateWord}
+      QUERY: ${output.outWord}
 - extendedWaitUntil:
-    visible: ${output.lateTitle}
+    visible: ${output.outTitle}
     timeout: 15000
-- tapOn: ${output.lateTitle}
+- tapOn: ${output.outTitle}
 - extendedWaitUntil:
     visible:
       id: hold-not-in-good-standing
