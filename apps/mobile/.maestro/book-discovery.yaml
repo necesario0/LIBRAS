@@ -44,7 +44,9 @@ appId: ph.edu.umak.libras
     timeout: 15000
 
 # The 3rd edition: copy the call number and the ISBN.
-# The toast's id is on its pill and the message is a Text inside it (childOf).
+# The toast's message is not a child of book-toast in the accessibility tree
+# (Android lists it beside the pill): each check waits for the message, then
+# checks the toast.
 - tapOn: "${output.title}, 3rd ed\\."
 - extendedWaitUntil:
     visible:
@@ -53,20 +55,18 @@ appId: ph.edu.umak.libras
 - tapOn:
     id: book-call-number
 - extendedWaitUntil:
-    visible:
-      text: "Call number copied"
-      childOf:
-        id: book-toast
+    visible: "Call number copied"
     timeout: 5000
+- assertVisible:
+    id: book-toast
 - takeScreenshot: book-discovery-call-number-copied
 - tapOn:
     id: book-isbn
 - extendedWaitUntil:
-    visible:
-      text: "ISBN copied"
-      childOf:
-        id: book-toast
+    visible: "ISBN copied"
     timeout: 5000
+- assertVisible:
+    id: book-toast
 
 # Copy citation: both styles in full, each copied with its own toast.
 - tapOn:
@@ -85,11 +85,10 @@ appId: ph.edu.umak.libras
 - tapOn:
     id: citation-apa
 - extendedWaitUntil:
-    visible:
-      text: "APA 7th citation copied"
-      childOf:
-        id: book-toast
+    visible: "APA 7th citation copied"
     timeout: 5000
+- assertVisible:
+    id: book-toast
 - assertNotVisible:
     id: citation-sheet
 - tapOn:
@@ -101,11 +100,10 @@ appId: ph.edu.umak.libras
 - tapOn:
     id: citation-mla
 - extendedWaitUntil:
-    visible:
-      text: "MLA 9th citation copied"
-      childOf:
-        id: book-toast
+    visible: "MLA 9th citation copied"
     timeout: 5000
+- assertVisible:
+    id: book-toast
 
 # Other editions: the 2nd opens in place of the 3rd, and lists the 3rd in turn.
 - scrollUntilVisible:
