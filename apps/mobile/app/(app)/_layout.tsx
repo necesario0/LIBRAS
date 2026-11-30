@@ -1,5 +1,6 @@
 import { Stack } from "expo-router";
 import { ToastProvider } from "../../src/components/ToastProvider";
+import { UnreadNotificationsProvider } from "../../src/notifications/UnreadNotifications";
 import { usePushNotifications } from "../../src/push/usePushNotifications";
 import { colors } from "../../src/theme/tokens";
 
@@ -17,21 +18,25 @@ export const unstable_settings = { initialRouteName: "(tabs)" };
  * (`PushedHeader`), and Android's back button does the same.
  *
  * It also registers the phone for push notifications and opens the screen a
- * tapped one is about (`usePushNotifications`), and draws the one toast every
- * screen and sheet here shows through `useToast()` (`ToastProvider`).
+ * tapped one is about (`usePushNotifications`), draws the one toast every
+ * screen and sheet here shows through `useToast()` (`ToastProvider`), and keeps
+ * the one unread Notifications count the Home bell and Notifications share
+ * (`UnreadNotificationsProvider`).
  */
 export default function AppLayout() {
   usePushNotifications();
   return (
-    <ToastProvider>
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.white } }}>
-        <Stack.Screen name="(tabs)" />
-        {/* A Book opens as a sheet over the screen that opened it, as in the Figma "Book detail" frame. */}
-        <Stack.Screen
-          name="book/[id]"
-          options={{ presentation: "transparentModal", animation: "slide_from_bottom", contentStyle: { backgroundColor: "transparent" } }}
-        />
-      </Stack>
-    </ToastProvider>
+    <UnreadNotificationsProvider>
+      <ToastProvider>
+        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.white } }}>
+          <Stack.Screen name="(tabs)" />
+          {/* A Book opens as a sheet over the screen that opened it, as in the Figma "Book detail" frame. */}
+          <Stack.Screen
+            name="book/[id]"
+            options={{ presentation: "transparentModal", animation: "slide_from_bottom", contentStyle: { backgroundColor: "transparent" } }}
+          />
+        </Stack>
+      </ToastProvider>
+    </UnreadNotificationsProvider>
   );
 }

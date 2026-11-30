@@ -13,6 +13,7 @@ import { useRefreshControl } from "../../src/hooks/useRefreshControl";
 import { useScreenTop } from "../../src/hooks/useScreenTop";
 import { PushedHeader } from "../../src/navigation/PushedHeader";
 import { NotificationRow } from "../../src/notifications/NotificationRow";
+import { useUnreadCount } from "../../src/notifications/UnreadNotifications";
 import { colors, fontFamily, fontSize, lineHeightFor, spacing } from "../../src/theme/tokens";
 
 const RING = 64;
@@ -30,7 +31,8 @@ type InboxState =
  * a tap on its push notification opens: My Books on Holds or Loans, or the
  * Announcement. With none, one line says what will show here. Pulling the
  * list down reads the first page again, with what is read and unread now (a
- * failure keeps the list and says so).
+ * failure keeps the list and says so), and the unread count the Home bell
+ * shows; marking read sets that count from the API's answer.
  *
  * It needs no push notification setup: everything comes from the API.
  */
@@ -42,6 +44,7 @@ export default function NotificationsScreen() {
   const [state, setState] = useState<InboxState>({ status: "loading" });
   const [markingAll, setMarkingAll] = useState(false);
   const { showToast } = useToast();
+  const unreadCount = useUnreadCount();
   const opening = useRef(false);
   const requestRef = useRef(request);
   requestRef.current = request;
@@ -76,7 +79,7 @@ export default function NotificationsScreen() {
       });
     }
   }, [showToast, insets.bottom]);
-  const refreshControl = useRefreshControl([refresh]);
+  const refreshControl = useRefreshControl([refresh, unreadCount.refresh]);
 
   const loadMore = async () => {
     if (state.status !== "loaded" || state.nextCursor === null || state.loadingMore) return;
@@ -111,8 +114,9 @@ export default function NotificationsScreen() {
     try {
       if (!notification.read) {
         try {
-          await request((accessToken) => api.markNotificationRead(accessToken, notification.id));
+          const { unread } = await request((accessToken) => api.markNotificationRead(accessToken, notification.id));
           showRead(new Set([notification.id]));
+          unreadCount.set(unread);
         } catch {
           // It stays unread; what it is about still opens.
         }
@@ -128,8 +132,9 @@ export default function NotificationsScreen() {
   const markAll = async () => {
     setMarkingAll(true);
     try {
-      await request((accessToken) => api.markAllNotificationsRead(accessToken));
+      const { unread } = await request((accessToken) => api.markAllNotificationsRead(accessToken));
       showRead("all");
+      unreadCount.set(unread);
     } catch {
       showToast({ message: NOTIFICATION_MESSAGES.markFailed, bottom: insets.bottom + spacing.xxl, testID: "notifications-toast" });
     } finally {

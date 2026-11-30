@@ -30,7 +30,7 @@ import { SearchModeBar } from "../../../src/search/SearchModeBar";
 import { Suggestions } from "../../../src/search/Suggestions";
 import { useRecentSearches } from "../../../src/search/useRecentSearches";
 import { useSuggestions } from "../../../src/search/useSuggestions";
-import { useUnreadNotifications } from "../../../src/notifications/useUnreadNotifications";
+import { useUnreadNotifications } from "../../../src/notifications/UnreadNotifications";
 import { StandingNotice } from "../../../src/standing/StandingNotice";
 import { colors, fontFamily, fontSize, spacing } from "../../../src/theme/tokens";
 import {
