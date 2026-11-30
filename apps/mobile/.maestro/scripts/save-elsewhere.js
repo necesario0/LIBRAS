@@ -13,6 +13,8 @@ if (!signedIn.ok) throw new Error("The other device could not sign in: " + signe
 const accessToken = json(signedIn.body).session.accessToken;
 const saved = http.request(base + "/members/me/saved-books/" + encodeURIComponent(output.thirdBookId), {
   method: "PUT",
-  headers: { Authorization: "Bearer " + accessToken },
+  // Maestro's HTTP client refuses a PUT without a body; the API ignores it.
+  headers: { Authorization: "Bearer " + accessToken, "Content-Type": "application/json" },
+  body: "{}",
 });
 if (!saved.ok) throw new Error("The Book was not saved: " + saved.status + " " + saved.body);
