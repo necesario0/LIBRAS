@@ -29,7 +29,7 @@ Hosted settings live in `.env.hosted` at the repository root (gitignored, separa
 
 | Variable | Source | Needed on Render | Notes |
 | --- | --- | --- | --- |
-| `DATABASE_URL` | Supabase > Connect > Session pooler | Yes | Uses IPv4. Set `DATABASE_CA_CERT` to verify the Supabase TLS certificate. |
+| `DATABASE_URL` | Supabase > Connect > Session pooler | Yes | Uses IPv4. Set `DATABASE_CA_CERT` to verify the Supabase TLS certificate. Without it the connection is encrypted but unverified, and the API logs an error at startup in production. |
 | `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` | Supabase > Project Settings > API Keys | Yes | Public project URL and publishable key. |
 | `SUPABASE_SECRET_KEY` | Supabase > Project Settings > API Keys | Yes | Used by the API for Member sign-up confirmation and seeding. Never placed in mobile or web clients. |
 | `BREVO_API_KEY`, `EMAIL_FROM_ADDRESS` | Brevo > SMTP & API, verified sender | Yes | Production refuses to start without both. |
@@ -55,6 +55,21 @@ For local phone testing over USB, forward ports with `adb reverse tcp:5173 tcp:5
 - **Render free-tier sleep:** Free services sleep after 15 minutes of inactivity and take about a minute to wake. Any active scanner pairing lives in API memory and must be re-paired after a restart. Run `npm run check:hosted` before a live session.
 - **Auto-deploy verification:** After merging to `main`, confirm in Render > Events that a deploy triggered and went live. If auto-deploy did not fire, verify Settings > Build & Deploy (`On Commit`, branch `main`) and GitHub repository permissions for Render.
 - **Pickup Window expiry and Loan notices:** While awake, the API sweeps every minute. To keep sweeps running when Render sleeps (ADR 0007, ADR 0009), run `npm run schedule:hosted` after migrating to install the Supabase `pg_cron` and `pg_net` wake schedule, then add `SWEEP_SECRET` to `libras-api` on Render and run `npm run schedule:hosted` once more to verify.
+
+## Security scanning in CI
+
+Every push to `main` or a `spec-**` branch and every pull request runs these jobs in `.github/workflows/ci.yml`. Each one fails the run on a finding. The scanner images are pinned to a version and the actions to commit SHAs, so new rules arrive only in a commit that changes the pin.
+
+| Job | What it does | Run it locally |
+| --- | --- | --- |
+| Secret scanning (gitleaks) | Scans the whole git history for secrets. The pre-push hook (`.githooks/pre-push`) scans the commits being pushed. | Runs on `git push` |
+| Static code scanning (Semgrep) | Semgrep's `p/owasp-top-ten`, `p/typescript` and `p/nodejs` rulesets over every file git tracks, tests included (`scripts/scan-semgrep.mjs`, `.semgrepignore`). | `npm run scan:semgrep` (Docker) |
+| Static code scanning (CodeQL) | GitHub CodeQL `security-extended` queries for JavaScript/TypeScript and the workflow files. Results show under Security > Code scanning. | CI only |
+| Dynamic API scanning (OWASP ZAP) | Starts the local Supabase and the end-to-end API server, adds a Book and a Visitor Member through its fixture routes, signs the Member in, and runs ZAP's API scan (passive and active rules) over the public and Member routes in `.zap/openapi.yaml` with the Member's session token (`scripts/scan-zap.mjs`). The reports are kept as the `zap-report` artifact for 14 days. | `npm run db:start`, then `npm run scan:zap` (Docker). It writes to the database, so run it against the local one only. |
+
+**Handling a finding.** Fix real findings in the code. For a Semgrep false positive, put a `// nosemgrep: <rule id>` comment on the line above the finding, under a comment that says why. For a ZAP false positive or an accepted risk, add the rule to `.zap/rules.tsv` as `IGNORE` with the reason. Any ZAP alert not listed there fails the job.
+
+**What the API itself does.** Every response carries security headers set by Helmet (`apps/api/src/security-headers.ts`): a content security policy that allows nothing (`default-src 'none'; frame-ancestors 'none'`), `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, HSTS, same-origin resource and opener policies, and `Cache-Control: no-store`. Errors reach clients as `{ error: { code, message } }` only: an unexpected error, a database failure included, gets the generic `internal_error` answer and is logged on the server (`apps/api/src/errors.ts`, tested with `NODE_ENV=production` in `apps/api/test/production-errors.test.ts`).
 
 ## Step-by-step first-time setup
 

@@ -135,7 +135,7 @@ npm run typecheck        # TypeScript check across all workspaces
 npm run lint             # ESLint, Stylelint, design token rules, clock rule, and glossary check
 ```
 
-Every pull request runs `.github/workflows/ci.yml`: typecheck, lint, full test suite against PostgreSQL, **Gitleaks** secret scanning over git history, and **CodeQL** static security analysis. Local pre-push hooks (`.githooks`) run typecheck, lint, and Gitleaks before pushing.
+Every pull request runs `.github/workflows/ci.yml`: typecheck, lint, full test suite against PostgreSQL, the browser end-to-end test, **Gitleaks** secret scanning over git history, **Semgrep** and **CodeQL** static security analysis, and an **OWASP ZAP** dynamic scan of the running API (see [Security scanning in CI](docs/deployment.md#security-scanning-in-ci)). Local pre-push hooks (`.githooks`) run typecheck, lint, and Gitleaks before pushing.
 
 ## Deployment
 
