@@ -12,10 +12,14 @@
 // apps/mobile/google-services.json exists and EXPO_PROJECT_ID is set, in the
 // environment or in .env.hosted (it is an id, not a secret). Otherwise the APK
 // works without them, and the script says so.
+//
+// A hosted APK never has the end-to-end test sign-in link: EXPO_PUBLIC_E2E set
+// to anything but 0 stops the script, and the build gets EXPO_PUBLIC_E2E=0.
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { parseEnv } from "node:util";
+import { hostedApkE2eFlag } from "./apk-env.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const envFile = resolve(here, "..", "..", "..", ".env.hosted");
@@ -23,6 +27,13 @@ const envFile = resolve(here, "..", "..", "..", ".env.hosted");
 function fromEnvFile(name) {
   if (!existsSync(envFile)) return undefined;
   return parseEnv(readFileSync(envFile, "utf8"))[name];
+}
+
+try {
+  process.env.EXPO_PUBLIC_E2E = hostedApkE2eFlag(process.env);
+} catch (error) {
+  console.error(error instanceof Error ? error.message : error);
+  process.exit(2);
 }
 
 const url = (process.argv[2] ?? process.env.EXPO_PUBLIC_API_URL ?? fromEnvFile("EXPO_PUBLIC_API_URL") ?? "").replace(/\/+$/, "");
