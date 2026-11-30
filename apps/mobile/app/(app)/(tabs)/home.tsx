@@ -297,7 +297,7 @@ export default function HomeScreen() {
             {shown.results.map((row) => (
               <SearchResultRow key={row.id} row={row} onOpenBook={openBook} />
             ))}
-            {state.status === "results" && shown.results.length < shown.total ? <LoadMore state={state.more} onPress={search.loadMore} /> : null}
+            {state.status === "results" && state.next !== null ? <LoadMore state={state.more} onPress={search.loadMore} /> : null}
           </View>
         ) : null}
 

@@ -4,6 +4,8 @@ import { CATALOG_SEARCH_DEFAULT_LIMIT, CATALOG_SEARCH_MAX_QUERY_LENGTH, DEFAULT_
 import { api } from "../api";
 import { ApiError } from "../api/client";
 import type { AuthorizedRequest } from "../auth/authorized-request";
+import { appendResultPage, firstResultPage } from "./resultPages";
+import type { ResultPages } from "./resultPages";
 
 /** Whether the next page of results is being read (`loading`) or could not be (`error`). */
 export type LoadMoreState = "idle" | "loading" | "error";
@@ -12,7 +14,7 @@ export type LoadMoreState = "idle" | "loading" | "error";
  * What the results area shows:
  * - `idle`: nothing has been submitted (recent searches or suggestions show instead);
  * - `loading`: a search is running (the previous results stay visible under it);
- * - `results`: Books matched; `more` is the state of Load more;
+ * - `results`: Books matched, and where the next page starts (`next`, null when there is none); `more` is the state of Load more;
  * - `empty`: the search ran and nothing matched. Not a failure;
  * - `error`: the search could not run. `message` is safe to show.
  *
@@ -21,7 +23,7 @@ export type LoadMoreState = "idle" | "loading" | "error";
 export type CatalogSearchState =
   | { status: "idle" }
   | { status: "loading"; query: string; previous: CatalogSearchResponse | undefined }
-  | { status: "results"; response: CatalogSearchResponse; more: LoadMoreState }
+  | ({ status: "results"; more: LoadMoreState } & ResultPages)
   | { status: "empty"; query: string }
   | { status: "error"; query: string; message: string };
 
@@ -73,7 +75,7 @@ export function useCatalogSearch(request: AuthorizedRequest) {
         const response = await requestRef.current((token) => api.searchCatalog(token, trimmed, filtersRef.current, CATALOG_SEARCH_DEFAULT_LIMIT));
         if (id !== latest.current) return;
         shown.current = response.results.length > 0 ? response : undefined;
-        setState(response.results.length > 0 ? { status: "results", response, more: "idle" } : { status: "empty", query: trimmed });
+        setState(response.results.length > 0 ? { status: "results", ...firstResultPage(response), more: "idle" } : { status: "empty", query: trimmed });
       } catch (error) {
         if (id !== latest.current) return;
         shown.current = undefined;
@@ -86,21 +88,16 @@ export function useCatalogSearch(request: AuthorizedRequest) {
   /** Reads the next page of the shown results and appends it. A newer search drops the answer. */
   const loadMore = useCallback(async () => {
     const current = stateRef.current;
-    if (current.status !== "results" || current.more === "loading") return;
-    const { response } = current;
-    if (response.results.length >= response.total) return;
+    if (current.status !== "results" || current.more === "loading" || current.next === null) return;
+    const { response, next } = current;
     const id = latest.current;
     setState({ ...current, more: "loading" });
     try {
-      const page = await requestRef.current((token) =>
-        api.searchCatalog(token, response.query, filtersRef.current, CATALOG_SEARCH_DEFAULT_LIMIT, response.results.length),
-      );
+      const page = await requestRef.current((token) => api.searchCatalog(token, response.query, filtersRef.current, CATALOG_SEARCH_DEFAULT_LIMIT, next));
       if (id !== latest.current) return;
-      // The catalog may have changed between pages: a row already shown is not shown twice.
-      const seen = new Set(response.results.map((row) => row.id));
-      const next: CatalogSearchResponse = { ...page, results: [...response.results, ...page.results.filter((row) => !seen.has(row.id))] };
-      shown.current = next;
-      setState({ status: "results", response: next, more: "idle" });
+      const pages = appendResultPage(current, page);
+      shown.current = pages.response;
+      setState({ status: "results", ...pages, more: "idle" });
     } catch {
       if (id !== latest.current) return;
       setState({ ...current, more: "error" });
