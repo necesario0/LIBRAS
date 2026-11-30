@@ -5,7 +5,9 @@
 # page opened before comes back from the phone with the same strip, and the Saved
 # book never opened shows its summary card: title, authors and call number. Save
 # does not change offline (it says it could not reach the library), and Digital ID
-# stays online only. Back online, a pull takes the strip away.
+# stays online only. Closed and opened again while still offline, the app starts on
+# the profile kept on the phone and shows the kept My Books (an offline cold start).
+# Back online, a pull takes the strip away and the Digital ID shows a code again.
 # Needs the end-to-end API on port 3000 (npm run e2e starts it). The emulator reaches
 # the API at 10.0.2.2, which airplane mode cuts off.
 appId: ph.edu.umak.libras
@@ -190,6 +192,25 @@ appId: ph.edu.umak.libras
     id: digital-id-code
 - takeScreenshot: offline-cache-digital-id-offline
 
+# An offline cold start: the app opens on the kept profile (after the 10 s the check of the
+# session waits for the library service), read-only, with the kept My Books.
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: search-(open|input)
+    timeout: 40000
+- tapOn:
+    id: tab-my-books
+- tapOn:
+    id: my-books-saved
+- extendedWaitUntil:
+    visible:
+      id: saved-offline
+    timeout: 30000
+- assertVisible: ${output.summaryTitle}
+- takeScreenshot: offline-cache-cold-start
+
 # Back online: a pull reads My Books again and the strip goes.
 - setAirplaneMode: disabled
 - tapOn:
@@ -208,3 +229,11 @@ appId: ph.edu.umak.libras
             id: saved-offline
           timeout: 20000
 - assertVisible: ${output.summaryTitle}
+
+# The session is checked again once the library service answers: the Digital ID works.
+- tapOn:
+    id: tab-digital-id
+- extendedWaitUntil:
+    visible:
+      id: digital-id-code
+    timeout: 30000

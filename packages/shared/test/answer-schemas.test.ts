@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { bookDetailResponseSchema, myHoldsResponseSchema, myLoansResponseSchema, mySavedBooksResponseSchema } from "../src/index.ts";
-import type { BookDetailResponse, Hold, Loan, MyLoansResponse, SavedBook } from "../src/index.ts";
+import { bookDetailResponseSchema, memberMeResponseSchema, myHoldsResponseSchema, myLoansResponseSchema, mySavedBooksResponseSchema } from "../src/index.ts";
+import type { BookDetailResponse, Hold, Loan, MemberProfile, MyLoansResponse, SavedBook } from "../src/index.ts";
 
 const loan: Loan = {
   id: "loan-1",
@@ -121,5 +121,26 @@ describe("the API answers the app keeps for offline reading", () => {
     assert.equal(myLoansResponseSchema.safeParse({ loans: [{ ...loan, renewal: { renewable: false, reason: "tired" } }], loanLimit: 3 }).success, false);
     assert.equal(myHoldsResponseSchema.safeParse({ holds: [{ ...hold, status: "lost" }] }).success, false);
     assert.equal(mySavedBooksResponseSchema.safeParse("[]").success, false);
+  });
+});
+
+describe("the Member's profile the app keeps for an offline start", () => {
+  const visitor: MemberProfile = {
+    id: "33333333-3333-4333-8333-333333333333",
+    email: "lea@example.com",
+    firstName: "Lea",
+    lastName: "Santos",
+    username: "lea.santos",
+    contactNumber: "0917 123 4567",
+    accountType: "visitor",
+    details: { validIdNumber: "N01-23-456789", institution: "Makati Science High School" },
+  };
+
+  it("takes each Account Type's profile as it is", () => {
+    assert.deepEqual(memberMeResponseSchema.parse({ member: visitor }), { member: visitor });
+  });
+
+  it("refuses a profile whose details do not match its Account Type", () => {
+    assert.equal(memberMeResponseSchema.safeParse({ member: { ...visitor, accountType: "faculty" } }).success, false);
   });
 });

@@ -1,6 +1,7 @@
 import {
   bookDetailResponseSchema,
   formatLibraryDate,
+  memberMeResponseSchema,
   formatLibraryDay,
   formatLibraryTime,
   myHoldsResponseSchema,
@@ -8,7 +9,7 @@ import {
   mySavedBooksResponseSchema,
 } from "@libras/shared";
 import { z } from "zod";
-import type { AnswerSchema, BookDetailResponse, Hold, Loan, MyHoldsResponse, MyLoansResponse, MySavedBooksResponse } from "@libras/shared";
+import type { AnswerSchema, BookDetailResponse, Hold, Loan, MemberProfile, MyHoldsResponse, MyLoansResponse, MySavedBooksResponse } from "@libras/shared";
 
 /** The part of AsyncStorage the cache uses: the app passes AsyncStorage itself, the unit tests a map. */
 export interface CacheStorage {
@@ -66,8 +67,8 @@ const PREFIX = `${ROOT}v1.`;
 
 /**
  * The offline read cache: what the API last answered for the signed-in Member's
- * My Books lists and recently opened Book pages, so they can still be read where
- * the library's Wi-Fi does not reach. It keeps answers only for the Member it was
+ * profile, My Books lists and recently opened Book pages, so they can still be read where
+ * the library's Wi-Fi does not reach, even when the app starts there. It keeps answers only for the Member it was
  * `open`ed for, and `wipe` forgets every Member's answers and keeps nothing more
  * until the next `open`. Nothing but an API answer is ever written to it.
  */
@@ -106,10 +107,26 @@ export function createOfflineCache(storage: CacheStorage, now: () => Date = () =
     }
   }
 
+  /** The phone keeps one profile, the signed-in Member's: it is what lets the app start offline. */
+  const memberKey = `${PREFIX}member`;
+
   return {
     /** A Member has signed in (or the app restored their session): their answers are kept from now on. */
     open(memberId: string) {
       member = memberId;
+    },
+    /** Keeps the signed-in Member's profile (`GET /members/me`), for a start with no network. */
+    saveMember(profile: MemberProfile): Promise<void> {
+      const cachedAt = now().toISOString();
+      return enqueue(async () => {
+        if (profile.id !== member) return;
+        await storage.setItem(memberKey, JSON.stringify({ data: { member: profile }, cachedAt }));
+      });
+    },
+    /** The kept profile of the Member who last signed in on this phone, if the session has not ended since. */
+    async readMember(): Promise<Cached<MemberProfile> | undefined> {
+      const kept = await read(memberKey, memberMeResponseSchema);
+      return kept === undefined ? undefined : { data: kept.data.member, cachedAt: kept.cachedAt };
     },
     /** Keeps the API's answer for one My Books list of the Member. */
     saveList<K extends CachedList>(memberId: string, list: K, data: CachedLists[K]): Promise<void> {
@@ -174,3 +191,5 @@ export function offlineStripText(cachedAt: string, now: Date): string {
   const time = formatLibraryTime(cachedAt);
   return `Offline - last updated ${today ? time : `${formatLibraryDay(cachedAt)}, ${time}`}`;
 }
+
+export type OfflineCache = ReturnType<typeof createOfflineCache>;

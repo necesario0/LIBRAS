@@ -6,12 +6,14 @@ import { HOLD_STATUSES } from "./holds.ts";
 import type { Hold, MyHoldsResponse } from "./holds.ts";
 import { RENEWAL_REFUSALS } from "./loans.ts";
 import type { Loan, LoanRenewal, MyLoansResponse } from "./loans.ts";
+import type { MemberMeResponse } from "./members.ts";
 import type { MySavedBooksResponse, SavedBook } from "./saved-books.ts";
+import { ALUMNI_GRADUATION_YEARS, UMAK_COLLEGES, VISITOR_ID_TYPES } from "./sign-up.ts";
 import { subjectSchema } from "./subjects.ts";
 
 /**
- * Schemas of the API answers the app keeps on the phone for offline reading: a Book page
- * (`GET /catalog/books/:id`) and the Member's Loans, Holds and Saved books. The app parses each
+ * Schemas of the API answers the app keeps on the phone for offline reading: the Member's profile
+ * (`GET /members/me`), a Book page (`GET /catalog/books/:id`) and the Member's Loans, Holds and Saved books. The app parses each
  * answer with them where it arrives from the library service, and again where it reads one back
  * from the phone, so nothing inside the app ever holds an answer it has not checked.
  *
@@ -119,3 +121,37 @@ const savedBookSchema = z.object({
 }) satisfies z.ZodType<SavedBook>;
 
 export const mySavedBooksResponseSchema = z.object({ savedBooks: z.array(savedBookSchema) }) satisfies AnswerSchema<MySavedBooksResponse>;
+
+/**
+ * The Member's profile, checked where the app reads it back from the phone (not on `GET /members/me`
+ * itself: the API does not check `details` against the Account Type, and a profile that does not
+ * parse must not keep a Member out). Only its shape is checked, not the sign-up rules for each field.
+ */
+const memberBase = {
+  id: z.string(),
+  email: z.string(),
+  firstName: z.string(),
+  middleName: z.string().optional(),
+  lastName: z.string(),
+  username: z.string(),
+  contactNumber: z.string().optional(),
+};
+const college = z.enum(UMAK_COLLEGES);
+
+export const memberMeResponseSchema = z.object({
+  member: z.discriminatedUnion("accountType", [
+    z.object({ ...memberBase, accountType: z.literal("umak_student"), details: z.object({ studentNumber: z.string(), college }) }),
+    z.object({ ...memberBase, accountType: z.literal("faculty"), details: z.object({ facultyNumber: z.string(), college }) }),
+    z.object({ ...memberBase, accountType: z.literal("ntp_employee"), details: z.object({ employeeNumber: z.string(), college }) }),
+    z.object({
+      ...memberBase,
+      accountType: z.literal("visitor"),
+      details: z.object({ validIdNumber: z.string(), idType: z.enum(VISITOR_ID_TYPES).optional(), institution: z.string() }),
+    }),
+    z.object({
+      ...memberBase,
+      accountType: z.literal("alumni"),
+      details: z.object({ yearGraduated: z.enum(ALUMNI_GRADUATION_YEARS), alumniIdNumber: z.string() }),
+    }),
+  ]),
+}) satisfies AnswerSchema<MemberMeResponse>;

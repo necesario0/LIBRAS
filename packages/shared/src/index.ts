@@ -1,6 +1,12 @@
 export type { ApiErrorBody, HealthResponse } from "./api.ts";
 export { DAY_MS, HOUR_MS, MINUTE_MS } from "./durations.ts";
-export { bookDetailResponseSchema, myHoldsResponseSchema, myLoansResponseSchema, mySavedBooksResponseSchema } from "./answer-schemas.ts";
+export {
+  bookDetailResponseSchema,
+  memberMeResponseSchema,
+  myHoldsResponseSchema,
+  myLoansResponseSchema,
+  mySavedBooksResponseSchema,
+} from "./answer-schemas.ts";
 export type { AnswerSchema } from "./answer-schemas.ts";
 export { CODE128_QUIET_ZONE_MODULES, encodeCode128C } from "./barcode/code128.ts";
 export type { Code128Symbol } from "./barcode/code128.ts";
