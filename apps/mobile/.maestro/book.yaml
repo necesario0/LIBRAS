@@ -4,6 +4,8 @@
 # their Account Type cannot borrow.
 # Needs the end-to-end API on port 3000 (npm run e2e starts it).
 appId: ph.edu.umak.libras
+tags:
+  - book
 ---
 - launchApp:
     clearState: true
@@ -15,7 +17,7 @@ appId: ph.edu.umak.libras
     visible: "SIGN UP"
     timeout: 30000
 - runFlow:
-    file: subflows/sign-in.yaml
+    file: subflows/fast-sign-in.yaml
     env:
       EMAIL: ${output.email}
       PASSWORD: ${output.password}
@@ -119,7 +121,8 @@ appId: ph.edu.umak.libras
 - takeScreenshot: book-long-title
 - tapOn:
     id: book-close
-- runFlow: subflows/leave-search.yaml
+- tapOn:
+    id: search-cancel
 - runFlow: subflows/sign-out.yaml
 - extendedWaitUntil:
     visible: "SIGN UP"
@@ -127,7 +130,7 @@ appId: ph.edu.umak.libras
 
 # A Visitor sees the Book and is told they cannot borrow.
 - runFlow:
-    file: subflows/sign-in.yaml
+    file: subflows/fast-sign-in.yaml
     env:
       EMAIL: ${output.visitorEmail}
       PASSWORD: ${output.visitorPassword}

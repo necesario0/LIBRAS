@@ -12,6 +12,8 @@
 # and pulling Profile down reads Clearance again.
 # Needs the end-to-end API on port 3000 (npm run e2e starts it).
 appId: ph.edu.umak.libras
+tags:
+  - profile
 ---
 - launchApp:
     clearState: true
@@ -21,7 +23,7 @@ appId: ph.edu.umak.libras
     visible: "SIGN UP"
     timeout: 30000
 - runFlow:
-    file: subflows/sign-in.yaml
+    file: subflows/fast-sign-in.yaml
     env:
       EMAIL: ${output.email}
       PASSWORD: ${output.password}
@@ -40,11 +42,9 @@ appId: ph.edu.umak.libras
     visible:
       id: profile-name
     timeout: 10000
-- runFlow: subflows/leave-search.yaml
 - assertVisible:
     id: tab-profile
     selected: true
-- runFlow: subflows/leave-search.yaml
 - assertVisible:
     id: tab-home
     selected: false
@@ -171,7 +171,6 @@ appId: ph.edu.umak.libras
     timeout: 10000
 
 # The Loans segment says why the on-time Loan cannot be renewed, in place of Renew.
-- runFlow: subflows/leave-search.yaml
 - tapOn:
     id: tab-my-books
 - extendedWaitUntil:
@@ -183,7 +182,6 @@ appId: ph.edu.umak.libras
 - assertNotVisible:
     id: loan-renew
 - takeScreenshot: profile-loans-not-in-good-standing
-- runFlow: subflows/leave-search.yaml
 - tapOn:
     id: tab-home
 
@@ -216,7 +214,6 @@ appId: ph.edu.umak.libras
     timeout: 10000
 - tapOn:
     id: search-cancel
-- runFlow: subflows/leave-search.yaml
 - tapOn:
     id: tab-profile
 - extendedWaitUntil:
@@ -282,15 +279,6 @@ appId: ph.edu.umak.libras
 - extendedWaitUntil:
     visible: "Hi, Cobby"
     timeout: 10000
-- runFlow: subflows/leave-search.yaml
 - assertVisible:
     id: tab-home
     selected: true
-
-# Signing out from the profile leaves every protected screen.
-- runFlow: subflows/leave-search.yaml
-- runFlow: subflows/sign-out.yaml
-- extendedWaitUntil:
-    visible: "SIGN UP"
-    timeout: 20000
-- assertNotVisible: "Hi, Cobby"

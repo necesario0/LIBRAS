@@ -1,8 +1,7 @@
 // Prepares the Saved books flow through the end-to-end API: a verified UMAK Student
-// with no Loans, Holds or Saved books, a Visitor, a Book with a Copy available and
-// a Book with none. Outputs:
+// with no Loans, Holds or Saved books, a Book with a Copy available and a Book with
+// none. Outputs:
 //   email, password                     the UMAK Student
-//   visitorEmail, visitorPassword       the Visitor
 //   firstWord, firstTitle               the Book with a Copy available (saved first)
 //   secondWord, secondTitle             the Book with no Copy available (saved second)
 //   thirdBookId, thirdTitle             a Book the Member saves on another device (save-elsewhere.js)
@@ -42,7 +41,6 @@ const messages = json(mail.body).messages;
 const match = /\b(\d{6})\b/.exec(messages[messages.length - 1].text);
 if (!match) throw new Error("The email to " + student.email + " has no 6-digit code");
 post("/members/sign-up/verify", { email: student.email, code: match[1] });
-const visitor = post("/e2e/members", { accountType: "visitor" });
 
 const firstWord = randomWord("zs");
 const secondWord = randomWord("zt");
@@ -55,8 +53,6 @@ const thirdBook = post("/e2e/books", { title: thirdTitle, authors: ["Zxqy, Uma"]
 
 output.email = student.email;
 output.password = student.password;
-output.visitorEmail = visitor.email;
-output.visitorPassword = visitor.password;
 output.firstWord = firstWord;
 output.firstTitle = firstTitle;
 output.secondWord = secondWord;

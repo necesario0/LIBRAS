@@ -3,6 +3,8 @@
 # line; a short summary shows in full with no control; a Book with neither shows no heading.
 # Needs the end-to-end API on port 3000 (npm run e2e starts it).
 appId: ph.edu.umak.libras
+tags:
+  - book
 ---
 - launchApp:
     clearState: true
@@ -12,7 +14,7 @@ appId: ph.edu.umak.libras
     visible: "SIGN UP"
     timeout: 30000
 - runFlow:
-    file: subflows/sign-in.yaml
+    file: subflows/fast-sign-in.yaml
     env:
       EMAIL: ${output.email}
       PASSWORD: ${output.password}

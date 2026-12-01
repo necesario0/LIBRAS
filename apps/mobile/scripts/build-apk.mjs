@@ -3,12 +3,17 @@
 // Output: apps/mobile/build/libras.apk. Set EXPO_PUBLIC_API_URL to point the
 // APK at a different API (default: the emulator's alias for the host, port 3000).
 //
+// A build against an http API is an end-to-end test build: it sets
+// EXPO_PUBLIC_E2E=1, which turns on the test sign-in link libras://e2e-sign-in
+// (EXPO_PUBLIC_E2E=0 leaves it out). An https build never has it (apk-env.mjs).
+//
 // On Windows the native build (CMake) fails when the repository path is long,
 // so CMake output goes to a short folder through a Gradle init script.
 import { spawnSync } from "node:child_process";
 import { copyFileSync, mkdirSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { localApkE2eFlag } from "./apk-env.mjs";
 import { androidEnv } from "./env.mjs";
 
 const realRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -26,6 +31,8 @@ function run(command, args, cwd) {
 }
 
 try {
+  env.EXPO_PUBLIC_E2E = localApkE2eFlag(env);
+  console.log(`End-to-end test sign-in link (EXPO_PUBLIC_E2E=${env.EXPO_PUBLIC_E2E}): ${env.EXPO_PUBLIC_E2E === "1" ? "on" : "off"}.`);
   run("npx", ["expo", "prebuild", "--platform", "android", "--no-install", "--clean"], root);
   run(
     `"${join(root, "android", isWindows ? "gradlew.bat" : "gradlew")}"`,

@@ -1,4 +1,5 @@
-// Prepares the Announcement flows through the end-to-end API: a Visitor to sign in with, a Book, and the
+// Prepares home-announcement.yaml through the end-to-end API: a Visitor to sign in with (made on the first call
+// of a flow only, so later calls change the Announcement for the Member already signed in), a Book, and the
 // running Announcement chosen by the MODE variable:
 //   web   a poster with text and a web link (https://forms.gle/e2e-sign-up), running today
 //   book  a poster with no text and a Book link ("<Word> Almanac"), running today
@@ -19,7 +20,11 @@ function post(path, body) {
   return json(response.body);
 }
 
-const visitor = post("/e2e/members", { accountType: "visitor" });
+if (output.email === undefined) {
+  const visitor = post("/e2e/members", { accountType: "visitor" });
+  output.email = visitor.email;
+  output.password = visitor.password;
+}
 let word = "zq";
 for (let i = 0; i < 9; i++) word += letters.charAt(Math.floor(Math.random() * 26));
 const Word = word.charAt(0).toUpperCase() + word.slice(1);
@@ -45,8 +50,6 @@ if (MODE === "none") {
   throw new Error("MODE must be web, book, broken or none");
 }
 
-output.email = visitor.email;
-output.password = visitor.password;
 output.title = title;
 output.bookId = book.id;
 output.bookTitle = Word + " Almanac";

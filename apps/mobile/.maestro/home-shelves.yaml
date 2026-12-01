@@ -6,6 +6,9 @@
 # opens that Book's page, and closing the page returns to Home.
 # Needs the end-to-end API on port 3000 (npm run e2e starts it).
 appId: ph.edu.umak.libras
+tags:
+  - home
+  - smoke
 ---
 - launchApp:
     clearState: true
@@ -16,7 +19,7 @@ appId: ph.edu.umak.libras
     visible: "SIGN UP"
     timeout: 30000
 - runFlow:
-    file: subflows/sign-in.yaml
+    file: subflows/fast-sign-in.yaml
     env:
       EMAIL: ${output.email}
       PASSWORD: ${output.password}
@@ -83,9 +86,3 @@ appId: ph.edu.umak.libras
     timeout: 10000
 - assertNotVisible:
     id: book-sheet
-
-# Sign out is reached from the Profile tab.
-- runFlow: subflows/sign-out.yaml
-- extendedWaitUntil:
-    visible: "SIGN UP"
-    timeout: 20000

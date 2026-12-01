@@ -5,6 +5,8 @@
 # Digital ID card any more. Needs the end-to-end API on port 3000
 # (npm run e2e starts it). Takes up to about 80 seconds: it waits for a real window.
 appId: ph.edu.umak.libras
+tags:
+  - profile
 ---
 - launchApp:
     clearState: true
@@ -14,7 +16,7 @@ appId: ph.edu.umak.libras
     visible: "SIGN UP"
     timeout: 30000
 - runFlow:
-    file: subflows/sign-in.yaml
+    file: subflows/fast-sign-in.yaml
     env:
       EMAIL: ${output.email}
       PASSWORD: ${output.password}

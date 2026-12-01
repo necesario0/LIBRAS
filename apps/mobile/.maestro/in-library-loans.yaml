@@ -1,9 +1,12 @@
 # A Visitor signs in, sees My Books with Loans and Saved (no Holds), borrows an
 # available Book for in-library use, has it confirmed within weekday library
-# hours (10:00 AM -> due 7:00 PM same day), and sees the closing time on both
-# Successfully Borrowed and My Books > Loans (non-renewable, with attention dot).
+# hours (10:00 AM on the next weekday -> due 7:00 PM that day), and sees the
+# closing time on both Successfully Borrowed and My Books > Loans (non-renewable,
+# with the attention dot when it is due tomorrow).
 # Also checks outside library hours checkout is refused at the API.
 appId: ph.edu.umak.libras
+tags:
+  - loans
 ---
 - launchApp:
     clearState: true
@@ -13,7 +16,7 @@ appId: ph.edu.umak.libras
     visible: "SIGN UP"
     timeout: 30000
 - runFlow:
-    file: subflows/sign-in.yaml
+    file: subflows/fast-sign-in.yaml
     env:
       EMAIL: ${output.email}
       PASSWORD: ${output.password}
@@ -43,7 +46,7 @@ appId: ph.edu.umak.libras
 - assertVisible: ".*In-library use only \\(return before closing\\).*"
 - takeScreenshot: visitor-book-borrow
 
-# Borrow at the desk -> the Borrow sheet with in-library wording -> Librarian confirms at 10:00 AM Manila.
+# Borrow at the desk -> the Borrow sheet with in-library wording -> Librarian confirms at 10:00 AM Manila on the next weekday.
 # The sheet watches for the Loan itself, so Successfully Borrowed opens straight from it.
 - tapOn:
     id: book-borrow
@@ -61,7 +64,7 @@ appId: ph.edu.umak.libras
     timeout: 20000
 - assertVisible:
     id: borrowed-due
-    text: "Nov 20, 2026, 7:00 PM"
+    text: ${output.dueText}
 - assertVisible:
     id: borrowed-time-left
     text: "Until 7:00 PM"
@@ -93,9 +96,20 @@ appId: ph.edu.umak.libras
 - assertVisible: "Borrowed now · 1 of 3 allowed"
 - assertVisible:
     id: loan-due
-    text: "(Return by|Was due) Nov 20, 2026, 7:00 PM"
-- assertVisible:
-    id: tab-my-books-dot
+    text: "Return by ${output.dueText}"
+# A Loan due tomorrow puts a dot on the My Books tab; one due later does not.
+- runFlow:
+    when:
+      true: ${output.dueTomorrow}
+    commands:
+      - assertVisible:
+          id: tab-my-books-dot
+- runFlow:
+    when:
+      true: ${!output.dueTomorrow}
+    commands:
+      - assertNotVisible:
+          id: tab-my-books-dot
 - assertVisible: "A Book borrowed for in-library use cannot be renewed. Please return it before closing."
 - assertNotVisible:
     id: loan-renew

@@ -1,27 +1,120 @@
-# The running Announcement shows as a banner above the shelves. Tapping it opens the Announcement screen: the full
-# poster, the title, the dates, the text and a link button. This one links to a web page, so the button says
-# "Open forms.gle" and opens the phone's browser, outside the app; coming back lands on the same screen.
+# The running Announcement on Home, one Visitor through each of its states. The end-to-end API switches the
+# Announcement while the Visitor stays signed in, and pulling Home down reads it again.
+# - None running: no banner and no placeholder; Home goes straight from the search bar to the shelves.
+# - A poster that fails to load says so in its frame and offers Try again, in place of an empty grey frame; the
+#   rest of the Announcement (title, dates, text) still shows.
+# - A link to a Book: the button says "View book" and opens the Book page over the Announcement screen; closing the
+#   page returns to the Announcement.
+# - A link to a web page: the banner is above the shelves and tapping it opens the Announcement screen with the
+#   full poster, the title, the dates, the text and a button "Open forms.gle" that opens the phone's browser,
+#   outside the app; coming back lands on the same screen.
 # Needs the end-to-end API on port 3000 (npm run e2e starts it).
 appId: ph.edu.umak.libras
+tags:
+  - home
 ---
 - launchApp:
     clearState: true
+
+# No Announcement running.
+- runScript:
+    file: scripts/create-announcement.js
+    env:
+      MODE: none
+- runFlow: subflows/visitor-sign-in.yaml
+- extendedWaitUntil:
+    visible:
+      id: shelf-new_arrivals-title
+    timeout: 20000
+- assertNotVisible:
+    id: home-announcement
+- takeScreenshot: home-no-announcement
+
+# A poster that does not load.
+- runScript:
+    file: scripts/create-announcement.js
+    env:
+      MODE: broken
+- runFlow: subflows/pull-home.yaml
+- tapOn:
+    id: home-announcement
+- extendedWaitUntil:
+    visible:
+      id: announcement-title
+    timeout: 15000
+- assertVisible: ${output.title}
+- extendedWaitUntil:
+    visible:
+      id: announcement-poster-failed
+    timeout: 15000
+- assertVisible: "The poster did not load."
+- assertVisible:
+    id: announcement-poster-retry
+- assertVisible: "The poster of this one does not load."
+- assertVisible:
+    id: announcement-dates
+    text: ".* · University Library"
+- takeScreenshot: announcement-poster-failed
+
+# Try again loads it again; the file is still missing, so the message comes back.
+- tapOn:
+    id: announcement-poster-retry
+- extendedWaitUntil:
+    visible:
+      id: announcement-poster-failed
+    timeout: 15000
+- tapOn:
+    id: announcement-back
+- extendedWaitUntil:
+    visible:
+      id: home-announcement
+    timeout: 10000
+
+# A link to a Book. No text was added, so none shows.
+- runScript:
+    file: scripts/create-announcement.js
+    env:
+      MODE: book
+- runFlow: subflows/pull-home.yaml
+- tapOn:
+    id: home-announcement
+- extendedWaitUntil:
+    visible:
+      id: announcement-title
+    timeout: 15000
+- assertVisible: ${output.title}
+- assertNotVisible:
+    id: announcement-body
+- assertVisible: "View book"
+- takeScreenshot: announcement-detail-book
+- tapOn:
+    id: announcement-link
+- extendedWaitUntil:
+    visible:
+      id: book-sheet
+    timeout: 15000
+- assertVisible: ${output.bookTitle}
+- tapOn:
+    id: book-close
+- extendedWaitUntil:
+    visible:
+      id: announcement-title
+    timeout: 10000
+- tapOn:
+    id: announcement-back
+- extendedWaitUntil:
+    visible:
+      id: home-announcement
+    timeout: 10000
+
+# A link to a web page. The banner is above the shelves and its accessible name is the title.
 - runScript:
     file: scripts/create-announcement.js
     env:
       MODE: web
-- runFlow: subflows/visitor-sign-in.yaml
-
-# The banner is above the shelves and its accessible name is the title.
-- extendedWaitUntil:
-    visible:
-      id: home-announcement
-    timeout: 20000
-- assertVisible:
-    id: home-announcement
+- runFlow: subflows/pull-home.yaml
 - assertVisible: "New arrivals"
 - takeScreenshot: home-announcement-banner
-
 - tapOn:
     id: home-announcement
 - extendedWaitUntil:
@@ -58,8 +151,3 @@ appId: ph.edu.umak.libras
     visible:
       id: home-announcement
     timeout: 10000
-
-- runFlow: subflows/sign-out.yaml
-- extendedWaitUntil:
-    visible: "SIGN UP"
-    timeout: 20000

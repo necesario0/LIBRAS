@@ -8,6 +8,8 @@
 # hold" when no Copy is on the shelf and above "Borrow at the desk" when one is.
 # Needs the end-to-end API on port 3000 (npm run e2e starts it).
 appId: ph.edu.umak.libras
+tags:
+  - book
 ---
 - launchApp:
     clearState: true
@@ -21,7 +23,7 @@ appId: ph.edu.umak.libras
     visible: "SIGN UP"
     timeout: 30000
 - runFlow:
-    file: subflows/sign-in.yaml
+    file: subflows/fast-sign-in.yaml
     env:
       EMAIL: ${output.email}
       PASSWORD: ${output.password}
@@ -247,9 +249,3 @@ appId: ph.edu.umak.libras
 - extendedWaitUntil:
     visible: ${output.opticsTitle}
     timeout: 15000
-
-# Sign out.
-- runFlow: subflows/sign-out.yaml
-- extendedWaitUntil:
-    visible: "SIGN UP"
-    timeout: 20000

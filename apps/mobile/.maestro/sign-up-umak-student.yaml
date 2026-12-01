@@ -2,69 +2,61 @@
 # the active account. Needs the end-to-end API on port 3000 (npm run e2e starts it):
 # the code is read from the emails that API captured.
 appId: ph.edu.umak.libras
+tags:
+  - auth
 ---
-- launchApp:
-    clearState: true
 - runScript: scripts/new-student.js
-
-# Welcome, then step 1: account type and name.
-- tapOn:
-    id: welcome-sign-up
-- assertVisible: "Select your account type"
-- tapOn:
-    id: account-type-umak_student
-- tapOn:
-    id: account-type-continue
-# The emulator sometimes doubles the first character of text typed right after a tap: check it and retype.
-- tapOn:
-    id: name-first
-- retry:
-    maxRetries: 3
-    commands:
-      - eraseText: 20
-      - inputText: Cobby
-      - assertVisible: Cobby
-- tapOn:
-    id: name-last
-- inputText: Baldonado
-- hideKeyboard
-- tapOn:
-    id: name-continue
+- runFlow:
+    file: subflows/start.yaml
+    env:
+      ACCOUNT_TYPE: umak_student
 
 # Step 2: student details. The college comes from a list.
 - tapOn:
     id: student-number
 - inputText: ${output.studentNumber}
 - hideKeyboard
-- runFlow:
-    file: subflows/pick-option.yaml
-    env:
-      FIELD: student-college
-      OPTION: CCIS
+- tapOn:
+    id: student-college
+# The list opens over the form at a fixed height and stops above the step footer,
+# which stays put (the screenshot shows it; while the list is open Maestro sees
+# only the list). It scrolls inside itself: SOL, IOPsy and ION are below its fold.
+# (UMAK Student, Faculty and NTP / Employee share this step, CollegeIdStep.)
+- extendedWaitUntil:
+    visible:
+      id: student-college-list
+    timeout: 5000
+- assertNotVisible:
+    id: student-college-option-ION
+- takeScreenshot: sign-up-college-open
+- swipe:
+    from:
+      id: student-college-list
+    direction: UP
+- assertVisible:
+    id: student-college-option-SOL
+- assertVisible:
+    id: student-college-option-IOPsy
+- assertVisible:
+    id: student-college-option-ION
+- takeScreenshot: sign-up-college-scrolled
+- tapOn:
+    id: student-college-option-ION
+- extendedWaitUntil:
+    notVisible:
+      id: student-college-list
+    timeout: 5000
+- assertVisible: "ION"
+- assertVisible: "Step 2 of 4"
 - tapOn:
     id: student-continue
 
-# Step 3: username and password. A password that does not match is refused.
-- tapOn:
-    id: account-username
-- inputText: ${output.username}
-- tapOn:
-    id: account-password
-- inputText: ${output.password}
-- tapOn:
-    id: account-confirm-password
-- inputText: not-the-same-password
-- hideKeyboard
-- tapOn:
-    id: account-continue
-- assertVisible: "The passwords do not match. Please try again."
-- tapOn:
-    id: account-confirm-password
-- eraseText: 60
-- inputText: ${output.password}
-- hideKeyboard
-- tapOn:
-    id: account-continue
+# Step 3: username and password (a password that does not match is refused first).
+- runFlow:
+    file: subflows/account.yaml
+    env:
+      USERNAME: ${output.username}
+      PASSWORD: ${output.password}
 
 # Step 4: an email that is not @umak.edu.ph is refused with a message that says how to fix it.
 - tapOn:
@@ -94,22 +86,9 @@ appId: ph.edu.umak.libras
 - tapOn:
     id: email-continue
 
-# Verification: a wrong code is refused, then the code from the email is accepted.
-- assertVisible: "Check your email to finish signing in"
-- assertVisible: ${output.email}
-- tapOn:
-    id: verify-code
-- inputText: "000000"
-- assertVisible: "That code is not right.*"
-- eraseText: 6
-- runScript:
-    file: scripts/read-code.js
+# Verification: a wrong code is refused, then the code from the email is accepted, and the account is active at once.
+- runFlow:
+    file: subflows/verify.yaml
     env:
       EMAIL: ${output.email}
-- inputText: ${output.code}
-
-# The account is active at once.
-- extendedWaitUntil:
-    visible: "Welcome, Cobby!"
-    timeout: 20000
-- assertVisible: "Your email is verified and your account is active.*"
+      FIRST_NAME: Cobby

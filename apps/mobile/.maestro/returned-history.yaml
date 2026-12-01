@@ -5,6 +5,8 @@
 # so, and clearing it lists them all again.
 # Needs the end-to-end API on port 3000 (npm run e2e starts it).
 appId: ph.edu.umak.libras
+tags:
+  - loans
 ---
 - launchApp:
     clearState: true
@@ -16,7 +18,7 @@ appId: ph.edu.umak.libras
     visible: "SIGN UP"
     timeout: 30000
 - runFlow:
-    file: subflows/sign-in.yaml
+    file: subflows/fast-sign-in.yaml
     env:
       EMAIL: ${output.email}
       PASSWORD: ${output.password}
@@ -26,7 +28,6 @@ appId: ph.edu.umak.libras
     timeout: 20000
 
 # With a Loan out, the Returned history is folded: only its header shows.
-- runFlow: subflows/leave-search.yaml
 - tapOn:
     id: tab-my-books
 - extendedWaitUntil:

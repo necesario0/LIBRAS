@@ -1,7 +1,7 @@
 // Adds the Books search mode's suggestions need, through the end-to-end API
 // (POST /e2e/books): two Books by one author with words no other Book has.
 // Outputs:
-//   word, wordUpper   a title word, and the same word in capitals
+//   word              a title word
 //   prefix            its first six letters, as typed before the word is finished
 //   title             the title of the first Book ("The <Word> Reader")
 //   author, surname   the author of both Books ("<Surname>, Ana") and the surname
@@ -37,7 +37,6 @@ addBook(title, [author]);
 addBook(secondTitle, [author]);
 
 output.word = word;
-output.wordUpper = word.toUpperCase();
 output.prefix = word.slice(0, 6);
 output.title = title;
 output.author = author;

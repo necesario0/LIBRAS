@@ -1,17 +1,25 @@
 # Signs in from the welcome screen with ${EMAIL} and ${PASSWORD} and taps Continue;
 # the caller waits for whatever should come next. The emulator sometimes doubles
 # the first character typed right after a tap, so each field is checked and
-# retyped (the password with Show password on, so it can be read).
+# retyped (the password with Show password on, so it can be read). The fields start
+# empty, so only a retry erases first: a `when: notVisible` check would cost its
+# full lookup timeout on every sign-in where the text is right.
 appId: ph.edu.umak.libras
 ---
 - tapOn:
     id: welcome-sign-in
 - tapOn:
     id: sign-in-email
+- evalScript: ${output.signInTry = 0}
 - retry:
     maxRetries: 3
     commands:
-      - eraseText: 80
+      - runFlow:
+          when:
+            true: ${output.signInTry > 0}
+          commands:
+            - eraseText: 80
+      - evalScript: ${output.signInTry = output.signInTry + 1}
       - inputText: ${EMAIL}
       - assertVisible:
           id: sign-in-email
@@ -20,12 +28,18 @@ appId: ph.edu.umak.libras
     id: sign-in-password
 - tapOn:
     id: sign-in-password-toggle
+- evalScript: ${output.signInTry = 0}
 - retry:
     maxRetries: 3
     commands:
       - tapOn:
           id: sign-in-password
-      - eraseText: 80
+      - runFlow:
+          when:
+            true: ${output.signInTry > 0}
+          commands:
+            - eraseText: 80
+      - evalScript: ${output.signInTry = output.signInTry + 1}
       - inputText: ${PASSWORD}
       - assertVisible:
           id: sign-in-password

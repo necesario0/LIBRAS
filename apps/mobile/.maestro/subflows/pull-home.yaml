@@ -1,0 +1,13 @@
+# Pulls Home down so it reads the running Announcement again, and waits for the banner of the one
+# scripts/create-announcement.js just made (output.title, the banner's accessible name).
+appId: ph.edu.umak.libras
+---
+- swipe:
+    start: 50%, 40%
+    end: 50%, 85%
+    duration: 800
+- extendedWaitUntil:
+    visible:
+      id: home-announcement
+      text: ".*${output.title}.*"
+    timeout: 15000

@@ -8,6 +8,8 @@
 # Successfully Borrowed with all three. My Books lists the three Loans.
 # Needs the end-to-end API on port 3000 (npm run e2e starts it).
 appId: ph.edu.umak.libras
+tags:
+  - loans
 ---
 - launchApp:
     clearState: true
@@ -19,7 +21,7 @@ appId: ph.edu.umak.libras
     visible: "SIGN UP"
     timeout: 30000
 - runFlow:
-    file: subflows/sign-in.yaml
+    file: subflows/fast-sign-in.yaml
     env:
       EMAIL: ${output.email}
       PASSWORD: ${output.password}
@@ -29,7 +31,6 @@ appId: ph.edu.umak.libras
     timeout: 20000
 
 # The Member shows the Digital ID at the desk, and the Librarian lends the first Book.
-- runFlow: subflows/leave-search.yaml
 - tapOn:
     id: tab-digital-id
 - extendedWaitUntil:

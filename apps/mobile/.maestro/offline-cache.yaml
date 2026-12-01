@@ -13,6 +13,8 @@
 # Needs the end-to-end API on port 3000 (npm run e2e starts it). The emulator reaches
 # the API at 10.0.2.2, which airplane mode cuts off.
 appId: ph.edu.umak.libras
+tags:
+  - offline
 ---
 - runFlow:
     file: subflows/airplane-mode.yaml
@@ -26,7 +28,7 @@ appId: ph.edu.umak.libras
     visible: "SIGN UP"
     timeout: 30000
 - runFlow:
-    file: subflows/sign-in.yaml
+    file: subflows/fast-sign-in.yaml
     env:
       EMAIL: ${output.email}
       PASSWORD: ${output.password}
@@ -34,7 +36,6 @@ appId: ph.edu.umak.libras
     visible:
       id: search-(open|input)
     timeout: 20000
-- runFlow: subflows/leave-search.yaml
 
 # Online: every list loads and is kept on the phone.
 - tapOn:

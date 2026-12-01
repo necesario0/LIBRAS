@@ -1,29 +1,30 @@
 # Searches the catalog for ${QUERY} from wherever the Member is on Home: opens
 # search mode when it is not open, types the query and presses the search key.
 # The results are under the bar when it returns.
+# It has no `when: visible` check: one that finds nothing first waits out Maestro's
+# lookup timeout (about 7 s), which cost every search that much.
 appId: ph.edu.umak.libras
 ---
-- runFlow:
-    when:
-      visible:
-        id: search-open
-    commands:
-      - tapOn:
-          id: search-open
+# Home shows either the bar (search-open) or, in search mode, the field (search-input): tap whichever is there.
+- tapOn:
+    id: search-(open|input)
 - tapOn:
     id: search-input
 # Typing can start before the keyboard is ready and lose the first letter; type until the whole query is in the field.
-# The field's own clear button empties it wherever the tap left the cursor (eraseText only deletes what is before it).
+# The tap leaves the cursor after an earlier short query, so eraseText empties the field. A retry first taps the
+# field's own clear button, which empties it wherever the cursor is (eraseText only deletes what is before it).
+- evalScript: ${output.searchTry = 0}
 - retry:
     maxRetries: 3
     commands:
       - runFlow:
           when:
-            visible:
-              id: search-clear
+            true: ${output.searchTry > 0}
           commands:
             - tapOn:
                 id: search-clear
+                optional: true
+      - evalScript: ${output.searchTry = output.searchTry + 1}
       - eraseText: 100
       - inputText: ${QUERY}
       - assertVisible: ${QUERY}

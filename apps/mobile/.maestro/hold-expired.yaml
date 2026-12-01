@@ -5,6 +5,8 @@
 # Books dot is gone, and the Book page no longer sets a Copy aside: the Copy is available again.
 # Needs the end-to-end API on port 3000 (npm run e2e starts it).
 appId: ph.edu.umak.libras
+tags:
+  - holds
 ---
 - launchApp:
     clearState: true
@@ -16,7 +18,7 @@ appId: ph.edu.umak.libras
     visible: "SIGN UP"
     timeout: 30000
 - runFlow:
-    file: subflows/sign-in.yaml
+    file: subflows/fast-sign-in.yaml
     env:
       EMAIL: ${output.email}
       PASSWORD: ${output.password}
@@ -59,7 +61,6 @@ appId: ph.edu.umak.libras
 
 # The Copy comes back at the desk and is set aside for the Member: My Books opens on Holds, with a dot.
 - runScript: scripts/return-held-copy.js
-- runFlow: subflows/leave-search.yaml
 - tapOn:
     id: tab-my-books
 - extendedWaitUntil:
@@ -67,24 +68,20 @@ appId: ph.edu.umak.libras
       id: hold-pickup
     timeout: 15000
 - assertVisible: "Ready for pickup"
-- runFlow: subflows/leave-search.yaml
 - assertVisible:
     id: tab-my-books-dot
 
 # The Pickup Window runs out and the sweep expires the Hold. My Books reads
 # again when it is opened again: the dot is gone and it opens on Loans.
 - runScript: scripts/expire-held-hold.js
-- runFlow: subflows/leave-search.yaml
 - tapOn:
     id: tab-home
-- runFlow: subflows/leave-search.yaml
 - tapOn:
     id: tab-my-books
 - extendedWaitUntil:
     visible:
       id: loans-segment
     timeout: 15000
-- runFlow: subflows/leave-search.yaml
 - assertNotVisible:
     id: tab-my-books-dot
 - tapOn:
@@ -105,7 +102,6 @@ appId: ph.edu.umak.libras
 - takeScreenshot: hold-expired-list
 
 # The Copy is no longer set aside: the Book is available and offers no Hold.
-- runFlow: subflows/leave-search.yaml
 - tapOn:
     id: tab-home
 - extendedWaitUntil:

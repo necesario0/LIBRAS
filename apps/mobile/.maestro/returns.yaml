@@ -5,6 +5,8 @@
 # and pulls it down to see the return, and opens the returned Loan's Book from its row.
 # Needs the end-to-end API on port 3000 (npm run e2e starts it).
 appId: ph.edu.umak.libras
+tags:
+  - loans
 ---
 - launchApp:
     clearState: true
@@ -18,7 +20,7 @@ appId: ph.edu.umak.libras
     visible: "SIGN UP"
     timeout: 30000
 - runFlow:
-    file: subflows/sign-in.yaml
+    file: subflows/fast-sign-in.yaml
     env:
       EMAIL: ${output.email}
       PASSWORD: ${output.password}
@@ -39,7 +41,8 @@ appId: ph.edu.umak.libras
 - takeScreenshot: returns-search-out
 
 # The Loans segment of My Books lists it as current, with no past Loans yet.
-- runFlow: subflows/leave-search.yaml
+- tapOn:
+    id: search-cancel
 - tapOn:
     id: tab-my-books
 - extendedWaitUntil:
@@ -93,7 +96,6 @@ appId: ph.edu.umak.libras
     visible:
       id: loans-past
     timeout: 10000
-- runFlow: subflows/leave-search.yaml
 - tapOn:
     id: tab-home
 

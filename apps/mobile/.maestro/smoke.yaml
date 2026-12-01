@@ -1,6 +1,8 @@
 # Smoke test: the app launches on an emulator and its status screen shows the API health result.
 # Needs an API on port 3000 (npm run e2e starts one).
 appId: ph.edu.umak.libras
+tags:
+  - smoke
 ---
 - launchApp:
     clearState: true
