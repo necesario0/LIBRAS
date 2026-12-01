@@ -17,6 +17,13 @@ describe("localApkE2eFlag: EXPO_PUBLIC_E2E for npm run build:apk", () => {
     assert.equal(localApkE2eFlag({ EXPO_PUBLIC_API_URL: "https://libras-api.onrender.com", EXPO_PUBLIC_E2E: "0" }), "0");
   });
 
+  it("keeps it off whenever the app's own gate would (an API URL that is not a lower-case http:// one)", () => {
+    for (const url of ["", "HTTP://127.0.0.1:3000", "ftp://127.0.0.1"]) {
+      assert.equal(localApkE2eFlag({ EXPO_PUBLIC_API_URL: url }), "0", `EXPO_PUBLIC_API_URL=${url}`);
+      assert.throws(() => localApkE2eFlag({ EXPO_PUBLIC_API_URL: url, EXPO_PUBLIC_E2E: "1" }), /EXPO_PUBLIC_E2E/, `EXPO_PUBLIC_API_URL=${url}`);
+    }
+  });
+
   it("refuses to turn it on for a build against an https API", () => {
     assert.throws(
       () => localApkE2eFlag({ EXPO_PUBLIC_API_URL: "https://libras-api.onrender.com", EXPO_PUBLIC_E2E: "1" }),
