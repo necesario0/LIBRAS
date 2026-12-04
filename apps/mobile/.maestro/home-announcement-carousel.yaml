@@ -1,0 +1,126 @@
+# The Announcements carousel on Home: two running Announcements and one ended with End now.
+# - Running ones come first, the newer first; the past one is last and has a "Past" badge.
+# - Pagination dots show with more than one; swiping moves the selected dot.
+# - Tapping a slide opens that Announcement, not the first one; a past one's dates start with "Past".
+# Needs the end-to-end API on port 3000 (npm run e2e starts it).
+appId: ph.edu.umak.libras
+tags:
+  - home
+---
+- launchApp:
+    clearState: true
+- runScript:
+    file: scripts/create-announcement.js
+    env:
+      MODE: carousel
+- runFlow: subflows/visitor-sign-in.yaml
+- extendedWaitUntil:
+    visible:
+      id: home-announcement
+      text: ".*${output.title0}.*"
+    timeout: 20000
+- assertVisible:
+    id: home-announcement-dots
+- assertVisible:
+    id: home-announcement-dot-0
+    selected: true
+- assertNotVisible:
+    id: home-announcement-past-badge-0
+- takeScreenshot: home-carousel-first
+
+# The first slide opens the newer running Announcement.
+- tapOn:
+    id: home-announcement
+- extendedWaitUntil:
+    visible:
+      id: announcement-title
+    timeout: 15000
+- assertVisible: ${output.title0}
+- assertNotVisible:
+    id: announcement-dates
+    text: "Past · .*"
+- tapOn:
+    id: announcement-back
+- extendedWaitUntil:
+    visible:
+      id: home-announcement
+    timeout: 10000
+
+# Swipe across the banner (y 31% is its middle on the 1080 x 2400 emulator) to the second slide: the older running one.
+- swipe:
+    start: 92%, 31%
+    end: 8%, 31%
+    duration: 300
+- extendedWaitUntil:
+    visible:
+      id: home-announcement-dot-1
+      selected: true
+    timeout: 5000
+- assertVisible:
+    id: home-announcement-1
+    text: ".*${output.title1}.*"
+- assertNotVisible:
+    id: home-announcement-past-badge-1
+- tapOn:
+    id: home-announcement-1
+- extendedWaitUntil:
+    visible:
+      id: announcement-title
+    timeout: 15000
+- assertVisible: ${output.title1}
+- tapOn:
+    id: announcement-back
+- extendedWaitUntil:
+    visible:
+      id: home-announcement-1
+    timeout: 10000
+
+# Swipe to the last slide: the past one, with its badge.
+- swipe:
+    start: 92%, 31%
+    end: 8%, 31%
+    duration: 300
+- extendedWaitUntil:
+    visible:
+      id: home-announcement-dot-2
+      selected: true
+    timeout: 5000
+- assertVisible:
+    id: home-announcement-2
+    text: "Past announcement: ${output.title2}.*"
+- assertVisible:
+    id: home-announcement-past-badge-2
+- assertVisible: "Past"
+- takeScreenshot: home-carousel-past
+- tapOn:
+    id: home-announcement-2
+- extendedWaitUntil:
+    visible:
+      id: announcement-title
+    timeout: 15000
+- assertVisible: ${output.title2}
+- assertVisible:
+    id: announcement-dates
+    text: "Past · .* · University Library"
+- takeScreenshot: announcement-detail-past
+- tapOn:
+    id: announcement-back
+- extendedWaitUntil:
+    visible:
+      id: home-announcement-2
+    timeout: 10000
+
+# Swiping back right returns to the first slide.
+- swipe:
+    start: 8%, 31%
+    end: 92%, 31%
+    duration: 300
+- swipe:
+    start: 8%, 31%
+    end: 92%, 31%
+    duration: 300
+- extendedWaitUntil:
+    visible:
+      id: home-announcement-dot-0
+      selected: true
+    timeout: 5000

@@ -3,7 +3,7 @@ import type { Router } from "express";
 import sharp from "sharp";
 import { libraryDayOf, nextLibraryDay } from "@libras/shared";
 import type { AppDeps } from "../app.ts";
-import { createAnnouncement } from "../announcements/index.ts";
+import { createAnnouncement, endAnnouncement } from "../announcements/index.ts";
 import { seedLibrarians } from "../seed/librarians.ts";
 
 const FIXTURE_LIBRARIAN = { email: "e2e-announcement-desk@libras.test", fullName: "Lita Reyes" };
@@ -13,10 +13,12 @@ const FIXTURE_LIBRARIAN = { email: "e2e-announcement-desk@libras.test", fullName
  * the real creation (a poster image made here, stored, cut to the 2:1 banner, audited). They exist only on the
  * end-to-end server (`e2e-server.ts`): the real server never imports this module.
  *
- *   POST /e2e/announcements { title, body?, bookId?, url?, startsInDays?, lengthInDays?, posterMissing? } -> 201 { id }
- *   (runs from `startsInDays` days from today, default 0, for `lengthInDays` days, default 3; replaces whatever
- *   was running or scheduled, since only one shows at a time; with `posterMissing` the poster's address leads to
- *   no file, so the app shows what it does when a poster fails to load)
+ *   POST /e2e/announcements { title, body?, bookId?, url?, startsInDays?, lengthInDays?, posterMissing?, keepOthers?, ended? }
+ *   -> 201 { id }
+ *   (runs from `startsInDays` days from today, default 0, for `lengthInDays` days, default 3; deletes every other
+ *   Announcement first unless `keepOthers`, so a flow knows what Home shows; with `posterMissing` the poster's
+ *   address leads to no file, so the app shows what it does when a poster fails to load; with `ended` the
+ *   Librarian ends it at once with End now, so it is past and shows on Home with the "Past" badge)
  *
  *   POST /e2e/announcements/clear -> 200 { removed }   (every Announcement is deleted, so Home has no banner)
  */
@@ -38,7 +40,17 @@ export function announcementFixtureRoutes(router: Router, deps: AppDeps): void {
   });
 
   router.post("/e2e/announcements", async (req, res) => {
-    const { title, body, bookId, url, startsInDays = 0, lengthInDays = 3, posterMissing = false } = (req.body ?? {}) as Record<string, unknown>;
+    const {
+      title,
+      body,
+      bookId,
+      url,
+      startsInDays = 0,
+      lengthInDays = 3,
+      posterMissing = false,
+      keepOthers = false,
+      ended = false,
+    } = (req.body ?? {}) as Record<string, unknown>;
     if (
       typeof title !== "string" ||
       (body !== undefined && typeof body !== "string") ||
@@ -47,6 +59,9 @@ export function announcementFixtureRoutes(router: Router, deps: AppDeps): void {
       typeof startsInDays !== "number" ||
       typeof lengthInDays !== "number" ||
       typeof posterMissing !== "boolean" ||
+      typeof keepOthers !== "boolean" ||
+      typeof ended !== "boolean" ||
+      (ended && startsInDays !== 0) ||
       !Number.isInteger(startsInDays) ||
       !Number.isInteger(lengthInDays) ||
       startsInDays < 0 ||
@@ -55,7 +70,7 @@ export function announcementFixtureRoutes(router: Router, deps: AppDeps): void {
       res.status(400).json({ error: { code: "invalid_request", message: "Not an Announcement fixture." } });
       return;
     }
-    await deps.db.query("delete from public.announcements");
+    if (!keepOthers) await deps.db.query("delete from public.announcements");
     let firstDay = libraryDayOf(deps.clock.now());
     for (let i = 0; i < startsInDays; i++) firstDay = nextLibraryDay(firstDay);
     let lastDay = firstDay;
@@ -66,15 +81,17 @@ export function announcementFixtureRoutes(router: Router, deps: AppDeps): void {
       .jpeg()
       .toBuffer();
     const link = bookId !== undefined ? { kind: "book" as const, bookId } : url !== undefined ? { kind: "web" as const, url } : { kind: "none" as const };
+    const identity = { userId: await librarianId(), email: FIXTURE_LIBRARIAN.email };
     const made = await createAnnouncement(
       deps,
-      { userId: await librarianId(), email: FIXTURE_LIBRARIAN.email },
+      identity,
       { title, body: body === undefined ? null : body, link, firstDay, lastDay, cropPosition: 0.5 },
       new Uint8Array(poster),
     );
     if (posterMissing) {
       await deps.db.query("update public.announcements set poster_path = id::text || '/' || gen_random_uuid()::text || '.jpg' where id = $1", [made.id]);
     }
+    if (ended) await endAnnouncement(deps, identity, made.id);
     res.status(201).json({ id: made.id });
   });
 }
