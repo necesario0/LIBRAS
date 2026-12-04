@@ -58,7 +58,9 @@ export function AnnouncementCarousel({
           {announcements.map((announcement, index) => (
             <View
               key={announcement.id}
+              accessibilityState={{ selected: index === activeIndex }}
               style={[styles.dot, index === activeIndex ? styles.dotActive : styles.dotInactive]}
+              testID={`home-announcement-dot-${index}`}
             />
           ))}
         </View>
