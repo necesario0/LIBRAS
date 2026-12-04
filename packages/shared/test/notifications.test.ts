@@ -22,10 +22,13 @@ describe("bellLabel", () => {
 
 describe("notificationDestination", () => {
   it("opens the screen a tap on the same push notification opens", () => {
-    assert.deepEqual(notificationDestination({ kind: "holdReady" }), { screen: "myBooks", segment: "holds" });
-    assert.deepEqual(notificationDestination({ kind: "loanDueTomorrow" }), { screen: "myBooks", segment: "loans" });
-    assert.deepEqual(notificationDestination({ kind: "loanOverdue" }), { screen: "myBooks", segment: "loans" });
-    assert.deepEqual(notificationDestination({ kind: "announcement" }), { screen: "announcement" });
+    assert.deepEqual(notificationDestination({ kind: "holdReady", about: { kind: "hold", holdId: "h1" } }), { screen: "myBooks", segment: "holds" });
+    assert.deepEqual(notificationDestination({ kind: "loanDueTomorrow", about: { kind: "loan", loanId: "l1" } }), { screen: "myBooks", segment: "loans" });
+    assert.deepEqual(notificationDestination({ kind: "loanOverdue", about: { kind: "loan", loanId: "l1" } }), { screen: "myBooks", segment: "loans" });
+    assert.deepEqual(notificationDestination({ kind: "announcement", about: { kind: "announcement", announcementId: "a1" } }), {
+      screen: "announcement",
+      announcementId: "a1",
+    });
   });
 });
 

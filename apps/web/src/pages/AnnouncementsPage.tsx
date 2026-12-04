@@ -119,7 +119,7 @@ export function AnnouncementsPage({ staff, onSignOut }: Props) {
           onNew={() => open(newDraft())}
           onEdit={(announcement) => open(draftFrom(announcement))}
           onCopy={(announcement) => void copyAsNew(announcement)}
-          onEnd={(announcement) => act(endAnnouncement, announcement, `“${announcement.title}” has ended. Members no longer see it.`)}
+          onEnd={(announcement) => act(endAnnouncement, announcement, `“${announcement.title}” has ended. It stays on Home as Past until you delete it.`)}
           onDelete={(announcement) => act(deleteAnnouncement, announcement, `“${announcement.title}” was deleted.`)}
         />
         <div className="ann-page__main">
@@ -135,7 +135,6 @@ export function AnnouncementsPage({ staff, onSignOut }: Props) {
               setDraft(next);
               setRefusal(undefined);
             }}
-            list={list}
             today={today}
             staff={staff}
             refusal={refusal}

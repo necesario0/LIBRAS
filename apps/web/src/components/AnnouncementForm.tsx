@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { ChangeEvent } from "react";
 import { ANNOUNCEMENT_BODY_MAX_LENGTH, ANNOUNCEMENT_MESSAGES, ANNOUNCEMENT_TITLE_MAX_LENGTH, ANNOUNCEMENT_URL_MAX_LENGTH } from "@libras/shared";
-import type { DeskAnnouncementsResponse, LibraryDay, StaffProfile } from "@libras/shared";
+import type { LibraryDay, StaffProfile } from "@libras/shared";
 import { bannerStyle, checkDraft, fileProblem, imageSize, linkButtonLabel } from "../announcements/draft.ts";
 import type { Draft, LinkKind } from "../announcements/draft.ts";
 import { BookPicker } from "./BookPicker.tsx";
@@ -10,7 +10,6 @@ import { CropFrame } from "./CropFrame.tsx";
 interface Props {
   draft: Draft;
   onChange: (draft: Draft) => void;
-  list: DeskAnnouncementsResponse | undefined;
   today: LibraryDay;
   staff: StaffProfile;
   /** The API's refusal of the last save, shown in place of the form's own check. */
@@ -32,13 +31,13 @@ const LINK_KINDS: [LinkKind, string][] = [
  * one link, the dates, and what is wrong or what saving will do. Beside it, the
  * banner as Home shows it and the full poster as the app opens it.
  */
-export function AnnouncementForm({ draft, onChange, list, today, staff, refusal, saving, onSave, onCancel, onSessionEnded }: Props) {
+export function AnnouncementForm({ draft, onChange, today, staff, refusal, saving, onSave, onCancel, onSessionEnded }: Props) {
   const [fileRefusal, setFileRefusal] = useState<string | undefined>(undefined);
   const set = (change: Partial<Draft>) => {
     setFileRefusal(undefined);
     onChange({ ...draft, ...change, pristine: false });
   };
-  const check = checkDraft(draft, list, today);
+  const check = checkDraft(draft, today);
   const shown = fileRefusal ?? refusal ?? (draft.pristine ? undefined : check.message);
   const bad = fileRefusal !== undefined || refusal !== undefined || !check.ok;
   const linkLabel = linkButtonLabel(draft);

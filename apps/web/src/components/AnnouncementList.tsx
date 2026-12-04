@@ -51,14 +51,14 @@ export function AnnouncementList({ list, openId, onNew, onEdit, onCopy, onEnd, o
           New
         </button>
       </div>
-      <p className="ann-list__note">One shows on Home at a time. Later ones wait their turn.</p>
+      <p className="ann-list__note">Running ones show first in the Home carousel, then the latest past ones (10 in all). Delete a past one to take it off Home.</p>
       {list === undefined ? (
         <p className="ann-group__empty" role="status">
           Loading...
         </p>
       ) : (
         <>
-          {group("Showing now", "ann-running", list.running ? [list.running] : [], "Nothing is showing on Home.")}
+          {group("Showing now", "ann-running", list.running, "Nothing is running now.")}
           {group("Scheduled", "ann-scheduled", list.scheduled, "Nothing is scheduled.")}
           {group("Past", "ann-past", list.past, "None yet.")}
         </>
@@ -100,7 +100,7 @@ function AnnouncementCard({ announcement, open, onEdit, onCopy, onEnd, onDelete 
         <span className="ann-card__days">{daysOf(announcement)}</span>
         {step.kind === "confirm" || step.kind === "working" ? (
           <div className="ann-card__ask" role="group" aria-label={running ? "Confirm ending it" : "Confirm deleting it"}>
-            <span>{running ? "End it now? Members stop seeing it at once." : "Delete it? This cannot be undone."}</span>
+            <span>{running ? "End it now? It moves to Past and stays on Home until you delete it." : "Delete it? This cannot be undone."}</span>
             <div className="ann-card__actions">
               <button className="chip-button" type="button" disabled={step.kind === "working"} onClick={() => setStep({ kind: "idle" })}>
                 Keep it
@@ -113,9 +113,14 @@ function AnnouncementCard({ announcement, open, onEdit, onCopy, onEnd, onDelete 
         ) : (
           <div className="ann-card__actions">
             {announcement.status === "past" ? (
-              <button className="chip-button" type="button" onClick={() => onCopy(announcement)}>
-                Copy as new
-              </button>
+              <>
+                <button className="chip-button" type="button" onClick={() => onCopy(announcement)}>
+                  Copy as new
+                </button>
+                <button className="chip-button chip-button--danger" type="button" onClick={() => setStep({ kind: "confirm" })}>
+                  Delete
+                </button>
+              </>
             ) : (
               <>
                 <button className="chip-button" type="button" onClick={() => onEdit(announcement)}>

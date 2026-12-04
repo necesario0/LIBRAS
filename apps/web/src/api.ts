@@ -242,8 +242,7 @@ function announcementForm(details: AnnouncementDetails, image: Blob | undefined)
  * Saves an Announcement: a new one (`id` undefined, `image` required) or an edit
  * of a running or scheduled one (`image` only when it replaces the poster).
  * Resolves with it as saved, or undefined when the Librarian's session is gone.
- * Throws ApiError with the reason to show: `announcement_overlap` (naming the
- * Announcement in the way), `invalid_request`, `book_not_found`, an
+ * Throws ApiError with the reason to show: `invalid_request`, `book_not_found`, an
  * `announcement_image_*` refusal, `announcement_past`, `announcement_changed`,
  * `announcement_not_found` or `unreachable`.
  */
@@ -257,7 +256,7 @@ export async function saveAnnouncement(id: string | undefined, details: Announce
   return ((await response.json()) as AnnouncementResponse).announcement;
 }
 
-/** Ends the running Announcement now. Resolves with false when the Librarian's session is gone. Throws ApiError. */
+/** Ends a running Announcement now: it becomes past and stays on Home until deleted. Resolves with false when the Librarian's session is gone. Throws ApiError. */
 export async function endAnnouncement(id: string): Promise<boolean> {
   const response = await authorized(`/desk/announcements/${id}/end`, { method: "POST" });
   if (!response) return false;
@@ -265,7 +264,7 @@ export async function endAnnouncement(id: string): Promise<boolean> {
   return true;
 }
 
-/** Deletes a scheduled Announcement. Resolves with false when the Librarian's session is gone. Throws ApiError. */
+/** Deletes a scheduled or past Announcement (a running one is ended first). Resolves with false when the Librarian's session is gone. Throws ApiError. */
 export async function deleteAnnouncement(id: string): Promise<boolean> {
   const response = await authorized(`/desk/announcements/${id}`, { method: "DELETE" });
   if (!response) return false;

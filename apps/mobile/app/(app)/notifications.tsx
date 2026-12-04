@@ -122,7 +122,7 @@ export default function NotificationsScreen() {
         }
       }
       const destination = notificationDestination(notification);
-      if (destination.screen === "announcement") router.push("/announcement");
+      if (destination.screen === "announcement") router.push({ pathname: "/announcement", params: destination.announcementId === undefined ? {} : { id: destination.announcementId } });
       else router.dismissTo({ pathname: "/my-books", params: { segment: destination.segment } });
     } finally {
       opening.current = false;

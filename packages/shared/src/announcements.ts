@@ -5,10 +5,14 @@ import { LIBRARY_UTC_OFFSET_HOURS } from "./loans.ts";
 
 /**
  * Announcements: a notice a Librarian publishes to every Member as a poster
- * image. It shows on Home from the start of its first day to the end of its
- * last day, library time, and no two run at the same time. Librarians manage
- * them on the desk page; the image goes through the API only.
+ * image. Multiple Announcements can run on overlapping dates, and past ones
+ * stay in the Home carousel (up to `HOME_ANNOUNCEMENTS_LIMIT` total) until a
+ * Librarian deletes them. Librarians manage them on the desk page; the image
+ * goes through the API only.
  */
+
+/** The most Announcements Home shows in its carousel: running first, then recent past. */
+export const HOME_ANNOUNCEMENTS_LIMIT = 10;
 
 /** The largest poster image the API accepts, in bytes (5 MB). */
 export const ANNOUNCEMENT_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
@@ -41,8 +45,7 @@ export const ANNOUNCEMENT_MESSAGES = {
   daysRequired: "Pick the first and last day the Announcement shows.",
   daysOutOfOrder: "Pick an end date on or after the start date.",
   firstDayPast: "Pick a start date from today on. An Announcement cannot start in the past.",
-  lastDayPast: "Pick an end date from today on. To take it down now, use End now.",
-  overlapGone: "These dates overlap another Announcement that just changed. Reload the list and pick the dates again.",
+  lastDayPast: "Pick an end date from today on. To end it now, use End now.",
   cropInvalid: "Drag the frame to choose what shows on Home, then save again.",
   imageRequired: "Add a poster image: a JPG, PNG or WebP, up to 5 MB.",
   imageType: "Use a JPG, PNG or WebP image. This file is not one, whatever its name says.",
@@ -51,16 +54,11 @@ export const ANNOUNCEMENT_MESSAGES = {
   imageUnreadable: "That image could not be read. It may be damaged: export it again and upload it.",
   notFound: "This Announcement no longer exists. It may have been deleted on another desk.",
   pastReadOnly: "This Announcement is over, so it cannot be changed. Use Copy as new to run it again.",
-  endNotRunning: "Only the Announcement showing now can be ended. A scheduled one can be deleted instead.",
-  deleteNotScheduled: "Only a scheduled Announcement that has not started can be deleted. End the one showing now instead.",
+  endNotRunning: "Only a running Announcement can be ended. A scheduled or past one can be deleted instead.",
+  deleteNotDeletable: "A running Announcement cannot be deleted directly. End it first, then delete it to remove it from Home.",
   changedElsewhere: "Someone changed this Announcement on another desk while you were editing it. Reload the list and make your change again.",
   storageFailed: "The poster could not be stored. Nothing was saved. Please try again.",
 } as const;
-
-/** The refusal of dates that overlap another Announcement, naming it and its dates. */
-export function announcementOverlapMessage(other: { title: string; firstDay: string; lastDay: string }): string {
-  return `These dates overlap “${other.title}” (${formatAnnouncementDay(other.firstDay)} to ${formatAnnouncementDay(other.lastDay)}). Only one Announcement shows at a time: pick dates outside it, or end that one first.`;
-}
 
 const OFFSET_MS = LIBRARY_UTC_OFFSET_HOURS * HOUR_MS;
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"] as const;
@@ -207,14 +205,16 @@ export interface Announcement {
 }
 
 /**
- * The running Announcement as a Member receives it in `GET /home`: no Librarian names, no status (only the
- * running one is ever sent) and no edit time.
+ * An Announcement as a Member receives it in `GET /home`: running or past (never scheduled),
+ * with no Librarian names and no edit time.
  */
-export type MemberAnnouncement = Pick<Announcement, "id" | "title" | "body" | "link" | "image" | "firstDay" | "lastDay" | "startsAt" | "endsAt">;
+export type MemberAnnouncement = Pick<Announcement, "id" | "title" | "body" | "link" | "image" | "firstDay" | "lastDay" | "startsAt" | "endsAt"> & {
+  status: "running" | "past";
+};
 
-/** `GET /desk/announcements`: the one showing now, the scheduled ones (soonest first), and the past ones (latest first). */
+/** `GET /desk/announcements`: the ones showing now (newest first), scheduled (soonest first), and past (latest first). */
 export interface DeskAnnouncementsResponse {
-  running: Announcement | null;
+  running: Announcement[];
   scheduled: Announcement[];
   past: Announcement[];
 }

@@ -5,11 +5,10 @@ import {
   ANNOUNCEMENT_MESSAGES,
   announcementDetailsSchema,
   announcementLinkSite,
-  announcementOverlapMessage,
   formatAnnouncementDay,
   isAnnouncementWebLink,
 } from "@libras/shared";
-import type { Announcement, AnnouncementDetails, DeskAnnouncementsResponse, LibraryDay } from "@libras/shared";
+import type { Announcement, AnnouncementDetails, LibraryDay } from "@libras/shared";
 
 /**
  * The Announcement form as the Librarian fills it in. The desk page checks it
@@ -96,7 +95,7 @@ export function linkButtonLabel(draft: Draft): string {
 export type DraftCheck = { ok: true; message: string } | { ok: false; message: string };
 
 /** The first thing to fix, in the API's own words, or what saving will do. `today` is the library's day. */
-export function checkDraft(draft: Draft, list: DeskAnnouncementsResponse | undefined, today: LibraryDay): DraftCheck {
+export function checkDraft(draft: Draft, today: LibraryDay): DraftCheck {
   const refuse = (message: string): DraftCheck => ({ ok: false, message });
   if (!draft.image) return refuse(ANNOUNCEMENT_MESSAGES.imageRequired);
   if (draft.title.trim() === "") return refuse(ANNOUNCEMENT_MESSAGES.titleRequired);
@@ -105,11 +104,8 @@ export function checkDraft(draft: Draft, list: DeskAnnouncementsResponse | undef
   // A running one keeps its first day, which is behind it.
   if (draft.firstDay < today && draft.firstDay !== draft.editing?.firstDay) return refuse(ANNOUNCEMENT_MESSAGES.firstDayPast);
   if (draft.lastDay < today) return refuse(ANNOUNCEMENT_MESSAGES.lastDayPast);
-  const others = list ? [...(list.running ? [list.running] : []), ...list.scheduled] : [];
   const firstDay = draft.firstDay;
   const lastDay = draft.lastDay;
-  const inTheWay = others.find((other) => other.id !== draft.editing?.id && other.firstDay <= lastDay && other.lastDay >= firstDay);
-  if (inTheWay) return refuse(announcementOverlapMessage(inTheWay));
   if (draft.linkKind === "web" && !isAnnouncementWebLink(draft.webUrl.trim())) return refuse(ANNOUNCEMENT_MESSAGES.webLinkInvalid);
   if (draft.linkKind === "book" && !draft.book) return refuse(ANNOUNCEMENT_MESSAGES.bookRequired);
   const parsed = announcementDetailsSchema.safeParse(detailsOf(draft));

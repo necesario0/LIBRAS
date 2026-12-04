@@ -14,7 +14,7 @@ import { useHideTabBar } from "../../../src/navigation/TabBarVisibility";
 import { useTabBarSpace } from "../../../src/navigation/FloatingTabBar";
 import { useOpenBook } from "../../../src/navigation/useOpenBook";
 import { SearchResultRow } from "../../../src/home/BookResultRow";
-import { AnnouncementBanner } from "../../../src/home/AnnouncementBanner";
+import { AnnouncementCarousel } from "../../../src/home/AnnouncementCarousel";
 import { CirculationStrips } from "../../../src/home/CirculationStrips";
 import { HomeHeader } from "../../../src/home/HomeHeader";
 import { HomeShelves, ShelvesFailed, ShelvesLoading } from "../../../src/home/HomeShelves";
@@ -49,8 +49,8 @@ import {
 /**
  * Home for a signed-in Member: the Figma "Home dashboard" layout (node
  * 1032:1994) as the approved Tier 3 preview lays it out: the greeting and the
- * search bar, then the running Announcement as a banner (nothing when none
- * runs), then the shelves (New arrivals, Popular in your college,
+ * search bar, then the Announcements carousel (running ones first, then recent
+ * past ones; nothing when there are none), then the shelves (New arrivals, Popular in your college,
  * Available now in your top Subject), drawn as grey placeholders until they
  * arrive (`ShelvesLoading`). A Member who is not in Good standing reads that
  * first, in the red `StandingNotice` above everything else. Loans, Holds and the Digital ID have
@@ -245,10 +245,13 @@ export default function HomeScreen() {
             </View>
           ) : null}
           <CirculationStrips strips={strips} onOpen={(segment) => router.navigate({ pathname: "/my-books", params: { segment } })} />
-          {home.state.status === "loaded" && home.state.announcement !== null ? (
+          {home.state.status === "loaded" && home.state.announcements.length > 0 ? (
             // The shelf below brings its own 24 of space, as in the preview, so the screen's gap is taken back here.
             <View style={styles.banner}>
-              <AnnouncementBanner announcement={home.state.announcement} onOpen={() => router.push("/announcement")} />
+              <AnnouncementCarousel
+                announcements={home.state.announcements}
+                onOpen={(id) => router.push({ pathname: "/announcement", params: { id } })}
+              />
             </View>
           ) : null}
           {home.state.status === "loading" ? <ShelvesLoading /> : null}
@@ -334,7 +337,7 @@ const styles = StyleSheet.create({
   header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.sm, paddingHorizontal: spacing.home },
   profile: { flexShrink: 1 },
   search: { paddingHorizontal: spacing.home, marginTop: 10 },
-  banner: { marginBottom: -spacing.md },
+  banner: { marginHorizontal: -spacing.home, marginBottom: -spacing.md },
   standing: { marginTop: spacing.xs },
   modeBar: { paddingHorizontal: spacing.home, paddingVertical: 4 },
   body: { flex: 1, marginTop: spacing.lg },
