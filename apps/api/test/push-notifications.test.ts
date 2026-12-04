@@ -310,7 +310,7 @@ describe("Push notification when an Announcement starts", () => {
     const onTablet = await h.register(on);
     const off = await createTestMember(h.api(), { firstName: "Offa", lastName: "Default" });
     const offPhone = await h.register(off);
-    await h.addAnnouncement("Library Week 2092", "2092-03-11T00:00:00+08:00", "2092-03-14T00:00:00+08:00");
+    const announcementId = await h.addAnnouncement("Library Week 2092", "2092-03-11T00:00:00+08:00", "2092-03-14T00:00:00+08:00");
 
     await h.api().sweep();
     assert.deepEqual(h.pushesTo(onPhone), []);
@@ -320,7 +320,7 @@ describe("Push notification when an Announcement starts", () => {
 
     for (const token of [onPhone, onTablet]) {
       assert.deepEqual(h.pushesTo(token), [
-        { to: token, title: "New from the library", body: "Library Week 2092", data: { kind: "announcement" } },
+        { to: token, title: "New from the library", body: "Library Week 2092", data: { kind: "announcement", announcementId } },
       ]);
     }
     assert.deepEqual(h.pushesTo(offPhone), []);
@@ -331,6 +331,23 @@ describe("Push notification when an Announcement starts", () => {
     assert.deepEqual(
       h.pushesTo(offPhone).map((push) => push.body),
       ["Library Week 2092"],
+    );
+  });
+
+  it("pushes each of two Announcements running at once, oldest start first", async () => {
+    const member = await createTestMember(h.api(), { firstName: "Ona", lastName: "Overlaps" });
+    await h.change(member, { announcement: true });
+    const phone = await h.register(member);
+    await h.addAnnouncement("Book Fair 2092", "2092-03-20T00:00:00+08:00", "2092-03-25T00:00:00+08:00");
+    await h.addAnnouncement("Thesis Week 2092", "2092-03-21T00:00:00+08:00", "2092-03-24T00:00:00+08:00");
+
+    h.api().clock.set("2092-03-21T09:00:00+08:00");
+    await h.api().sweep();
+    await h.api().sweep();
+
+    assert.deepEqual(
+      h.pushesTo(phone).map((push) => push.body),
+      ["Book Fair 2092", "Thesis Week 2092"],
     );
   });
 

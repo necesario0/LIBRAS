@@ -131,7 +131,7 @@ describe("Announcements on the desk page", () => {
     assert.equal(posterMeta.exif, undefined);
     assert.equal(bannerMeta.exif, undefined);
 
-    assert.deepEqual(await list(), { running: null, scheduled: [announcement], past: [] });
+    assert.deepEqual(await list(), { running: [], scheduled: [announcement], past: [] });
     const entries = await entriesFor(announcement.id);
     assert.deepEqual(
       entries.map((entry) => [entry.type, entry.actorId]),
@@ -195,58 +195,21 @@ describe("Announcements on the desk page", () => {
     for (const response of await Promise.all(attempts(null))) {
       assert.deepEqual([response.status, (await refusal(response)).code], [401, "not_signed_in"]);
     }
-    assert.deepEqual(await list(), { running: null, scheduled: [announcement], past: [] });
+    assert.deepEqual(await list(), { running: [], scheduled: [announcement], past: [] });
     assert.equal((await entriesFor(announcement.id)).length, 1);
   });
 
-  it("refuses dates that overlap another Announcement, naming it and its dates", async () => {
-    // Made on its first day: it is showing now.
+  it("allows multiple Announcements on overlapping dates", async () => {
     h.at("2026-11-17 08:00");
-    await created({ title: "Library Week 2026", firstDay: "2026-11-17", lastDay: "2026-11-28" });
+    const first = await created({ title: "Library Week 2026", firstDay: "2026-11-17", lastDay: "2026-11-28" });
     h.at("2026-11-20 10:00");
 
-    const response = await create(lita, details({ firstDay: "2026-11-28", lastDay: "2026-12-02" }), { bytes: await posterWithLocation() });
-
-    assert.deepEqual(await refusal(response), {
-      status: 409,
-      code: "announcement_overlap",
-      message:
-        "These dates overlap “Library Week 2026” (Nov 17, 2026 to Nov 28, 2026). Only one Announcement shows at a time: pick dates outside it, or end that one first.",
-    });
-    // The day after its last day is free.
-    await created({ firstDay: "2026-11-29", lastDay: "2026-12-02" });
-    assert.equal((await list()).scheduled.length, 1);
-  });
-
-  it("lets exactly one of two overlapping creates sent at once succeed", async () => {
-    const image = { bytes: await posterWithLocation() };
-    for (let round = 0; round < 5; round += 1) {
-      h.at("2026-11-01 09:00");
-      await clearAnnouncements();
-      h.at("2026-11-20 10:00");
-      const before = (await createAuditLog(h.api()).newest())?.seq ?? 0;
-      const [first, second] = await Promise.all([
-        create(lita, details({ title: "From Lita", firstDay: "2026-11-26", lastDay: "2026-11-30" }), image),
-        create(manuel, details({ title: "From Manuel", firstDay: "2026-11-28", lastDay: "2026-12-03" }), image),
-      ]);
-      const statuses = [first.status, second.status].sort();
-      assert.deepEqual(statuses, [201, 409], `round ${round}`);
-      const loser = first.status === 409 ? first : second;
-      const winner = first.status === 201 ? first : second;
-      const { announcement } = (await winner.json()) as AnnouncementResponse;
-      assert.match((await refusal(loser)).message, new RegExp(`overlap “${announcement.title}”`));
-      const { scheduled } = await list();
-      assert.deepEqual(
-        scheduled.map((one) => one.id),
-        [announcement.id],
-      );
-      // The refused one left no audit entry.
-      const createdEntries = (await createAuditLog(h.api()).entries({ afterSeq: before })).filter((entry) => entry.type === "announcement_created");
-      assert.deepEqual(
-        createdEntries.map((entry) => entry.subject),
-        [announcement.id],
-      );
-    }
+    const second = await created({ title: "Book Fair", firstDay: "2026-11-20", lastDay: "2026-12-02" });
+    const current = await list();
+    assert.deepEqual(
+      current.running.map((one) => one.id),
+      [second.id, first.id],
+    );
   });
 
   it("refuses a file that is not really a JPG, PNG or WebP, whatever its name says", async () => {
@@ -312,12 +275,12 @@ describe("Announcements on the desk page", () => {
   it("starts showing at the start of its first day: listed as showing now, then past after its last day", async () => {
     const announcement = await created({ firstDay: "2026-11-20", lastDay: "2026-11-21" });
     assert.equal(announcement.status, "running");
-    assert.equal((await list()).running?.id, announcement.id);
+    assert.equal((await list()).running[0]?.id, announcement.id);
     h.at("2026-11-21 23:59");
-    assert.equal((await list()).running?.id, announcement.id);
+    assert.equal((await list()).running[0]?.id, announcement.id);
     h.at("2026-11-22 00:00");
     const later = await list();
-    assert.equal(later.running, null);
+    assert.deepEqual(later.running, []);
     assert.deepEqual(
       later.past.map((one) => [one.id, one.status]),
       [[announcement.id, "past"]],
@@ -396,12 +359,12 @@ describe("Announcements on the desk page", () => {
     assert.deepEqual(await refusal(moved), { status: 400, code: "invalid_request", message: ANNOUNCEMENT_MESSAGES.firstDayPast });
   });
 
-  it("refuses an edit that would overlap another Announcement", async () => {
+  it("allows an edit that overlaps another Announcement", async () => {
     await created({ title: "Library Week 2026", firstDay: "2026-11-21", lastDay: "2026-11-28" });
     const later = await created({ title: "Holiday hours", firstDay: "2026-12-15", lastDay: "2027-01-04" });
     const response = await edit(lita, later.id, details({ firstDay: "2026-11-27", lastDay: "2027-01-04" }));
-    assert.equal((await refusal(response)).code, "announcement_overlap");
-    assert.equal((await list()).scheduled.find((one) => one.id === later.id)?.firstDay, "2026-12-15");
+    assert.equal(response.status, 200, await response.clone().text());
+    assert.equal((await list()).scheduled.find((one) => one.id === later.id)?.firstDay, "2026-11-27");
   });
 
   it("ends the running Announcement now: it stops showing at once and its last day becomes today", async () => {
@@ -416,14 +379,11 @@ describe("Announcements on the desk page", () => {
     assert.equal(ended.endsAt, "2026-11-23T06:30:00.000Z");
     assert.equal(ended.lastDay, "2026-11-23");
     const now = await list();
-    assert.equal(now.running, null);
+    assert.deepEqual(now.running, []);
     assert.deepEqual(
       now.past.map((one) => one.id),
       [announcement.id],
     );
-    // The rest of its days are free again.
-    await created({ firstDay: "2026-11-24", lastDay: "2026-11-28" });
-
     const entries = await entriesFor(announcement.id);
     assert.deepEqual(
       entries.map((entry) => [entry.type, entry.actorId]),
@@ -441,17 +401,20 @@ describe("Announcements on the desk page", () => {
       message: ANNOUNCEMENT_MESSAGES.pastReadOnly,
     });
     assert.equal((await refusal(await edit(lita, announcement.id, details()))).code, "announcement_past");
-    assert.equal((await refusal(await remove(lita, announcement.id))).code, "announcement_past");
+    // A past Announcement can be deleted to remove it from the Home carousel.
+    const removed = await remove(lita, announcement.id);
+    assert.equal(removed.status, 204, await removed.clone().text());
+    assert.deepEqual((await list()).past, []);
   });
 
-  it("deletes a scheduled Announcement with its images, but not the running one, which is ended instead", async () => {
+  it("deletes a scheduled Announcement with its images, but not a running one, which is ended first", async () => {
     const running = await created({ title: "Library Week 2026", firstDay: "2026-11-20", lastDay: "2026-11-22" });
     const scheduled = await created({ firstDay: "2026-12-01", lastDay: "2026-12-02" });
 
     assert.deepEqual(await refusal(await remove(lita, running.id)), {
       status: 409,
-      code: "announcement_not_scheduled",
-      message: ANNOUNCEMENT_MESSAGES.deleteNotScheduled,
+      code: "announcement_not_deletable",
+      message: ANNOUNCEMENT_MESSAGES.deleteNotDeletable,
     });
     assert.deepEqual(await refusal(await end(lita, scheduled.id)), {
       status: 409,

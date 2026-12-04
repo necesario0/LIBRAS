@@ -127,5 +127,5 @@ A Book a Member keeps on their own private list to find again. Saving sets no Co
 _Avoid_: Bookmark, wishlist, favorite, reservation
 
 **Announcement**:
-A notice a Librarian publishes to every Member as a poster image, shown on Home from its start date to its end date. No two Announcements run at the same time.
+A notice a Librarian publishes to every Member as a poster image. It runs from its start date to its end date, and several may run at once. Home shows them in a carousel: the running ones first, then the latest past ones with a "Past" badge, 10 in all. End now makes a running one past. A past one stays on Home until a Librarian deletes it or newer ones push it out.
 _Avoid_: News, post, article, broadcast, bulletin, book of the month

@@ -7,7 +7,10 @@ describe("pushDestination", () => {
     assert.deepEqual(pushDestination({ kind: "holdReady" }), { screen: "myBooks", segment: "holds" });
     assert.deepEqual(pushDestination({ kind: "loanDueTomorrow" }), { screen: "myBooks", segment: "loans" });
     assert.deepEqual(pushDestination({ kind: "loanOverdue" }), { screen: "myBooks", segment: "loans" });
+    assert.deepEqual(pushDestination({ kind: "announcement", announcementId: "a1" }), { screen: "announcement", announcementId: "a1" });
+    // Sent before several Announcements could run at once: the app opens the first one on Home.
     assert.deepEqual(pushDestination({ kind: "announcement" }), { screen: "announcement" });
+    assert.deepEqual(pushDestination({ kind: "announcement", announcementId: 7 }), { screen: "announcement" });
   });
 
   it("opens nothing for data it does not know", () => {

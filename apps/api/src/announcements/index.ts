@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { ANNOUNCEMENT_MESSAGES, announcementOverlapMessage, libraryDayOf, libraryDayStart, nextLibraryDay } from "@libras/shared";
+import { ANNOUNCEMENT_MESSAGES, HOME_ANNOUNCEMENTS_LIMIT, libraryDayOf, libraryDayStart, nextLibraryDay } from "@libras/shared";
 import type {
   Announcement,
   AnnouncementLink,
@@ -17,16 +17,9 @@ import { cutBanner, preparePoster } from "./images.ts";
 import type { FileStore } from "./storage.ts";
 
 /**
- * Announcements, for Librarians (spec #42). One shows at a time: the database's
- * exclusion constraint `announcements_one_at_a_time` refuses overlapping time
- * ranges, so two overlapping saves at the same moment cannot both succeed.
- * The API also looks for an overlap before it stores any image, to name it
- * without wasted work; the constraint is what makes the rule hold.
- *
- * Creates and edits take one lock first (`lockWrites`), so they write one at a
- * time. Without it, two overlapping inserts at the same moment can each wait
- * for the other while checking the constraint: PostgreSQL then ends one with a
- * deadlock (40P01) instead of the overlap refusal (23P01).
+ * Announcements, for Librarians. Multiple Announcements may run on overlapping
+ * dates, and past ones remain in the Member Home carousel (up to
+ * `HOME_ANNOUNCEMENTS_LIMIT` total) until a Librarian deletes them.
  *
  * Files and rows: new images are stored first, under new names, then the row
  * is written. When the row cannot be written the new files are removed; once it
@@ -39,8 +32,6 @@ type Deps = Pick<AppDeps, "db" | "clock" | "files" | "logger">;
 /** How many past Announcements the desk page lists, latest first. Enough to copy last year's events. */
 const PAST_LIMIT = 50;
 
-/** PostgreSQL's code for an exclusion constraint refusing a row. */
-const EXCLUSION_VIOLATION = "23P01";
 const FOREIGN_KEY_VIOLATION = "23503";
 
 interface AnnouncementRow {
@@ -75,7 +66,7 @@ const refusals = {
   notFound: () => new AppError(404, "announcement_not_found", ANNOUNCEMENT_MESSAGES.notFound),
   past: () => new AppError(409, "announcement_past", ANNOUNCEMENT_MESSAGES.pastReadOnly),
   notRunning: () => new AppError(409, "announcement_not_running", ANNOUNCEMENT_MESSAGES.endNotRunning),
-  notScheduled: () => new AppError(409, "announcement_not_scheduled", ANNOUNCEMENT_MESSAGES.deleteNotScheduled),
+  notDeletable: () => new AppError(409, "announcement_not_deletable", ANNOUNCEMENT_MESSAGES.deleteNotDeletable),
   bookNotFound: () => new AppError(400, "book_not_found", ANNOUNCEMENT_MESSAGES.bookNotFound),
   invalid: (message: string) => new AppError(400, "invalid_request", message),
   changedElsewhere: () => new AppError(409, "announcement_changed", ANNOUNCEMENT_MESSAGES.changedElsewhere),
@@ -134,20 +125,28 @@ export async function listAnnouncements(deps: Pick<Deps, "db" | "clock" | "files
   );
   const all = rows.map((row) => toAnnouncement(row, deps.files, now));
   return {
-    running: all.find((one) => one.status === "running") ?? null,
+    running: all.filter((one) => one.status === "running").sort((a, b) => b.startsAt.localeCompare(a.startsAt)),
     scheduled: all.filter((one) => one.status === "scheduled").sort((a, b) => a.startsAt.localeCompare(b.startsAt)),
     past: all.filter((one) => one.status === "past").sort((a, b) => b.endsAt.localeCompare(a.endsAt)),
   };
 }
 
 /**
- * The Announcement showing at `now`, if any: what a Member's Home shows. At
- * most one row can match, by the exclusion constraint.
+ * Announcements for a Member's Home carousel at `now`: running ones first (newest first),
+ * followed by recent past ones (most recently ended first), capped at `HOME_ANNOUNCEMENTS_LIMIT`.
+ * Scheduled Announcements are never included.
  */
-export async function runningAnnouncement(deps: Pick<Deps, "db" | "files">, now: Date): Promise<Announcement | undefined> {
-  const { rows } = await deps.db.query<AnnouncementRow>(`${SELECT} where a.starts_at <= $1 and a.ends_at > $1`, [now]);
-  const row = rows[0];
-  return row === undefined ? undefined : toAnnouncement(row, deps.files, now);
+export async function homeAnnouncements(deps: Pick<Deps, "db" | "files">, now: Date): Promise<Announcement[]> {
+  const { rows } = await deps.db.query<AnnouncementRow>(
+    `${SELECT}
+      where a.starts_at <= $1
+      order by (a.ends_at > $1) desc,
+               case when a.ends_at > $1 then a.starts_at else a.ends_at end desc,
+               a.created_at desc
+      limit $2`,
+    [now, HOME_ANNOUNCEMENTS_LIMIT],
+  );
+  return rows.map((row) => toAnnouncement(row, deps.files, now));
 }
 
 async function findAnnouncement(db: Database | Tx, id: string, lock: boolean): Promise<AnnouncementRow | undefined> {
@@ -155,39 +154,13 @@ async function findAnnouncement(db: Database | Tx, id: string, lock: boolean): P
   return rows[0];
 }
 
-/** The refusal for a time range that overlaps another Announcement (not `exceptId`), naming the earliest one in the way. */
-async function overlapRefusal(db: Database, startsAt: Date, endsAt: Date, exceptId: string | null): Promise<AppError | undefined> {
-  const { rows } = await db.query<{ title: string; starts_at: Date; ends_at: Date }>(
-    `select title, starts_at, ends_at from public.announcements
-      where tstzrange(starts_at, ends_at, '[)') && tstzrange($1, $2, '[)')
-        and ($3::uuid is null or id <> $3)
-      order by starts_at limit 1`,
-    [startsAt, endsAt, exceptId],
-  );
-  const other = rows[0];
-  if (other === undefined) return undefined;
-  return new AppError(
-    409,
-    "announcement_overlap",
-    announcementOverlapMessage({ title: other.title, firstDay: libraryDayOf(other.starts_at), lastDay: lastDayOf(other) }),
-  );
-}
-
-/** Turns the database's refusals of a write into the Librarian's: an overlap (named) or a Book that is gone. */
-async function refusalOf(db: Database, error: unknown, startsAt: Date, endsAt: Date, exceptId: string | null): Promise<unknown> {
+/** Turns the database's refusals of a write into the Librarian's: a Book that is gone. */
+function refusalOf(error: unknown): unknown {
   const code = (error as { code?: unknown } | null)?.code;
-  if (code === EXCLUSION_VIOLATION) {
-    return (await overlapRefusal(db, startsAt, endsAt, exceptId)) ?? new AppError(409, "announcement_overlap", ANNOUNCEMENT_MESSAGES.overlapGone);
-  }
   if (code === FOREIGN_KEY_VIOLATION && (error as { constraint?: unknown }).constraint === "announcements_link_book_id_fkey") {
     return refusals.bookNotFound();
   }
   return error;
-}
-
-/** Waits for any other create or edit to commit, so the constraint refuses this one (23P01) rather than deadlocking with it. */
-async function lockWrites(tx: Tx): Promise<void> {
-  await tx.query("select pg_advisory_xact_lock(hashtextextended('announcements:write', 0))");
 }
 
 async function checkBook(db: Database, details: ParsedAnnouncementDetails): Promise<void> {
@@ -243,8 +216,6 @@ export async function createAnnouncement(deps: Deps, librarian: Identity, detail
   if (details.firstDay < libraryDayOf(now)) throw refusals.invalid(ANNOUNCEMENT_MESSAGES.firstDayPast);
   const { startsAt, endsAt } = rangeOf(details);
   await checkBook(deps.db, details);
-  const overlap = await overlapRefusal(deps.db, startsAt, endsAt, null);
-  if (overlap) throw overlap;
 
   const prepared = await preparePoster(upload, details.cropPosition);
   const id = randomUUID();
@@ -258,7 +229,6 @@ export async function createAnnouncement(deps: Deps, librarian: Identity, detail
   const link = linkColumns(details);
   try {
     await withTransaction(deps.db, async (tx) => {
-      await lockWrites(tx);
       await tx.query(
         `insert into public.announcements
            (id, title, body, link_book_id, link_url, starts_at, ends_at, poster_path, banner_path,
@@ -279,7 +249,7 @@ export async function createAnnouncement(deps: Deps, librarian: Identity, detail
     });
   } catch (error) {
     await removeFiles(deps, [posterPath, bannerPath]);
-    throw await refusalOf(deps.db, error, startsAt, endsAt, null);
+    throw refusalOf(error);
   }
   return toAnnouncement((await findAnnouncement(deps.db, id, false)) as AnnouncementRow, deps.files, deps.clock.now());
 }
@@ -306,8 +276,6 @@ export async function editAnnouncement(
   if (details.lastDay < today) throw refusals.invalid(ANNOUNCEMENT_MESSAGES.lastDayPast);
   const { startsAt, endsAt } = rangeOf(details);
   await checkBook(deps.db, details);
-  const overlap = await overlapRefusal(deps.db, startsAt, endsAt, id);
-  if (overlap) throw overlap;
 
   // The images the row will name: new ones for a new poster or a new crop, the stored ones otherwise.
   const image = { posterPath: current.poster_path, bannerPath: current.banner_path, width: current.poster_width, height: current.poster_height };
@@ -331,7 +299,6 @@ export async function editAnnouncement(
   const link = linkColumns(details);
   try {
     await withTransaction(deps.db, async (tx) => {
-      await lockWrites(tx);
       // Locked and read again: it may have been ended, deleted or changed since the checks above.
       const locked = await findAnnouncement(tx, id, true);
       if (locked === undefined) throw refusals.notFound();
@@ -361,7 +328,7 @@ export async function editAnnouncement(
       deps,
       stored.map((file) => file.path),
     );
-    throw await refusalOf(deps.db, error, startsAt, endsAt, id);
+    throw refusalOf(error);
   }
   const updated = (await findAnnouncement(deps.db, id, false)) as AnnouncementRow;
   // The files the row stopped naming.
@@ -395,15 +362,14 @@ export async function endAnnouncement(deps: Deps, librarian: Identity, id: strin
   return toAnnouncement((await findAnnouncement(deps.db, id, false)) as AnnouncementRow, deps.files, now);
 }
 
-/** Deletes a scheduled Announcement that has not started, with its images. */
+/** Deletes a scheduled or past Announcement, with its images. Running ones must be ended first. */
 export async function deleteAnnouncement(deps: Deps, librarian: Identity, id: string): Promise<void> {
   const now = deps.clock.now();
   const deleted = await withTransaction(deps.db, async (tx) => {
     const row = await findAnnouncement(tx, id, true);
     if (row === undefined) throw refusals.notFound();
     const status = statusAt(row, now);
-    if (status === "past") throw refusals.past();
-    if (status === "running") throw refusals.notScheduled();
+    if (status === "running") throw refusals.notDeletable();
     await tx.query("delete from public.announcements where id = $1", [id]);
     await createAuditLog(deps).record(
       {

@@ -1,3 +1,4 @@
+import { useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { announcementDatesLine } from "@libras/shared";
@@ -13,11 +14,13 @@ import { useOpenBook } from "../../src/navigation/useOpenBook";
 import { colors, fontFamily, fontSize, lineHeightFor, spacing } from "../../src/theme/tokens";
 
 /**
- * The running Announcement in full (approved Tier 3 preview): back at the top left, the whole poster (pinch to
- * zoom), the title, the dates, the text, and the link button when there is one. It reads Home again, so it shows
- * what is running now; if the Announcement ended meanwhile it says so.
+ * One Announcement of the Home carousel in full (approved Tier 3 preview): back at the top left, the whole poster
+ * (pinch to zoom), the title, the dates ("Past" first for an ended one), the text, and the link button when there
+ * is one. The `id` param names it; without one (a push sent before several could run at once) it shows the first
+ * on Home. It reads Home again, so if the Announcement was deleted meanwhile, or left the carousel, it says so.
  */
 export default function AnnouncementScreen() {
+  const { id } = useLocalSearchParams<{ id?: string }>();
   const openBook = useOpenBook();
   const { request } = useAuth();
   const screenBottom = useScreenBottom();
@@ -29,7 +32,12 @@ export default function AnnouncementScreen() {
     void reload();
   }, [reload]);
 
-  const announcement = state.status === "loaded" ? state.announcement : null;
+  const announcement =
+    state.status === "loaded"
+      ? id !== undefined
+        ? (state.announcements.find((item) => item.id === id) ?? null)
+        : (state.announcements[0] ?? null)
+      : null;
   const posterWidth = width - 2 * spacing.home;
 
   return (
@@ -52,7 +60,7 @@ export default function AnnouncementScreen() {
           ) : null}
           {state.status === "loaded" && announcement === null ? (
             <Text style={styles.text} testID="announcement-over">
-              This Announcement is over.
+              This Announcement is no longer on Home.
             </Text>
           ) : null}
           {announcement === null ? null : (
@@ -70,6 +78,7 @@ export default function AnnouncementScreen() {
                 {announcement.title}
               </Text>
               <Text style={styles.dates} testID="announcement-dates">
+                {announcement.status === "past" ? "Past · " : ""}
                 {announcementDatesLine(announcement.firstDay, announcement.lastDay)}
               </Text>
               {announcement.body === null ? null : (

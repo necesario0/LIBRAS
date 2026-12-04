@@ -1,5 +1,5 @@
 // What Home shows a Member besides the search bar. `GET /home` answers with
-// all of it, the running Announcement and the shelves, so the app loads Home
+// all of it, the Announcements carousel and the shelves, so the app loads Home
 // with one call.
 
 import type { MemberAnnouncement } from "./announcements.ts";
@@ -28,7 +28,12 @@ export interface HomeShelf {
 
 /** The body of `GET /home`. */
 export interface HomeResponse {
-  /** The Announcement running now, or null: a Member never receives a scheduled, past or ended one. */
+  /** Running Announcements first (newest first), then recent past ones (most recently ended first), capped at `HOME_ANNOUNCEMENTS_LIMIT`. Scheduled ones are never sent. */
+  announcements: MemberAnnouncement[];
+  /**
+   * @deprecated The first running Announcement, or null. Only app versions from before the carousel read it: they
+   * break on Home without it. Remove once every installed app reads `announcements`.
+   */
   announcement: MemberAnnouncement | null;
   shelves: HomeShelf[];
 }

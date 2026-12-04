@@ -158,6 +158,8 @@ async function deliver(deps: PushDeps, messages: readonly PushMessage[]): Promis
 export interface PushContent {
   title: string;
   body: string;
+  /** The Announcement a tap opens, for an `announcement` push. */
+  announcementId?: string;
 }
 
 /**
@@ -180,8 +182,9 @@ export async function pushEvents(
     const tokens = await tokensOf(deps.db, [...byMember.keys()]);
     const messages: PushMessage[] = [];
     for (const [memberId, own] of byMember) {
-      const words = content(own);
-      for (const token of tokens.get(memberId) ?? []) messages.push({ to: token, ...words, data: { kind } });
+      const { announcementId, ...words } = content(own);
+      const data = announcementId === undefined ? { kind } : { kind, announcementId };
+      for (const token of tokens.get(memberId) ?? []) messages.push({ to: token, ...words, data });
     }
     return await deliver(deps, messages);
   } catch (error) {
@@ -216,32 +219,35 @@ export async function checkPushReceipts(deps: PushDeps): Promise<number> {
 }
 
 /**
- * The sweep's Announcement job: pushes the running Announcement, once, to every
- * Member who has Announcements switched on and a phone. It runs on every tick,
- * so an Announcement scheduled ahead is pushed within a tick of its start, and a
- * Member who switches Announcements on while one runs hears about that one too.
- * Returns how many messages the service accepted.
+ * The sweep's Announcement job: pushes each running Announcement, once, to every
+ * Member who has Announcements switched on and a phone. Several may run at once;
+ * they go out in order of start. It runs on every tick, so an Announcement
+ * scheduled ahead is pushed within a tick of its start, and a Member who switches
+ * Announcements on while some run hears about those too. Returns how many
+ * messages the service accepted.
  */
 export async function pushRunningAnnouncement(deps: PushDeps): Promise<number> {
   const now = deps.clock.now();
   const { rows } = await deps.db.query<{ id: string; title: string }>(
-    "select id, title from public.announcements where starts_at <= $1 and ends_at > $1",
+    "select id, title from public.announcements where starts_at <= $1 and ends_at > $1 order by starts_at, created_at",
     [now],
   );
-  const announcement = rows[0];
-  if (!announcement) return 0;
-  const members = await deps.db.query<{ member_id: string }>(
-    `select s.member_id from public.push_settings s
-      where s.announcement
-        and exists (select 1 from public.push_devices d where d.member_id = s.member_id)
-        and not exists (select 1 from public.push_sends p
-                         where p.member_id = s.member_id and p.kind = 'announcement' and p.occasion = $1)`,
-    [announcement.id],
-  );
-  return pushEvents(
-    deps,
-    "announcement",
-    members.rows.map((row) => ({ memberId: row.member_id, occasion: announcement.id })),
-    () => ({ title: "New from the library", body: announcement.title }),
-  );
+  let accepted = 0;
+  for (const announcement of rows) {
+    const members = await deps.db.query<{ member_id: string }>(
+      `select s.member_id from public.push_settings s
+        where s.announcement
+          and exists (select 1 from public.push_devices d where d.member_id = s.member_id)
+          and not exists (select 1 from public.push_sends p
+                           where p.member_id = s.member_id and p.kind = 'announcement' and p.occasion = $1)`,
+      [announcement.id],
+    );
+    accepted += await pushEvents(
+      deps,
+      "announcement",
+      members.rows.map((row) => ({ memberId: row.member_id, occasion: announcement.id })),
+      () => ({ title: "New from the library", body: announcement.title, announcementId: announcement.id }),
+    );
+  }
+  return accepted;
 }

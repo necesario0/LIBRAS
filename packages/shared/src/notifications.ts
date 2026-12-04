@@ -68,8 +68,9 @@ export interface NotificationsUnreadResponse {
 export const notificationIdSchema = z.uuid();
 
 /** The screen a tapped Notification opens: the same one a tap on its push notification opens. */
-export function notificationDestination(notification: Pick<MemberNotification, "kind">): PushDestination {
-  const destination = pushDestination({ kind: notification.kind });
+export function notificationDestination(notification: Pick<MemberNotification, "kind" | "about">): PushDestination {
+  const { about } = notification;
+  const destination = pushDestination({ kind: notification.kind, ...(about.kind === "announcement" ? { announcementId: about.announcementId } : {}) });
   if (destination === undefined) throw new Error(`No screen for Notifications of kind ${notification.kind}`);
   return destination;
 }

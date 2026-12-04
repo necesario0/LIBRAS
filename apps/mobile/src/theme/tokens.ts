@@ -92,6 +92,8 @@ export const colors = {
   menuChosen: "#FFF6E0",
   /** Soft white fade band above the floating tab bar backdrop. */
   tabFade: "rgba(255, 255, 255, 0.88)",
+  /** The "Past" badge over an ended Announcement in the Home carousel (white text on it is over 10:1). */
+  pastBadge: "rgba(0,0,0,0.72)",
 } as const;
 
 /** The floating tab bar (soft navy-tinted elevation). */
@@ -281,6 +283,8 @@ export const radii = {
   stepDisc: 14,
   /** The bars of the sign-up step progress. */
   progress: 1,
+  /** A pagination dot under the Home Announcements carousel (6 pt high). */
+  carouselDot: 3,
 } as const;
 
 /** Height of text fields and buttons. */

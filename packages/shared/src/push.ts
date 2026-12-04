@@ -51,17 +51,25 @@ export type PushDeviceRequest = z.infer<typeof pushDeviceRequestSchema>;
 export const signOutRequestSchema = z.strictObject({ pushToken: pushTokenSchema.optional() });
 export type SignOutRequest = z.infer<typeof signOutRequestSchema>;
 
-/** What a push notification carries for the app: its kind, so a tap opens the screen it is about. */
+/**
+ * What a push notification carries for the app: its kind, so a tap opens the screen it is about,
+ * and for an Announcement which one, since several may run at once.
+ */
 export interface PushData {
   kind: PushKind;
+  announcementId?: string;
 }
 
-/** The screen a tapped push notification opens: My Books on a segment, or the running Announcement. */
-export type PushDestination = { screen: "myBooks"; segment: "holds" | "loans" } | { screen: "announcement" };
+/**
+ * The screen a tapped push notification opens: My Books on a segment, or an Announcement. Without
+ * `announcementId` (a push sent before several could run at once) the app opens the first one on Home.
+ */
+export type PushDestination = { screen: "myBooks"; segment: "holds" | "loans" } | { screen: "announcement"; announcementId?: string };
 
 /** Where a tap on a push notification with this data leads, or undefined for data the app does not know. */
 export function pushDestination(data: unknown): PushDestination | undefined {
-  const kind = typeof data === "object" && data !== null ? (data as { kind?: unknown }).kind : undefined;
+  const fields = typeof data === "object" && data !== null ? (data as { kind?: unknown; announcementId?: unknown }) : {};
+  const kind = fields.kind;
   switch (kind) {
     case "holdReady":
       return { screen: "myBooks", segment: "holds" };
@@ -69,7 +77,7 @@ export function pushDestination(data: unknown): PushDestination | undefined {
     case "loanOverdue":
       return { screen: "myBooks", segment: "loans" };
     case "announcement":
-      return { screen: "announcement" };
+      return typeof fields.announcementId === "string" ? { screen: "announcement", announcementId: fields.announcementId } : { screen: "announcement" };
     default:
       return undefined;
   }

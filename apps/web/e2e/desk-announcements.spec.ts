@@ -32,13 +32,13 @@ test.afterAll(async () => {
   await fixtures.cleanUp();
 });
 
-test("a Librarian publishes an Announcement with a poster and a crop, is refused overlapping dates, then ends it", async ({ page }) => {
+test("a Librarian publishes an Announcement with a poster and a crop, schedules one on overlapping dates, ends the first and deletes it", async ({ page }) => {
   const today = libraryDayOf(new Date());
   const inTwoDays = nextLibraryDay(nextLibraryDay(today));
   await signInAtTheDesk(page);
   await page.getByRole("link", { name: "Announcements" }).click();
   await expect(page.getByRole("heading", { name: "New Announcement" })).toBeVisible();
-  await expect(page.getByTestId("ann-running")).toContainText("Nothing is showing on Home.");
+  await expect(page.getByTestId("ann-running")).toContainText("Nothing is running now.");
 
   // The poster, then the crop: the frame starts in the middle and is dragged up to the top.
   await page.getByLabel("Poster image").setInputFiles({ name: "library-week.jpg", mimeType: "image/jpeg", buffer: await poster() });
@@ -73,20 +73,27 @@ test("a Librarian publishes an Announcement with a poster and a crop, is refused
   expect(dominant.r).toBeGreaterThan(200);
   expect(dominant.b).toBeLessThan(120);
 
-  // A second one for overlapping dates is refused, naming the one in the way.
+  // A second one on overlapping dates is fine: both show in the Home carousel while they overlap.
   await page.getByLabel("Poster image").setInputFiles({ name: "clinic.jpg", mimeType: "image/jpeg", buffer: await poster() });
   await page.getByLabel("Title").fill("Thesis Writing Clinic");
   await page.getByLabel("Show from").fill(nextLibraryDay(today));
   await page.getByLabel("Until").fill(nextLibraryDay(inTwoDays));
-  await expect(page.getByTestId("ann-check")).toHaveText(
-    `These dates overlap “Library Week 2026” (${formatAnnouncementDay(today)} to ${formatAnnouncementDay(inTwoDays)}). Only one Announcement shows at a time: pick dates outside it, or end that one first.`,
-  );
-  await expect(page.getByRole("button", { name: "Schedule" })).toBeDisabled();
+  const clinicDays = `${formatAnnouncementDay(nextLibraryDay(today))} to ${formatAnnouncementDay(nextLibraryDay(inTwoDays))}`;
+  await page.getByRole("button", { name: "Schedule" }).click();
+  await expect(page.getByTestId("ann-notice")).toHaveText(`“Thesis Writing Clinic” is scheduled for ${clinicDays}.`);
+  await expect(page.getByTestId("ann-scheduled").getByRole("article", { name: "Thesis Writing Clinic" })).toContainText(clinicDays);
 
-  // End now asks once more, then takes it down at once.
+  // End now asks once more, then moves it to Past, where it stays on Home until deleted.
   await running.getByRole("button", { name: "End now" }).click();
   await running.getByRole("button", { name: "Yes, end it" }).click();
-  await expect(page.getByTestId("ann-notice")).toHaveText("“Library Week 2026” has ended. Members no longer see it.");
-  await expect(page.getByTestId("ann-running")).toContainText("Nothing is showing on Home.");
-  await expect(page.getByTestId("ann-past").getByRole("article", { name: "Library Week 2026" })).toContainText("Copy as new");
+  await expect(page.getByTestId("ann-notice")).toHaveText("“Library Week 2026” has ended. It stays on Home as Past until you delete it.");
+  await expect(page.getByTestId("ann-running")).toContainText("Nothing is running now.");
+  const past = page.getByTestId("ann-past").getByRole("article", { name: "Library Week 2026" });
+  await expect(past).toContainText("Copy as new");
+
+  // Deleting the past one asks once more, then takes it off the list and off Home.
+  await past.getByRole("button", { name: "Delete" }).click();
+  await past.getByRole("button", { name: "Yes, delete it" }).click();
+  await expect(page.getByTestId("ann-notice")).toHaveText("“Library Week 2026” was deleted.");
+  await expect(page.getByTestId("ann-past")).toContainText("None yet.");
 });

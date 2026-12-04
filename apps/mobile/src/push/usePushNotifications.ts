@@ -54,7 +54,7 @@ export function usePushNotifications(): void {
     // Handled once: a later start, or a return to this screen, does not open it again.
     Notifications.clearLastNotificationResponse();
     if (destination === undefined) return;
-    if (destination.screen === "announcement") router.push("/announcement");
+    if (destination.screen === "announcement") router.push({ pathname: "/announcement", params: destination.announcementId === undefined ? {} : { id: destination.announcementId } });
     else if (destination.segment === "holds") router.navigate("/my-books?segment=holds");
     else router.navigate("/my-books?segment=loans");
   }, [lastResponse, router]);
