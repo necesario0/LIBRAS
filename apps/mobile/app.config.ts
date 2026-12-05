@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
 import type { ExpoConfig } from "expo/config";
-import { withGradleProperties } from "expo/config-plugins";
+import { withAppBuildGradle, withGradleProperties } from "expo/config-plugins";
+import { appVersion, releaseSigningEnabled, signReleaseWithKeystore } from "./config/release.ts";
 
 // Plain http is only allowed when the app is pointed at an http API (local
 // development and the emulator test). A build against an https API, such as
@@ -20,16 +21,22 @@ const googleServicesFile = process.env.GOOGLE_SERVICES_JSON ?? (existsSync("./go
 const expoProjectId = process.env.EXPO_PROJECT_ID || undefined;
 const pushEnabled = process.env.LIBRAS_PUSH !== "off" && googleServicesFile !== undefined && expoProjectId !== undefined;
 
+// A published APK (.github/workflows/release-apk.yml) takes its version from the release
+// tag and, when the owner has added a keystore, is signed with it (config/release.ts).
+// A local build keeps 0.1.0 and the Expo template's debug keystore.
+const version = appVersion(process.env);
+const releaseSigning = releaseSigningEnabled(process.env);
+
 const config: ExpoConfig = {
   name: "LIBRAS",
   slug: "libras",
   scheme: "libras",
-  version: "0.1.0",
+  version: version.name,
   orientation: "portrait",
   icon: "./assets/images/libras-logo.png",
   android: {
     package: "ph.edu.umak.libras",
-    versionCode: 1,
+    versionCode: version.code,
     adaptiveIcon: {
       foregroundImage: "./assets/images/libras-adaptive-foreground.png",
       backgroundColor: "#005DC3",
@@ -56,7 +63,7 @@ const config: ExpoConfig = {
 // R8 minification runs out of Expo's default 512 MiB JVM metaspace once expo-notifications is linked.
 const GRADLE_JVM_ARGS = "-Xmx2048m -XX:MaxMetaspaceSize=1024m";
 
-export default withGradleProperties(config, (gradleConfig) => {
+const withJvmArgs = withGradleProperties(config, (gradleConfig) => {
   const existing = gradleConfig.modResults.find((item) => item.type === "property" && item.key === "org.gradle.jvmargs");
   if (existing && existing.type === "property") {
     existing.value = GRADLE_JVM_ARGS;
@@ -65,3 +72,10 @@ export default withGradleProperties(config, (gradleConfig) => {
   }
   return gradleConfig;
 });
+
+export default releaseSigning
+  ? withAppBuildGradle(withJvmArgs, (gradleConfig) => {
+      gradleConfig.modResults.contents = signReleaseWithKeystore(gradleConfig.modResults.contents);
+      return gradleConfig;
+    })
+  : withJvmArgs;

@@ -141,10 +141,12 @@ Every pull request runs `.github/workflows/ci.yml`: **Fast checks** (typecheck, 
 
 LIBRAS deploys on Supabase (PostgreSQL, Auth, Storage), Render (API web service and desk static site via `render.yaml`), and Brevo (HTTPS transactional email). See the full operational guide in [`docs/deployment.md`](docs/deployment.md) and the verification playbook in [`docs/hosted-verification.md`](docs/hosted-verification.md).
 
+The Android APK is published on GitHub Releases: pushing a version tag (`git tag v1.2.0 && git push origin v1.2.0`) builds it in GitHub Actions and attaches it to that release. The newest one is always at https://github.com/necesario0/LIBRAS/releases/latest/download/libras.apk. See [Releases](apps/mobile/README.md#releases-github-releases) in the mobile README and ADR 0014.
+
 ## Documentation
 
 - **Domain vocabulary:** [`GLOSSARY.md`](GLOSSARY.md) (enforced in code by `scripts/check-glossary.mjs`)
-- **Architecture Decision Records:** [`docs/adr/`](docs/adr/) (12 ADRs covering search and Hold algorithms, React Native, Supabase/Render, Code 128 Digital IDs, SSE phone scanning, Pickup Window expiry, Fines, account deletion, and notifications)
+- **Architecture Decision Records:** [`docs/adr/`](docs/adr/) (14 ADRs covering search and Hold algorithms, React Native, Supabase/Render, Code 128 Digital IDs, SSE phone scanning, Pickup Window expiry, Fines, account deletion, notifications, the Book page queue, and APK releases)
 - **Algorithm benchmarks:** [`docs/algorithm-benchmark-report.md`](docs/algorithm-benchmark-report.md) and [`benchmarks/README.md`](benchmarks/README.md)
 - **Push notifications setup:** [`docs/push-notifications.md`](docs/push-notifications.md)
 - **Deployment guide:** [`docs/deployment.md`](docs/deployment.md)
