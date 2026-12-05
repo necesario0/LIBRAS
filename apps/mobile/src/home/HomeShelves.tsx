@@ -3,6 +3,7 @@ import { Animated, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimen
 import type { BookSearchResult, HomeShelf } from "@libras/shared";
 import { BookCover, coverColor } from "../components/BookCover";
 import { useReducedMotion } from "../hooks/useReducedMotion";
+import { animate, skeletonPulse } from "../theme/motion";
 import { colors, coverInk, fontFamily, fontSize, lineHeightFor, radii, shelfCover, spacing } from "../theme/tokens";
 
 /** "Cruz, Isagani" becomes "Cruz"; with more authors, "Cruz et al."; no author, "Unknown author". */
@@ -114,16 +115,12 @@ export function ShelvesLoading() {
   const reduced = useReducedMotion();
   const pulse = useRef(new Animated.Value(1)).current;
   useEffect(() => {
-    if (reduced) {
+    const { half, dimTo } = skeletonPulse(reduced);
+    if (dimTo === 1) {
       pulse.setValue(1);
       return undefined;
     }
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(pulse, { toValue: 0.55, duration: 700, useNativeDriver: true }),
-        Animated.timing(pulse, { toValue: 1, duration: 700, useNativeDriver: true }),
-      ]),
-    );
+    const loop = Animated.loop(Animated.sequence([animate(pulse, dimTo, half), animate(pulse, 1, half)]));
     loop.start();
     return () => loop.stop();
   }, [pulse, reduced]);

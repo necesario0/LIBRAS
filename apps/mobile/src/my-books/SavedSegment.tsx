@@ -19,6 +19,7 @@ import { colors, radii, spacing } from "../theme/tokens";
 import { EmptyState } from "./EmptyState";
 import { panelStyles as styles } from "./panelStyles";
 import { SavedBookRow } from "./SavedBookRow";
+import { Reveal } from "../components/Reveal";
 
 /** What My Books holds on to, to read the Saved books again when the Member pulls the screen down. */
 export interface SavedSegmentHandle {
@@ -107,59 +108,63 @@ export function SavedSegment({ ref }: SavedSegmentProps) {
     <View style={styles.segment} testID="saved-segment">
       <OfflineStrip state={state} testID="saved-offline" />
       {state.status === "loading" ? <ActivityIndicator color={colors.primary} style={styles.spinner} testID="saved-loading" /> : null}
-
-      {state.status === "error" ? (
-        <View style={[styles.panel, styles.failed]} testID="saved-error">
-          <Text style={[styles.panelTitle, styles.failedTitle]} accessibilityRole="alert">
-            Your saved books did not load
-          </Text>
-          <Text style={styles.panelBody}>{state.message}</Text>
-          <Button label="Try again" radius={radii.formButton} onPress={() => void reload()} testID="saved-retry" />
-        </View>
-      ) : null}
-
-      {kept.length > 0 ? (
-        <View style={filter.row}>
-          <Chip
-            on={availableOnly}
-            label="Available now"
-            onPress={() => setAvailableOnly(!availableOnly)}
-            icon={availableOnly ? <CheckIcon color={colors.black} size={14} /> : undefined}
-            testID="saved-available-now"
-          />
-        </View>
-      ) : null}
-
-      {kept.length > 0 && shown.length === 0 ? (
-        <EmptyState
-          icon={<SavedTabIcon color={colors.textMuted} size={28} />}
-          title="None available right now"
-          line="None of your saved books has a copy on the shelf right now."
-          footer={
-            <View style={filter.reset}>
-              <Button label="Show all" radius={radii.pill} onPress={() => setAvailableOnly(false)} testID="saved-show-all" />
+      {state.status === "loading" ? null : (
+        // Fades in where the spinner was, or as the segment is chosen (Motion: reveal).
+        <Reveal style={styles.segment}>
+          {state.status === "error" ? (
+            <View style={[styles.panel, styles.failed]} testID="saved-error">
+              <Text style={[styles.panelTitle, styles.failedTitle]} accessibilityRole="alert">
+                Your saved books did not load
+              </Text>
+              <Text style={styles.panelBody}>{state.message}</Text>
+              <Button label="Try again" radius={radii.formButton} onPress={() => void reload()} testID="saved-retry" />
             </View>
-          }
-          testID="saved-none-available"
-        />
-      ) : null}
+          ) : null}
 
-      {state.status === "loaded" && kept.length === 0 ? (
-        <EmptyState
-          icon={<SavedTabIcon color={colors.textMuted} size={28} />}
-          title="No saved books yet"
-          line="Tap Save on any book to keep it here for later."
-          testID="saved-empty"
-        />
-      ) : null}
+          {kept.length > 0 ? (
+            <View style={filter.row}>
+              <Chip
+                on={availableOnly}
+                label="Available now"
+                onPress={() => setAvailableOnly(!availableOnly)}
+                icon={availableOnly ? <CheckIcon color={colors.black} size={14} /> : undefined}
+                testID="saved-available-now"
+              />
+            </View>
+          ) : null}
 
-      {shown.length > 0 ? (
-        <View testID="saved-list">
-          {shown.map((book) => (
-            <SavedBookRow key={book.bookId} book={book} onOpen={open} onRemove={(b) => void remove(b)} />
-          ))}
-        </View>
-      ) : null}
+          {kept.length > 0 && shown.length === 0 ? (
+            <EmptyState
+              icon={<SavedTabIcon color={colors.textMuted} size={28} />}
+              title="None available right now"
+              line="None of your saved books has a copy on the shelf right now."
+              footer={
+                <View style={filter.reset}>
+                  <Button label="Show all" radius={radii.pill} onPress={() => setAvailableOnly(false)} testID="saved-show-all" />
+                </View>
+              }
+              testID="saved-none-available"
+            />
+          ) : null}
+
+          {state.status === "loaded" && kept.length === 0 ? (
+            <EmptyState
+              icon={<SavedTabIcon color={colors.textMuted} size={28} />}
+              title="No saved books yet"
+              line="Tap Save on any book to keep it here for later."
+              testID="saved-empty"
+            />
+          ) : null}
+
+          {shown.length > 0 ? (
+            <View testID="saved-list">
+              {shown.map((book) => (
+                <SavedBookRow key={book.bookId} book={book} onOpen={open} onRemove={(b) => void remove(b)} />
+              ))}
+            </View>
+          ) : null}
+        </Reveal>
+      )}
     </View>
   );
 }

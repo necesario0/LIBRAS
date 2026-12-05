@@ -272,7 +272,7 @@ Crisp, approachable controls with clear state feedback and 48 dp touch targets.
 ### Chips
 - **Style:** `34px` drawn height inside a `48px` touch target, `999px` radius, `1px` Border Grey (`#D9D9D9`) stroke on Paper White (`#FFFFFF`).
 - **State:** Switches to Heron Gold (`#FCBF49`) fill and border when selected (`on`).
-- **Press:** Grows to `1.05` while held; with reduced motion, darkens under a `0.08` black layer instead (see Motion).
+- **Press:** Grows to `1.045` while held; with reduced motion, darkens under a `0.08` black layer instead (see Motion).
 
 ### Cards / Containers
 - **Corner Style:** `24px` radius (`12px` for message panels, `15px` dashed for Digital ID tickets).
@@ -297,18 +297,25 @@ Motion explains feedback, state and continuity. Nothing moves for decoration. Du
 
 ### Durations and curves
 - **Press** (`120ms`, decelerate): a button dims to `0.85` while held; a filled one (Button primary and accent, CallToAction, View My Books, the yellow RowAction, the filled confirm answers of RowConfirmation and ConfirmDialog) also shrinks to `0.98`.
-- **Chip press** (`120ms`, decelerate): a Chip or a Filters sheet Subject option grows to `1.05` while held. Dimming does not show on a white chip over a white screen; growing shows on white and yellow chips alike. It is a transform, so the row keeps its layout and the `48dp` tap stays where it was.
+- **Chip press** (`120ms`, decelerate): a Chip or a Filters sheet Subject option grows to `1.045` while held. Dimming does not show on a white chip over a white screen; growing shows on white and yellow chips alike. It is a transform, so the row keeps its layout and the `48dp` tap stays where it was.
 - **Tab focus** (`140ms`, decelerate): a tab's icon settles from `0.92` to full size as the tab becomes active, without bounce.
 - **State** (`180ms`, decelerate): the switch knob slides `18px` and the track's blue fades with it, on the same value, so colour and knob never drift apart; a toast fades in as it rises `12px`.
+- **Toast exit** (`150ms`, accelerate): a toast taken down (its time is up, Undo, or the screen that showed it went away) fades as it drops back `12px`, and can no longer be pressed while it goes. A new toast replaces the last at once.
+- **Save** (`240ms`, decelerate) and **unsave** (`150ms`, accelerate): the Book page's Save fills yellow as its bookmark pops to `1.2` and settles, the clearest "it worked" in the app. Removing empties it without a pop. Both run on one value, so a Save turned back mid-fill goes back the way it came.
+- **Reveal** (`200ms`, decelerate, opacity only): content fades in where it arrives, never moving, since its loading state already gave it its place. It starts on the content's first layout, not when React commits it, so a long list being mounted cannot use up the fade before its first frame. It covers the Home shelves and Announcements (after the grey shelves), Search results (after the spinner; a new search keeps the last results up, so they do not fade again), the Book page, an Announcement, Notifications, the borrowed confirmation, the Profile clearance card, the Loans, Holds and Saved segments (after their spinner, and each time a segment is chosen) and the Digital ID, which also fades in each new code so the change shows.
+- **Fill** (`180ms`, decelerate in, accelerate out): a Chip's yellow and an account type's blue fade in when chosen and out when not, outline included, on a layer under the content. The label keeps its colour, so only the fill moves.
+- **Skeleton pulse** (`700ms` each way, ease in and out): the grey Home shelves dim to `0.55` and come back while they wait.
+- **Menu enter** (`180ms`, decelerate) and **menu exit** (`120ms`, accelerate): the Sort menu fades in as it drops `8px` into place under its chip, and fades out as it rises back once closed, unpressable while it goes.
+- **Page dots**: the Announcements carousel's blue pill slides with the swipe, as the next dot steps aside, on the native driver; it has no duration of its own because it follows the finger. The row keeps one width, so nothing around it moves.
 - **Dialog enter** (`220ms`, decelerate) and **dialog exit** (`150ms`, accelerate): a ConfirmDialog grows from `0.9` as it and its own scrim fade in, and goes back the same way, faster. The Modal itself does not animate, so its fade cannot hide the growth, and the window stays up until the exit ends.
 - **Segment** (`200ms`, decelerate): the My Books highlight, one Heron Gold pill under the segments, glides to the chosen segment. It takes its first place without moving.
 - **Tab bar show** (`220ms`, decelerate) and **tab bar hide** (`180ms`, accelerate): the floating tab bar and its backdrop fade as the bar drops `24px` while search mode or the keyboard needs the room, and come back the same way.
 - **Sheet enter** (`280ms`, decelerate) and **sheet exit** (`180ms`, accelerate): the BottomSheet, the one focal motion. It exits faster than it enters.
 - **Decelerate** is `Easing.out(Easing.cubic)`, for things arriving. **Accelerate** is `Easing.in(Easing.cubic)`, for things leaving.
 
-**The Reduced Motion Rule.** When the system asks for reduced motion (Android "Remove animations"), read through `useReducedMotion()`, nothing travels or scales. Sheets, toasts, dialogs and the tab bar crossfade in `150ms`. The switch knob (with its blue) and the My Books highlight jump, and tab icons do not settle. Button presses keep their dimming. A held chip keeps its size and darkens instead: a black layer over it rises to `0.08` opacity, clipped to its corners. The Home shelf skeleton stops pulsing.
+**The Reduced Motion Rule.** When the system asks for reduced motion (Android "Remove animations"), read through `useReducedMotion()`, nothing travels or scales. Sheets, toasts (in and out), dialogs, the tab bar, the Sort menu the Save's yellow and a chosen Chip or account type crossfade in `150ms`, and revealed content fades in over `150ms`. The Save's bookmark does not pop. The carousel's pill moves to the new page at once when the slide settles. The switch knob (with its blue) and the My Books highlight jump, and tab icons do not settle. Button presses keep their dimming. A held chip keeps its size and darkens instead: a black layer over it rises to `0.08` opacity, clipped to its corners. The Home shelf skeleton stops pulsing.
 
-**The Interruption Rule.** Each animation runs on one `Animated.Value` per component, so a new target turns it around from where it is. Opening a sheet while it goes down sends it back up, and a quick second tap on a switch reverses the knob mid-slide.
+**The Interruption Rule.** Each animation runs on one `Animated.Value` per component, so a new target turns it around from where it is. Opening a sheet while it goes down sends it back up, a quick second tap on a switch reverses the knob mid-slide, the Sort chip tapped while its menu fades out brings it back, and a toast taken down while it arrives turns back from where it is.
 
 ## Do's and Don'ts
 

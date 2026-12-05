@@ -1,13 +1,20 @@
-import { useState } from "react";
-import { Image, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { useMemo, useState } from "react";
+import { Animated, Image, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import type { NativeScrollEvent, NativeSyntheticEvent } from "react-native";
 import type { MemberAnnouncement } from "@libras/shared";
+import { useReducedMotion } from "../hooks/useReducedMotion";
+import { PAGE_DOT, pageDots } from "./pageDots";
 import { colors, fontFamily, fontSize, lineHeightFor, radii, spacing } from "../theme/tokens";
 
 /**
  * The Announcements carousel at the top of Home: active Announcements first,
  * followed by recent past ones (marked with a "Past" badge). Manual swipe with
  * pagination dots when there is more than one. Tapping any slide opens it.
+ *
+ * The page's blue pill follows the swipe (`pageDots`): it slides with the
+ * slides as the next dot steps aside, on the native driver, so it never jumps
+ * once the slide has settled. With reduced motion it moves to the new page
+ * once the slide has settled, at once.
  */
 export function AnnouncementCarousel({
   announcements,
@@ -17,20 +24,35 @@ export function AnnouncementCarousel({
   onOpen: (id: string) => void;
 }) {
   const { width } = useWindowDimensions();
+  const reduced = useReducedMotion();
   const [activeIndex, setActiveIndex] = useState(0);
+  // How far the slides have scrolled, in px: the dots read the page from it.
+  const [scrollX] = useState(() => new Animated.Value(0));
+  const onScroll = useMemo(
+    () => (reduced ? undefined : Animated.event([{ nativeEvent: { contentOffset: { x: scrollX } } }], { useNativeDriver: true })),
+    [reduced, scrollX],
+  );
+  const dots = pageDots(announcements.length);
+  // The dots' ranges are in pages; the scroll is in px.
+  const byPage = (range: { inputRange: number[]; outputRange: number[] }) =>
+    scrollX.interpolate({ inputRange: range.inputRange.map((page) => page * width), outputRange: range.outputRange, extrapolate: "clamp" });
 
   const handleScrollEnd = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
     if (width <= 0) return;
     const next = Math.round(event.nativeEvent.contentOffset.x / width);
-    setActiveIndex(Math.max(0, Math.min(next, announcements.length - 1)));
+    const index = Math.max(0, Math.min(next, announcements.length - 1));
+    setActiveIndex(index);
+    // With reduced motion nothing follows the swipe: the pill moves here, once the slide has settled.
+    if (reduced) scrollX.setValue(index * width);
   };
 
   return (
     <View testID="home-announcement-carousel">
-      <ScrollView
+      <Animated.ScrollView
         horizontal
         pagingEnabled
         showsHorizontalScrollIndicator={false}
+        onScroll={onScroll}
         onMomentumScrollEnd={handleScrollEnd}
         scrollEventThrottle={16}
       >
@@ -52,17 +74,21 @@ export function AnnouncementCarousel({
             </Pressable>
           </View>
         ))}
-      </ScrollView>
+      </Animated.ScrollView>
       {announcements.length > 1 ? (
-        <View style={styles.dots} accessibilityRole="tablist" testID="home-announcement-dots">
-          {announcements.map((announcement, index) => (
-            <View
-              key={announcement.id}
-              accessibilityState={{ selected: index === activeIndex }}
-              style={[styles.dot, index === activeIndex ? styles.dotActive : styles.dotInactive]}
-              testID={`home-announcement-dot-${index}`}
-            />
-          ))}
+        <View style={[styles.dots, { width: dots.width }]} accessibilityRole="tablist" testID="home-announcement-dots">
+          {announcements.map((announcement, index) => {
+            const dot = dots.dots[index];
+            return dot === undefined ? null : (
+              <Animated.View
+                key={announcement.id}
+                accessibilityState={{ selected: index === activeIndex }}
+                style={[styles.dot, { left: dot.left, transform: [{ translateX: byPage(dot) }] }]}
+                testID={`home-announcement-dot-${index}`}
+              />
+            );
+          })}
+          <Animated.View pointerEvents="none" style={[styles.pill, { transform: [{ translateX: byPage(dots.pill) }] }]} />
         </View>
       ) : null}
     </View>
@@ -101,23 +127,28 @@ const styles = StyleSheet.create({
     fontSize: fontSize.caption,
     lineHeight: lineHeightFor(fontSize.caption),
   },
+  // A row of fixed width in the middle; the dots and the pill are placed in it by transforms (`pageDots`).
   dots: {
-    flexDirection: "row",
-    justifyContent: "center",
-    alignItems: "center",
-    gap: 6,
+    alignSelf: "center",
+    height: PAGE_DOT.size,
     marginTop: spacing.xs,
   },
   dot: {
-    height: 6,
+    position: "absolute",
+    top: 0,
+    width: PAGE_DOT.size,
+    height: PAGE_DOT.size,
     borderRadius: radii.carouselDot,
-  },
-  dotActive: {
-    width: 16,
-    backgroundColor: colors.primary,
-  },
-  dotInactive: {
-    width: 6,
     backgroundColor: colors.border,
+  },
+  // Over the dots: the dot of the page shown lies under it.
+  pill: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    width: PAGE_DOT.active,
+    height: PAGE_DOT.size,
+    borderRadius: radii.carouselDot,
+    backgroundColor: colors.primary,
   },
 });

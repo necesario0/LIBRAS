@@ -1,10 +1,12 @@
 import { CATALOG_SORTS, CATALOG_SORT_LABELS, activeFilterCount, publishedFilterLabel } from "@libras/shared";
 import type { CatalogSearchFilters, CatalogSort } from "@libras/shared";
 import { useFocusEffect } from "expo-router";
-import { useCallback, useState } from "react";
-import { BackHandler, Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { useCallback, useEffect, useState } from "react";
+import { Animated, BackHandler, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { CHIP_HEIGHT, Chip } from "../components/Chip";
 import { CalendarIcon, CheckIcon, ChevronDownIcon, CrossIcon, SlidersIcon, SortIcon } from "../components/OutlineIcons";
+import { useReducedMotion } from "../hooks/useReducedMotion";
+import { animate, menuMotion } from "../theme/motion";
 import { colors, fontFamily, fontSize, minTouchTarget, popupMenuShadow, radii, spacing } from "../theme/tokens";
 
 export { CHIP_TOUCH_INSET } from "../components/Chip";
@@ -50,6 +52,11 @@ function FilterChip({ label, onRemove, testID }: { label: string; onRemove: () =
  * the row could be seen and tapped but never reached by TalkBack (or Maestro).
  * The parent must therefore reach as far down as the menu (Home's search-mode
  * content fills the screen) and must not clip it.
+ *
+ * The menu fades in as it drops 8 into place under the chip over 180 ms, and
+ * fades out over 120 ms once closed (DESIGN.md, Motion: menu); with reduced
+ * motion it only fades, in 150 ms each way. While it goes away it is drawn but
+ * can no longer be pressed or reached by TalkBack.
  */
 export function SearchControls({
   filters,
@@ -65,6 +72,12 @@ export function SearchControls({
   onOpenFilters: () => void;
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
+  // Drawn from opening until it has gone away; `menuOpen` alone says whether it is open.
+  const [menuDrawn, setMenuDrawn] = useState(false);
+  // 0 out of sight, 1 in place: one value both ways, so reopening it while it goes turns it back.
+  const [menuShown] = useState(() => new Animated.Value(0));
+  const reduced = useReducedMotion();
+  const motion = menuMotion(reduced);
   // Where the row sits in its parent, so the menu can open just under the Sort chip.
   const [rowAt, setRowAt] = useState<{ x: number; y: number } | null>(null);
   const filterCount = activeFilterCount(filters);
@@ -81,6 +94,18 @@ export function SearchControls({
       return () => subscription.remove();
     }, [menuOpen]),
   );
+
+  useEffect(() => {
+    const { enter, exit } = menuMotion(reduced);
+    if (menuOpen) {
+      setMenuDrawn(true);
+      animate(menuShown, 1, enter).start();
+      return;
+    }
+    animate(menuShown, 0, exit).start(({ finished }) => {
+      if (finished) setMenuDrawn(false);
+    });
+  }, [menuOpen, menuShown, reduced]);
 
   const choose = (sort: CatalogSort) => {
     setMenuOpen(false);
@@ -151,8 +176,22 @@ export function SearchControls({
         ) : null}
       </View>
 
-      {menuOpen && rowAt !== null ? (
-        <View style={[styles.menu, { left: rowAt.x, top: rowAt.y + MENU_TOP }]} accessibilityRole="menu" testID="search-sort-menu">
+      {(menuOpen || menuDrawn) && rowAt !== null ? (
+        <Animated.View
+          style={[
+            styles.menu,
+            {
+              left: rowAt.x,
+              top: rowAt.y + MENU_TOP,
+              opacity: menuShown,
+              transform: [{ translateY: menuShown.interpolate({ inputRange: [0, 1], outputRange: [-motion.drop, 0] }) }],
+            },
+          ]}
+          pointerEvents={menuOpen ? "auto" : "none"}
+          importantForAccessibility={menuOpen ? "auto" : "no-hide-descendants"}
+          accessibilityRole="menu"
+          testID="search-sort-menu"
+        >
           <Text style={styles.menuLabel}>SORT BY</Text>
           {sorts.map((sort) => {
             const chosen = sort === filters.sort;
@@ -170,7 +209,7 @@ export function SearchControls({
               </Pressable>
             );
           })}
-        </View>
+        </Animated.View>
       ) : null}
     </>
   );

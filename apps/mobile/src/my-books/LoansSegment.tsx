@@ -15,6 +15,7 @@ import { useOpenBook } from "../navigation/useOpenBook";
 import { colors, controlHeight, fontFamily, fontSize, lineHeightFor, minTouchTarget, radii, spacing } from "../theme/tokens";
 import { EmptyState } from "./EmptyState";
 import { panelStyles as styles } from "./panelStyles";
+import { Reveal } from "../components/Reveal";
 
 /**
  * The Loans segment of My Books (the Tier 2 My Loans screen): the Copies the
@@ -59,109 +60,113 @@ export function LoansSegment({ state, reload }: { state: LoansState; reload: () 
     <View style={styles.segment} testID="loans-segment">
       <OfflineStrip state={state} testID="loans-offline" />
       {state.status === "loading" ? <ActivityIndicator color={colors.primary} style={styles.spinner} testID="loans-loading" /> : null}
-
-      {state.status === "error" ? (
-        <View style={[styles.panel, styles.failed]} testID="loans-error">
-          <Text style={[styles.panelTitle, styles.failedTitle]} accessibilityRole="alert">
-            Your borrowed books did not load
-          </Text>
-          <Text style={styles.panelBody}>{state.message}</Text>
-          <Button label="Try again" radius={radii.formButton} onPress={() => void reload()} testID="loans-retry" />
-        </View>
-      ) : null}
-
-      {state.status === "loaded" && state.loans.length === 0 ? (
-        <EmptyState
-          icon={<BookOutlineIcon color={colors.textMuted} size={28} />}
-          title="Nothing borrowed yet"
-          line="Open a book with an available copy and borrow it at the desk. It will be listed here."
-          testID="loans-empty"
-        />
-      ) : null}
-
-      {overdue > 0 ? (
-        <View style={[styles.panel, styles.failed]} testID="loans-overdue-notice">
-          <Text style={[styles.panelTitle, styles.failedTitle]} accessibilityRole="alert">
-            {overdue === 1 ? "1 book is overdue" : `${overdue} books are overdue`}
-          </Text>
-          <Text style={styles.failedNotice}>{`Please return ${overdue === 1 ? "it" : "them"} to the library desk as soon as you can.`}</Text>
-        </View>
-      ) : null}
-
-      {current.length > 0 ? (
-        <View testID="loans-current">
-          <Text style={styles.section} testID="loans-current-count">
-            {state.status === "loaded" && state.loanLimit > 0 ? `Borrowed now · ${current.length} of ${state.loanLimit} allowed` : "Borrowed now"}
-          </Text>
-          {current.map((loan) => (
-            <LoanRow key={loan.id} loan={loan} onRenew={renew} onOpenBook={openBook} onAddToCalendar={calendar.loan} />
-          ))}
-        </View>
-      ) : null}
-
-      {current.length === 0 && past.length > 0 ? (
-        <View style={styles.panel} testID="loans-none-current">
-          <Text style={styles.panelTitle} accessibilityRole="header">
-            Nothing borrowed right now
-          </Text>
-          <Text style={styles.notice}>The books you have returned are listed below.</Text>
-        </View>
-      ) : null}
-
-      {past.length > 0 ? (
-        <View testID="loans-past">
-          <Pressable
-            accessibilityRole="button"
-            accessibilityState={{ expanded }}
-            accessibilityHint={expanded ? "Hides your returned books" : "Shows your returned books"}
-            onPress={() => setReturnedOpen(!expanded)}
-            style={returned.toggle}
-            testID="loans-past-toggle"
-          >
-            <Text style={styles.section} testID="loans-past-count">{`Returned · ${past.length}`}</Text>
-            <View style={expanded ? returned.chevronOpen : undefined}>
-              <ChevronDownIcon color={colors.textMuted} size={16} />
+      {state.status === "loading" ? null : (
+        // Fades in where the spinner was, or as the segment is chosen (Motion: reveal).
+        <Reveal style={styles.segment}>
+          {state.status === "error" ? (
+            <View style={[styles.panel, styles.failed]} testID="loans-error">
+              <Text style={[styles.panelTitle, styles.failedTitle]} accessibilityRole="alert">
+                Your borrowed books did not load
+              </Text>
+              <Text style={styles.panelBody}>{state.message}</Text>
+              <Button label="Try again" radius={radii.formButton} onPress={() => void reload()} testID="loans-retry" />
             </View>
-          </Pressable>
+          ) : null}
 
-          {expanded && searchable ? (
-            <View style={returned.field}>
-              <MagnifierIcon color={colors.textMuted} size={18} />
-              <TextInput
-                value={returnedQuery}
-                onChangeText={setReturnedQuery}
-                placeholder="Search returned books"
-                placeholderTextColor={colors.textMuted}
-                accessibilityLabel="Search your returned books by title or author"
-                returnKeyType="search"
-                autoCapitalize="none"
-                autoCorrect={false}
-                style={returned.input}
-                testID="loans-past-search"
-              />
-              {returnedQuery !== "" ? (
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="Clear"
-                  onPress={() => setReturnedQuery("")}
-                  style={returned.clear}
-                  testID="loans-past-search-clear"
-                >
-                  <ClearFieldIcon color={colors.clearField} size={18} />
-                </Pressable>
+          {state.status === "loaded" && state.loans.length === 0 ? (
+            <EmptyState
+              icon={<BookOutlineIcon color={colors.textMuted} size={28} />}
+              title="Nothing borrowed yet"
+              line="Open a book with an available copy and borrow it at the desk. It will be listed here."
+              testID="loans-empty"
+            />
+          ) : null}
+
+          {overdue > 0 ? (
+            <View style={[styles.panel, styles.failed]} testID="loans-overdue-notice">
+              <Text style={[styles.panelTitle, styles.failedTitle]} accessibilityRole="alert">
+                {overdue === 1 ? "1 book is overdue" : `${overdue} books are overdue`}
+              </Text>
+              <Text style={styles.failedNotice}>{`Please return ${overdue === 1 ? "it" : "them"} to the library desk as soon as you can.`}</Text>
+            </View>
+          ) : null}
+
+          {current.length > 0 ? (
+            <View testID="loans-current">
+              <Text style={styles.section} testID="loans-current-count">
+                {state.status === "loaded" && state.loanLimit > 0 ? `Borrowed now · ${current.length} of ${state.loanLimit} allowed` : "Borrowed now"}
+              </Text>
+              {current.map((loan) => (
+                <LoanRow key={loan.id} loan={loan} onRenew={renew} onOpenBook={openBook} onAddToCalendar={calendar.loan} />
+              ))}
+            </View>
+          ) : null}
+
+          {current.length === 0 && past.length > 0 ? (
+            <View style={styles.panel} testID="loans-none-current">
+              <Text style={styles.panelTitle} accessibilityRole="header">
+                Nothing borrowed right now
+              </Text>
+              <Text style={styles.notice}>The books you have returned are listed below.</Text>
+            </View>
+          ) : null}
+
+          {past.length > 0 ? (
+            <View testID="loans-past">
+              <Pressable
+                accessibilityRole="button"
+                accessibilityState={{ expanded }}
+                accessibilityHint={expanded ? "Hides your returned books" : "Shows your returned books"}
+                onPress={() => setReturnedOpen(!expanded)}
+                style={returned.toggle}
+                testID="loans-past-toggle"
+              >
+                <Text style={styles.section} testID="loans-past-count">{`Returned · ${past.length}`}</Text>
+                <View style={expanded ? returned.chevronOpen : undefined}>
+                  <ChevronDownIcon color={colors.textMuted} size={16} />
+                </View>
+              </Pressable>
+
+              {expanded && searchable ? (
+                <View style={returned.field}>
+                  <MagnifierIcon color={colors.textMuted} size={18} />
+                  <TextInput
+                    value={returnedQuery}
+                    onChangeText={setReturnedQuery}
+                    placeholder="Search returned books"
+                    placeholderTextColor={colors.textMuted}
+                    accessibilityLabel="Search your returned books by title or author"
+                    returnKeyType="search"
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    style={returned.input}
+                    testID="loans-past-search"
+                  />
+                  {returnedQuery !== "" ? (
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel="Clear"
+                      onPress={() => setReturnedQuery("")}
+                      style={returned.clear}
+                      testID="loans-past-search-clear"
+                    >
+                      <ClearFieldIcon color={colors.clearField} size={18} />
+                    </Pressable>
+                  ) : null}
+                </View>
               ) : null}
+
+              {expanded && returnedShown.length === 0 ? (
+                <Text style={returned.noMatch} testID="loans-past-no-match">{`No returned books match “${returnedQuery.trim()}”.`}</Text>
+              ) : null}
+
+              {expanded
+                ? returnedShown.map((loan) => <LoanRow key={loan.id} loan={loan} onRenew={renew} onOpenBook={openBook} onAddToCalendar={calendar.loan} />)
+                : null}
             </View>
           ) : null}
-
-          {expanded && returnedShown.length === 0 ? (
-            <Text style={returned.noMatch} testID="loans-past-no-match">{`No returned books match “${returnedQuery.trim()}”.`}</Text>
-          ) : null}
-
-          {expanded
-            ? returnedShown.map((loan) => <LoanRow key={loan.id} loan={loan} onRenew={renew} onOpenBook={openBook} onAddToCalendar={calendar.loan} />)
-            : null}
-        </View>
-      ) : null}
+        </Reveal>
+      )}
     </View>
   );
 }

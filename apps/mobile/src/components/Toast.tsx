@@ -20,6 +20,9 @@ interface ToastProps {
   action?: { label: string; onPress: () => void; testID: string };
   /** How far the toast floats above the bottom of its screen. */
   bottom: number;
+  /** The toast was taken down: it goes away, then calls `onGone`. */
+  leaving: boolean;
+  onGone: () => void;
   testID: string;
 }
 
@@ -29,26 +32,39 @@ interface ToastProps {
  * do not draw it themselves: they call `useToast()` and `ToastProvider` draws
  * it and decides how long it stays.
  *
- * It fades in as it rises 12 over 180 ms; with reduced motion it only fades,
- * in 150 ms. A new toast is a new mount, so it arrives the same way.
+ * It fades in as it rises 12 over 180 ms and, once taken down (its time is up,
+ * Undo, or the screen that showed it went away), fades out as it drops back 12
+ * over 150 ms; with reduced motion it only fades, in 150 ms each way. A new
+ * toast is a new mount, so it arrives the same way. A toast going away can no
+ * longer be pressed and is left out of the accessibility tree.
  */
-export function Toast({ message, action, bottom, testID }: ToastProps) {
+export function Toast({ message, action, bottom, leaving, onGone, testID }: ToastProps) {
   const reduced = useReducedMotion();
   // Read once: a toast that is already arriving keeps the way it started.
   const motion = useRef(toastMotion(reduced)).current;
   const shown = useRef(new Animated.Value(0)).current;
+  const gone = useRef(onGone);
+  gone.current = onGone;
 
+  // One value both ways, so a toast taken down while it arrives turns back from where it is.
   useEffect(() => {
-    animate(shown, 1, motion.move).start();
-  }, [shown, motion]);
+    if (!leaving) {
+      animate(shown, 1, motion.enter).start();
+      return;
+    }
+    animate(shown, 0, motion.exit).start(({ finished }) => {
+      if (finished) gone.current();
+    });
+  }, [leaving, shown, motion]);
 
   const translateY = shown.interpolate({ inputRange: [0, 1], outputRange: [motion.rise, 0] });
 
   return (
-    <View style={[styles.wrap, { bottom }]} pointerEvents="box-none">
+    <View style={[styles.wrap, { bottom }]} pointerEvents={leaving ? "none" : "box-none"}>
       <Animated.View
         style={[styles.toast, { opacity: shown, transform: [{ translateY }] }]}
-        accessibilityLiveRegion="polite"
+        accessibilityLiveRegion={leaving ? "none" : "polite"}
+        importantForAccessibility={leaving ? "no-hide-descendants" : "auto"}
         testID={testID}
       >
         <Text style={styles.text}>{message}</Text>

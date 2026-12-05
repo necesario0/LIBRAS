@@ -16,6 +16,7 @@ import { StandingNotice } from "../standing/StandingNotice";
 import { colors, radii } from "../theme/tokens";
 import { EmptyState } from "./EmptyState";
 import { panelStyles as styles } from "./panelStyles";
+import { Reveal } from "../components/Reveal";
 
 /**
  * The Holds segment of My Books (the Tier 2 My Holds screen): the Member's
@@ -56,52 +57,56 @@ export function HoldsSegment({
     <View style={styles.segment} testID="holds-segment">
       <OfflineStrip state={state} testID="holds-offline" />
       {state.status === "loading" ? <ActivityIndicator color={colors.primary} style={styles.spinner} testID="holds-loading" /> : null}
+      {state.status === "loading" ? null : (
+        // Fades in where the spinner was, or as the segment is chosen (Motion: reveal).
+        <Reveal style={styles.segment}>
+          {state.status === "error" ? (
+            <View style={[styles.panel, styles.failed]} testID="holds-error">
+              <Text style={[styles.panelTitle, styles.failedTitle]} accessibilityRole="alert">
+                Your Holds did not load
+              </Text>
+              <Text style={styles.panelBody}>{state.message}</Text>
+              <Button label="Try again" radius={radii.formButton} onPress={() => void reload()} testID="holds-retry" />
+            </View>
+          ) : null}
 
-      {state.status === "error" ? (
-        <View style={[styles.panel, styles.failed]} testID="holds-error">
-          <Text style={[styles.panelTitle, styles.failedTitle]} accessibilityRole="alert">
-            Your Holds did not load
-          </Text>
-          <Text style={styles.panelBody}>{state.message}</Text>
-          <Button label="Try again" radius={radii.formButton} onPress={() => void reload()} testID="holds-retry" />
-        </View>
-      ) : null}
+          {state.status === "loaded" && state.holds.length === 0 ? (
+            goodStanding !== undefined && !goodStanding.inGoodStanding ? (
+              <EmptyState
+                icon={<ClockIcon color={colors.textMuted} size={28} />}
+                title="No holds yet"
+                footer={<StandingNotice title="You can’t place a hold right now" reasons={goodStanding.reasons} from="tab" testID="holds-standing" />}
+                testID="holds-empty"
+              />
+            ) : (
+              <EmptyState
+                icon={<ClockIcon color={colors.textMuted} size={28} />}
+                title="No holds yet"
+                line="When a book has no available copy, open it and place a hold to join the queue."
+                testID="holds-empty"
+              />
+            )
+          ) : null}
 
-      {state.status === "loaded" && state.holds.length === 0 ? (
-        goodStanding !== undefined && !goodStanding.inGoodStanding ? (
-          <EmptyState
-            icon={<ClockIcon color={colors.textMuted} size={28} />}
-            title="No holds yet"
-            footer={<StandingNotice title="You can’t place a hold right now" reasons={goodStanding.reasons} from="tab" testID="holds-standing" />}
-            testID="holds-empty"
-          />
-        ) : (
-          <EmptyState
-            icon={<ClockIcon color={colors.textMuted} size={28} />}
-            title="No holds yet"
-            line="When a book has no available copy, open it and place a hold to join the queue."
-            testID="holds-empty"
-          />
-        )
-      ) : null}
+          {active.length > 0 ? (
+            <View testID="holds-active">
+              <Text style={styles.section}>Active</Text>
+              {active.map((hold) => (
+                <HoldRow key={hold.id} hold={hold} onCancel={cancel} onShowDigitalId={showDigitalId} onOpenBook={openBook} onAddToCalendar={calendar.hold} />
+              ))}
+            </View>
+          ) : null}
 
-      {active.length > 0 ? (
-        <View testID="holds-active">
-          <Text style={styles.section}>Active</Text>
-          {active.map((hold) => (
-            <HoldRow key={hold.id} hold={hold} onCancel={cancel} onShowDigitalId={showDigitalId} onOpenBook={openBook} onAddToCalendar={calendar.hold} />
-          ))}
-        </View>
-      ) : null}
-
-      {past.length > 0 ? (
-        <View testID="holds-past">
-          <Text style={styles.section}>Past</Text>
-          {past.map((hold) => (
-            <HoldRow key={hold.id} hold={hold} onCancel={cancel} onShowDigitalId={showDigitalId} onOpenBook={openBook} onAddToCalendar={calendar.hold} />
-          ))}
-        </View>
-      ) : null}
+          {past.length > 0 ? (
+            <View testID="holds-past">
+              <Text style={styles.section}>Past</Text>
+              {past.map((hold) => (
+                <HoldRow key={hold.id} hold={hold} onCancel={cancel} onShowDigitalId={showDigitalId} onOpenBook={openBook} onAddToCalendar={calendar.hold} />
+              ))}
+            </View>
+          ) : null}
+        </Reveal>
+      )}
     </View>
   );
 }

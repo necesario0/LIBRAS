@@ -31,6 +31,7 @@ import { SearchModeBar } from "../../../src/search/SearchModeBar";
 import { Suggestions } from "../../../src/search/Suggestions";
 import { useRecentSearches } from "../../../src/search/useRecentSearches";
 import { useSuggestions } from "../../../src/search/useSuggestions";
+import { Reveal } from "../../../src/components/Reveal";
 import { useUnreadNotifications } from "../../../src/notifications/UnreadNotifications";
 import { StandingNotice } from "../../../src/standing/StandingNotice";
 import { colors, fontFamily, fontSize, spacing } from "../../../src/theme/tokens";
@@ -247,15 +248,20 @@ export default function HomeScreen() {
           <CirculationStrips strips={strips} onOpen={(segment) => router.navigate({ pathname: "/my-books", params: { segment } })} />
           {home.state.status === "loaded" && home.state.announcements.length > 0 ? (
             // The shelf below brings its own 24 of space, as in the preview, so the screen's gap is taken back here.
-            <View style={styles.banner}>
+            <Reveal style={styles.banner}>
               <AnnouncementCarousel
                 announcements={home.state.announcements}
                 onOpen={(id) => router.push({ pathname: "/announcement", params: { id } })}
               />
-            </View>
+            </Reveal>
           ) : null}
           {home.state.status === "loading" ? <ShelvesLoading /> : null}
-          {home.state.status === "loaded" ? <HomeShelves shelves={home.state.shelves} onOpenBook={openBook} /> : null}
+          {home.state.status === "loaded" ? (
+            // Fades in over the place the grey shelves held, so the Books arrive without a cut.
+            <Reveal>
+              <HomeShelves shelves={home.state.shelves} onOpenBook={openBook} />
+            </Reveal>
+          ) : null}
           {home.state.status === "error" ? <ShelvesFailed message={home.state.message} onRetry={() => void home.reload()} /> : null}
         </ScrollView>
       </View>
@@ -296,15 +302,18 @@ export default function HomeScreen() {
         ) : null}
 
         {shown !== undefined ? (
-          <View testID="search-results">
-            <Text style={styles.count} testID="search-count">
-              {catalogResultCount(shown)}
-            </Text>
-            {shown.results.map((row) => (
-              <SearchResultRow key={row.id} row={row} onOpenBook={openBook} />
-            ))}
-            {state.status === "results" && state.next !== null ? <LoadMore state={state.more} onPress={search.loadMore} /> : null}
-          </View>
+          // Fades in where the spinner was; a new search keeps the last results up while it loads, so it fades in only after a spinner.
+          <Reveal>
+            <View testID="search-results">
+              <Text style={styles.count} testID="search-count">
+                {catalogResultCount(shown)}
+              </Text>
+              {shown.results.map((row) => (
+                <SearchResultRow key={row.id} row={row} onOpenBook={openBook} />
+              ))}
+              {state.status === "results" && state.next !== null ? <LoadMore state={state.more} onPress={search.loadMore} /> : null}
+            </View>
+          </Reveal>
         ) : null}
 
         {state.status === "empty" ? <NoResults query={state.query} filtered={anyFilterOn(search.filters)} onClearFilters={clearFilters} /> : null}
