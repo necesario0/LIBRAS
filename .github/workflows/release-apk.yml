@@ -43,8 +43,9 @@ jobs:
       EXPO_PUBLIC_E2E: ${{ vars.EXPO_PUBLIC_E2E || '0' }}
       EXPO_PROJECT_ID: ${{ vars.EXPO_PROJECT_ID || secrets.EXPO_PROJECT_ID }}
       # arm64-v8a: every 64-bit Android phone of the last several years. x86_64: the Android emulator
-      # (API 30 and later images). 32-bit armeabi-v7a and x86 would add about 10 MB each for old phones
-      # and the API 26 emulator image only; set the LIBRAS_ABIS variable to include them.
+      # (API 30 and later images). Each ABI is about 20 MB of native code in the APK (arm64-v8a: 21.6 MB
+      # of a 57 MB APK), so 32-bit armeabi-v7a and x86, for old phones and the API 26 emulator image
+      # only, are left out; set the LIBRAS_ABIS variable to include them.
       LIBRAS_ABIS: ${{ vars.LIBRAS_ABIS || 'arm64-v8a,x86_64' }}
       HAS_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
       HAS_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD != '' }}
@@ -180,8 +181,14 @@ jobs:
 
           certs="$("$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --print-certs libras.apk)"
           echo "$certs"
-          signer_dn="$(echo "$certs" | sed -n 's/^Signer #1 certificate DN: //p')"
-          signer_sha256="$(echo "$certs" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')"
+          # apksigner prints "Signer #1 certificate DN: ..." or "V2 Signer: certificate DN: ..." depending on the schemes.
+          signer_dn="$(echo "$certs" | sed -n 's/^.*[Ss]igner.*certificate DN: //p' | head -1)"
+          signer_sha256="$(echo "$certs" | sed -n 's/^.*[Ss]igner.*certificate SHA-256 digest: //p' | head -1)"
+          if [ -z "$signer_dn" ] || [ -z "$signer_sha256" ]; then
+            echo "::error::Could not read the signing certificate from apksigner's output."
+            exit 1
+          fi
+          echo "Signed by: $signer_dn"
           if [ "$SIGNING" = "release" ] && echo "$signer_dn" | grep -q "CN=Android Debug"; then
             echo "::error::The release keystore secrets are set, but the APK is signed with the debug key ($signer_dn)."
             exit 1
@@ -194,6 +201,10 @@ jobs:
           done
 
           if [ -n "$EXPO_PROJECT_ID" ] && [ -n "${GOOGLE_SERVICES_JSON:-}" ]; then push="on"; else push="off (needs EXPO_PROJECT_ID and GOOGLE_SERVICES_JSON_BASE64)"; fi
+          if [ "$SIGNING" = "debug" ] && ! echo "$signer_dn" | grep -q "CN=Android Debug"; then
+            echo "::error::No keystore secrets are set, but the APK is not signed with the debug key ($signer_dn)."
+            exit 1
+          fi
           if [ "$SIGNING" = "release" ]; then
             signing_line="release key, certificate SHA-256 \`$signer_sha256\`"
           else
