@@ -9,9 +9,10 @@ interface RevealProps {
   children: ReactNode;
   style?: StyleProp<ViewStyle>;
   /**
-   * The loading state the content replaces (the grey Home shelves), kept drawn
-   * under it until the fade has ended, so the screen never dips to white
-   * between the two. Hidden from TalkBack and touch.
+   * The loading state the content replaces (the grey Home shelves), drawn
+   * under it and fading out as the content fades in, so the screen never dips
+   * to white between the two and the grey never shows beside the arrived
+   * content. Hidden from TalkBack and touch.
    */
   under?: ReactNode;
   /** Shown at once, without fading: content that was already there when this mounted (a My Books segment chosen again). */
@@ -60,9 +61,15 @@ export function Reveal({ children, style, under, instant = false }: RevealProps)
   return (
     <View style={style}>
       {revealed ? null : (
-        <View style={styles.under} pointerEvents="none" importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+        // Fades out on the same value as the content fades in, so neither shows through the other at the end.
+        <Animated.View
+          style={[styles.under, { opacity: shown.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }) }]}
+          pointerEvents="none"
+          importantForAccessibility="no-hide-descendants"
+          accessibilityElementsHidden
+        >
           {under}
-        </View>
+        </Animated.View>
       )}
       {content}
     </View>
