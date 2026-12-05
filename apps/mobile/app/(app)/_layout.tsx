@@ -2,6 +2,7 @@ import { Stack } from "expo-router";
 import { ToastProvider } from "../../src/components/ToastProvider";
 import { UnreadNotificationsProvider } from "../../src/notifications/UnreadNotifications";
 import { usePushNotifications } from "../../src/push/usePushNotifications";
+import { useReducedMotion } from "../../src/hooks/useReducedMotion";
 import { colors } from "../../src/theme/tokens";
 
 /** A link straight to a pushed screen still has the tabs under it, so back leads somewhere. */
@@ -25,6 +26,9 @@ export const unstable_settings = { initialRouteName: "(tabs)" };
  */
 export default function AppLayout() {
   usePushNotifications();
+  // The Book sheet's route slides up and down; react-native-screens plays that slide even with
+  // Android's "Remove animations" on, so with reduced motion it opens and closes at once.
+  const reduced = useReducedMotion();
   return (
     <UnreadNotificationsProvider>
       <ToastProvider>
@@ -33,7 +37,11 @@ export default function AppLayout() {
           {/* A Book opens as a sheet over the screen that opened it, as in the Figma "Book detail" frame. */}
           <Stack.Screen
             name="book/[id]"
-            options={{ presentation: "transparentModal", animation: "slide_from_bottom", contentStyle: { backgroundColor: "transparent" } }}
+            options={{
+              presentation: "transparentModal",
+              animation: reduced ? "none" : "slide_from_bottom",
+              contentStyle: { backgroundColor: "transparent" },
+            }}
           />
         </Stack>
       </ToastProvider>

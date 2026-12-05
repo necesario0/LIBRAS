@@ -23,7 +23,7 @@ export function OptionRow({ label, selected, onPress, testID, unavailableNote }:
   return (
     <Pressable
       accessibilityRole="radio"
-      accessibilityState={{ selected, disabled: unavailable }}
+      accessibilityState={{ checked: selected, disabled: unavailable }}
       onPress={unavailable ? undefined : onPress}
       testID={testID}
       style={[styles.row, unavailable && styles.rowUnavailable]}

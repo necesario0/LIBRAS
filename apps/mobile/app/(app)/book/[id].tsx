@@ -14,6 +14,7 @@ import { useBook } from "../../../src/catalog/useBook";
 import { useClearance } from "../../../src/clearance/useClearance";
 import { Button } from "../../../src/components/Button";
 import { Reveal } from "../../../src/components/Reveal";
+import { useReducedMotion } from "../../../src/hooks/useReducedMotion";
 import { OfflineStrip } from "../../../src/components/OfflineStrip";
 import { useToast } from "../../../src/components/ToastProvider";
 import { CloseIcon } from "../../../src/components/icons";
@@ -83,6 +84,10 @@ export default function BookScreen() {
   closeRef.current = close;
   // Where the sheet goes once it has slid away, when a link leads elsewhere: undefined goes back.
   const leaveToRef = useRef<(() => void) | undefined>(undefined);
+  // With reduced motion the sheet jumps between its heights and leaves at once (DESIGN.md, the Reduced Motion Rule).
+  const reduced = useReducedMotion();
+  const reducedRef = useRef(reduced);
+  reducedRef.current = reduced;
 
   useEffect(() => {
     const sub = sheetTop.addListener(({ value }) => {
@@ -104,6 +109,10 @@ export default function BookScreen() {
       if (next === "closed") {
         if (closingRef.current) return;
         closingRef.current = true;
+        if (reducedRef.current) {
+          (leaveToRef.current ?? closeRef.current)();
+          return;
+        }
         Animated.timing(sheetTop, { toValue: b.closedTop, duration: 180, useNativeDriver: false }).start(() => {
           (leaveToRef.current ?? closeRef.current)();
         });
@@ -112,7 +121,8 @@ export default function BookScreen() {
       setPosition(next);
       positionRef.current = next;
       const toValue = next === "expanded" ? b.fullTop : b.defaultTop;
-      Animated.spring(sheetTop, { toValue, useNativeDriver: false, bounciness: 3, speed: 16 }).start();
+      if (reducedRef.current) sheetTop.setValue(toValue);
+      else Animated.spring(sheetTop, { toValue, useNativeDriver: false, bounciness: 3, speed: 16 }).start();
     },
     [sheetTop],
   );
