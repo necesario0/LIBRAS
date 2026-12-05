@@ -151,7 +151,7 @@ git tag v1.2.0
 git push origin v1.2.0
 ```
 
-`.github/workflows/release-apk.yml` then builds the hosted APK with `npm run build:apk:hosted` on an Ubuntu runner (about 30 to 45 minutes) and attaches `libras.apk` and `libras.apk.sha256` to the `v1.2.0` GitHub Release, which it creates or updates and marks latest. The release notes give the version, the commit, the API host, the signing key and the CPU architectures. The tag must be `vMAJOR.MINOR.PATCH`: `v1.2.0` becomes versionName `1.2.0` and versionCode 1002000 (`config/release.ts`), so every release installs over the one before. To rebuild a release, delete the tag and push it again, or re-run the workflow run.
+`.github/workflows/release-apk.yml` then builds the hosted APK with `npm run build:apk:hosted` on an Ubuntu runner (about 20 minutes) and attaches `libras.apk` and `libras.apk.sha256` to the `v1.2.0` GitHub Release, which it creates or updates and marks latest. The release notes give the version, the commit, the API host, the signing key and the CPU architectures. The tag must be `vMAJOR.MINOR.PATCH`: `v1.2.0` becomes versionName `1.2.0` and versionCode 1002000 (`config/release.ts`), so every release installs over the one before. To rebuild a release, delete the tag and push it again, or re-run the workflow run.
 
 To try the build without publishing, open Actions > Release APK > Run workflow. It builds the same APK (version 0.1.0) and keeps it as the run's `libras-apk` artifact for 30 days.
 

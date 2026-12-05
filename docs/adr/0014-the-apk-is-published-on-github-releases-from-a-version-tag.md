@@ -23,5 +23,5 @@ Members install the app as an Android APK (ADR 0002). Until now the owner built 
 - The version comes from the tag: `v1.2.0` gives versionName `1.2.0` and versionCode 1002000 (`config/release.ts`), so each release installs over the one before. Tags other than `vMAJOR.MINOR.PATCH` fail the run.
 - Without the four keystore secrets the APK is signed with the Expo template's debug key, and its release notes say so. The first release signed with the owner's key cannot install over a debug-signed one: Members uninstall the old app once.
 - The keystore and its passwords exist only in repository secrets and in the runner's temporary folder; the generated `build.gradle` reads the passwords from the environment, so they reach no file.
-- Each release takes about 30 to 45 minutes on the runner. Run workflow builds the same APK as a workflow artifact without publishing, for a test before tagging.
+- Each release takes about 20 minutes on the runner (18 minutes in the first test run, 16.5 of them in Gradle). Run workflow builds the same APK as a workflow artifact without publishing, for a test before tagging.
 - The workflow does not run on pull requests and is not a required check of `main`.
