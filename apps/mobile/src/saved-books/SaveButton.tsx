@@ -20,7 +20,8 @@ const BORDER = 1;
  * in over 240 ms as the bookmark pops to 1.2 and settles. Removing empties it
  * in 150 ms without a pop. With reduced motion the yellow crossfades in 150 ms
  * each way and the bookmark keeps its size. The pill takes its first state
- * without moving.
+ * without moving. The pill is as wide as "Saved" either way, so it does not
+ * shift as it toggles.
  */
 export function SaveButton({ saved, onPress }: { saved: boolean; onPress: () => void }) {
   const reduced = useReducedMotion();
@@ -70,9 +71,15 @@ export function SaveButton({ saved, onPress }: { saved: boolean; onPress: () => 
         <Animated.View style={{ transform: [{ scale }] }}>
           {saved ? <SavedFilledIcon color={colors.black} size={18} /> : <SavedTabIcon color={colors.black} size={18} />}
         </Animated.View>
-        <Text style={styles.label} testID="book-save-label">
-          {saved ? "Saved" : "Save"}
-        </Text>
+        {/* Takes the width of the longer label, so the pill keeps its size (and place) as it toggles. */}
+        <View>
+          <Text style={[styles.label, styles.room]} importantForAccessibility="no" accessibilityElementsHidden>
+            Saved
+          </Text>
+          <Text style={[styles.label, styles.shown]} testID="book-save-label">
+            {saved ? "Saved" : "Save"}
+          </Text>
+        </View>
       </View>
     </Pressable>
   );
@@ -94,5 +101,7 @@ const styles = StyleSheet.create({
   layer: { position: "absolute", top: -BORDER, right: -BORDER, bottom: -BORDER, left: -BORDER, borderRadius: radii.pillButton, borderWidth: BORDER },
   off: { borderColor: colors.panelBorder, backgroundColor: colors.white },
   on: { backgroundColor: colors.accent, borderColor: colors.black },
+  room: { opacity: 0 },
+  shown: { ...StyleSheet.absoluteFill, textAlign: "center" },
   label: { fontFamily: fontFamily.medium, fontSize: fontSize.small, lineHeight: lineHeightFor(fontSize.small), color: colors.black },
 });
