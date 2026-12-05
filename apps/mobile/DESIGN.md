@@ -319,4 +319,4 @@ Motion explains feedback, state and continuity. Nothing moves for decoration. Du
 - **Don't** add gradients, glassmorphism, promotional banners, or dense consumer-social badges.
 - **Don't** use iOS-style controls (Cupertino switches, iOS bottom bars) or heavy grey drop shadows.
 - **Don't** invent raw hex colors, ad-hoc font sizes, or one-off corner radii inside screen or component files.
-- **Don't** use avoided terms (`patron`, `borrower`, `reservation`, `QR`, `bookmark`, `wishlist`, `category`, `genre`) in copy or labels.
+- **Don't** use any term `GLOSSARY.md` lists under _Avoid_ in copy or labels.
