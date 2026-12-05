@@ -4,6 +4,16 @@ import { useReducedMotion } from "../hooks/useReducedMotion";
 import { animate, toastMotion } from "../theme/motion";
 import { colors, fontFamily, fontSize, lineHeightFor, radii, spacing } from "../theme/tokens";
 
+/** The vertical padding of the toast and the line height of its text. */
+const TOAST_PADDING = spacing.inset;
+const TOAST_LINE = lineHeightFor(fontSize.small);
+
+/**
+ * The height of a one-line toast. A screen whose last line would sit where the
+ * toast lands reserves this much (plus its gap) below that line.
+ */
+export const TOAST_HEIGHT = TOAST_PADDING * 2 + TOAST_LINE;
+
 interface ToastProps {
   message: string;
   /** A text button in the toast, such as Undo. */
@@ -58,11 +68,11 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 14,
-    paddingVertical: spacing.inset,
+    paddingVertical: TOAST_PADDING,
     paddingHorizontal: spacing.lg,
     borderRadius: radii.pillButton,
     backgroundColor: colors.ink,
   },
-  text: { fontFamily: fontFamily.regular, fontSize: fontSize.small, lineHeight: lineHeightFor(fontSize.small), color: colors.white },
-  action: { fontFamily: fontFamily.semiBold, fontSize: fontSize.small, lineHeight: lineHeightFor(fontSize.small), color: colors.accent },
+  text: { fontFamily: fontFamily.regular, fontSize: fontSize.small, lineHeight: TOAST_LINE, color: colors.white },
+  action: { fontFamily: fontFamily.semiBold, fontSize: fontSize.small, lineHeight: TOAST_LINE, color: colors.accent },
 });

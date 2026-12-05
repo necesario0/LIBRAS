@@ -288,7 +288,7 @@ Crisp, approachable controls with clear state feedback and 48 dp touch targets.
 - **Floating Tab Bar:** `70px` high, `35px` radius, Paper White (`#FFFFFF`) with `tabBarShadow` and `hairline` border, hosting Home, My Books, Digital ID, and Profile.
 
 ### Signature Components
-- **BottomSheet:** `26px` top-rounded Paper White sheet over `rgba(0,0,0,0.55)` scrim, pinned `44x5px` grabber, `280ms` decelerating slide-in and `180ms` accelerating slide-out (`translateY: 400 <-> 0`) with the scrim fading alongside, scrollable body capped at 86% height, and optional pinned footer.
+- **BottomSheet:** `26px` top-rounded Paper White sheet over `rgba(0,0,0,0.55)` scrim, pinned `44x5px` grabber, `280ms` decelerating slide-in and `180ms` accelerating slide-out (`translateY`: the sheet's own measured height `<-> 0`, so no part of it shows before it moves or after it has gone; the slide starts once the sheet's window is on screen) with the scrim fading alongside, scrollable body capped at 86% height, and optional pinned footer.
 - **StatusPill:** `999px` pill (`3px 9px` padding) encoding circulation state in one glance (`neutral`, `info`, `available`, `success`, `danger`).
 
 ## Motion

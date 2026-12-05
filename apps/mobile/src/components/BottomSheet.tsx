@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { Animated, KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Animated, KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useReducedMotion } from "../hooks/useReducedMotion";
-import { animate, sheetMotion } from "../theme/motion";
+import { animate, sheetMotion, sheetTravel } from "../theme/motion";
 import { colors, fontFamily, fontSize, lineHeightFor, radii, spacing } from "../theme/tokens";
 import { ToastOutlet } from "./ToastProvider";
 
@@ -16,7 +16,10 @@ import { ToastOutlet } from "./ToastProvider";
  *
  * The focal motion of the Motion Thesis: the sheet comes up over 280 ms,
  * slowing as it lands, and goes down in 180 ms, speeding away, while the scrim
- * fades with it. With reduced motion it crossfades in 150 ms without moving.
+ * fades with it. It slides its own height, measured, so no part of it shows
+ * before it moves or after it has gone down, and it starts once its window is
+ * on screen, so the first frames of the slide are drawn. With reduced motion it crossfades
+ * in 150 ms without moving.
  * Opening it again while it goes down turns it around from where it is.
  */
 export function BottomSheet({
@@ -44,35 +47,57 @@ export function BottomSheet({
 }) {
   const insets = useSafeAreaInsets();
   const reduced = useReducedMotion();
-  const motion = sheetMotion(reduced);
+  const { height: screenHeight } = useWindowDimensions();
+  // Measured on its first layout; until then the sheet waits a whole screen down.
+  const [sheetHeight, setSheetHeight] = useState<number | undefined>(undefined);
+  const travel = sheetTravel({ reduced, sheetHeight, screenHeight });
   // 0 is closed (down, scrim clear), 1 is open.
   const progress = useRef(new Animated.Value(0)).current;
   // The window stays up after `visible` turns false, until the sheet has gone down.
   const [mounted, setMounted] = useState(visible);
   if (visible && !mounted) setMounted(true);
+  // The slide starts once the window is on screen and the sheet has been measured:
+  // started earlier, its first frames would pass before anything is drawn.
+  const [windowShown, setWindowShown] = useState(false);
+  const ready = windowShown && (reduced || sheetHeight !== undefined);
 
   useEffect(() => {
     const { enter, exit } = sheetMotion(reduced);
     if (visible) {
-      animate(progress, 1, enter).start();
+      if (ready) animate(progress, 1, enter).start();
       return;
     }
     animate(progress, 0, exit).start(({ finished }) => {
-      if (finished) setMounted(false);
+      if (!finished) return;
+      setMounted(false);
+      setWindowShown(false);
     });
-  }, [visible, reduced, progress]);
+  }, [visible, reduced, ready, progress]);
 
-  const translateY = progress.interpolate({ inputRange: [0, 1], outputRange: [motion.travel, 0] });
+  const translateY = progress.interpolate({ inputRange: [0, 1], outputRange: [travel, 0] });
   // Sliding, the sheet stays opaque; crossfading, it fades with the scrim.
-  const sheetOpacity = motion.travel === 0 ? progress : 1;
+  const sheetOpacity = travel === 0 ? progress : 1;
 
   return (
-    <Modal visible={mounted} transparent animationType="none" statusBarTranslucent navigationBarTranslucent onRequestClose={onClose}>
+    <Modal
+      visible={mounted}
+      transparent
+      animationType="none"
+      statusBarTranslucent
+      navigationBarTranslucent
+      onShow={() => setWindowShown(true)}
+      onRequestClose={onClose}
+    >
       <KeyboardAvoidingView behavior="padding" style={styles.root} pointerEvents={visible ? "auto" : "none"}>
         <Animated.View style={[styles.scrim, { opacity: progress }]}>
           <Pressable accessibilityLabel={closeLabel} onPress={onClose} style={styles.scrimTarget} testID={`${testID}-scrim`} />
         </Animated.View>
-        <Animated.View style={[styles.sheet, { opacity: sheetOpacity, transform: [{ translateY }] }]} accessibilityViewIsModal testID={testID}>
+        <Animated.View
+          style={[styles.sheet, { opacity: sheetOpacity, transform: [{ translateY }] }]}
+          onLayout={(event) => setSheetHeight(event.nativeEvent.layout.height)}
+          accessibilityViewIsModal
+          testID={testID}
+        >
           <View style={styles.header}>
             <View style={styles.grab} />
             <View style={styles.head}>

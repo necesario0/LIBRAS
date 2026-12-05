@@ -1,13 +1,22 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { chipPressMotion, dialogMotion, pressMotion, segmentMotion, sheetMotion, switchMotion, tabBarMotion, tabFocusMotion, toastMotion } from "../src/theme/motionPlan";
+import { chipPressMotion, dialogMotion, pressMotion, segmentMotion, sheetMotion, sheetTravel, switchMotion, tabBarMotion, tabFocusMotion, toastMotion } from "../src/theme/motionPlan";
 
 describe("the Motion Thesis, with full motion", () => {
   it("brings a bottom sheet up over 280 ms, slowing as it lands, and sends it down faster (180 ms, speeding up)", () => {
     const sheet = sheetMotion(false);
     assert.deepEqual(sheet.enter, { duration: 280, curve: "decelerate" });
     assert.deepEqual(sheet.exit, { duration: 180, curve: "accelerate" });
-    assert.ok(sheet.travel > 0);
+  });
+
+  it("slides a bottom sheet its own height, so none of it shows before it moves or after it has gone down", () => {
+    // The Filters sheet is about 516 dp tall: a shorter slide would leave its top showing at rest below.
+    assert.equal(sheetTravel({ reduced: false, sheetHeight: 516, screenHeight: 914 }), 516);
+    assert.equal(sheetTravel({ reduced: false, sheetHeight: 786, screenHeight: 914 }), 786);
+  });
+
+  it("starts a bottom sheet a whole screen down until it has been measured, so its first frame shows nothing", () => {
+    assert.equal(sheetTravel({ reduced: false, sheetHeight: undefined, screenHeight: 914 }), 914);
   });
 
   it("slides the switch knob over 180 ms, slowing as it lands", () => {
@@ -57,7 +66,7 @@ describe("the Motion Thesis, when the Member asked to reduce motion", () => {
     const sheet = sheetMotion(true);
     assert.equal(sheet.enter.duration, 150);
     assert.equal(sheet.exit.duration, 150);
-    assert.equal(sheet.travel, 0);
+    assert.equal(sheetTravel({ reduced: true, sheetHeight: 516, screenHeight: 914 }), 0);
   });
 
   it("switches the knob at once", () => {

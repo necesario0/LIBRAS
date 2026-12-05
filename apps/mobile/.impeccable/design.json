@@ -159,8 +159,8 @@
       { "name": "segment-glide", "value": "200ms cubic-out", "purpose": "My Books segment highlight translateX to the chosen segment; placed without travel on first layout." },
       { "name": "tab-bar-show", "value": "220ms cubic-out", "purpose": "FloatingTabBar and backdrop fade in as the bar rises (translateY 24px to 0)." },
       { "name": "tab-bar-hide", "value": "180ms cubic-in", "purpose": "FloatingTabBar and backdrop fade out as the bar drops (translateY 0 to 24px), then unmount." },
-      { "name": "sheet-enter", "value": "280ms cubic-out", "purpose": "BottomSheet slide-in (translateY 400px to 0) with the scrim fading in." },
-      { "name": "sheet-exit", "value": "180ms cubic-in", "purpose": "BottomSheet slide-out (translateY 0 to 400px) with the scrim fading out." },
+      { "name": "sheet-enter", "value": "280ms cubic-out", "purpose": "BottomSheet slide-in (translateY from the sheet's measured height to 0, starting once its window is shown) with the scrim fading in." },
+      { "name": "sheet-exit", "value": "180ms cubic-in", "purpose": "BottomSheet slide-out (translateY 0 to the sheet's measured height) with the scrim fading out." },
       { "name": "reduced-crossfade", "value": "150ms", "purpose": "With reduced motion: opacity-only crossfade for sheets, toasts, dialogs and the tab bar; the switch knob and segment highlight jump; no tab icon settle." }
     ]
   },

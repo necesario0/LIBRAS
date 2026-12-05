@@ -42,8 +42,6 @@ export interface Move {
   curve: Curve;
 }
 
-/** How far a bottom sheet travels up from below, in dp (the distance of the earlier 220 ms slide). */
-const SHEET_TRAVEL = 400;
 /** How far a toast rises as it fades in. */
 const TOAST_RISE = 12;
 /** How far the floating tab bar drops as it steps aside. */
@@ -66,10 +64,28 @@ const CHIP_PRESS_OVERLAY = 0.08;
 const arrive = (duration: number): Move => ({ duration, curve: "decelerate" });
 const leave = (duration: number): Move => ({ duration, curve: "accelerate" });
 
-/** A bottom sheet: `travel` is the distance it slides, 0 for a crossfade. */
-export function sheetMotion(reduced: boolean): { enter: Move; exit: Move; travel: number } {
-  if (reduced) return { enter: arrive(durations.reduced), exit: leave(durations.reduced), travel: 0 };
-  return { enter: arrive(durations.sheetEnter), exit: leave(durations.sheetExit), travel: SHEET_TRAVEL };
+/** A bottom sheet coming up and going down. */
+export function sheetMotion(reduced: boolean): { enter: Move; exit: Move } {
+  if (reduced) return { enter: arrive(durations.reduced), exit: leave(durations.reduced) };
+  return { enter: arrive(durations.sheetEnter), exit: leave(durations.sheetExit) };
+}
+
+/**
+ * How far a bottom sheet slides, 0 for a crossfade: its own measured height,
+ * so it starts and ends just out of sight whatever its content. Until it has
+ * been measured, a whole screen, so its first frame shows nothing.
+ */
+export function sheetTravel({
+  reduced,
+  sheetHeight,
+  screenHeight,
+}: {
+  reduced: boolean;
+  sheetHeight: number | undefined;
+  screenHeight: number;
+}): number {
+  if (reduced) return 0;
+  return sheetHeight ?? screenHeight;
 }
 
 /** The switch knob sliding between off and on. A duration of 0 means it jumps. */
