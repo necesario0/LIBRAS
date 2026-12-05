@@ -130,8 +130,9 @@ export function toastMotion(reduced: boolean): { enter: Move; exit: Move; rise: 
  * settles; removing empties it, faster, with no pop (1: no pop).
  */
 export function saveMotion(reduced: boolean): { save: Move; unsave: Move; popScale: number } {
-  if (reduced) return { save: arrive(durations.reduced), unsave: leave(durations.reduced), popScale: 1 };
-  return { save: arrive(durations.saveOn), unsave: leave(durations.saveOff), popScale: SAVE_POP_SCALE };
+  // Emptying decelerates too: the pill stays put, so the change must show from its first frame.
+  if (reduced) return { save: arrive(durations.reduced), unsave: arrive(durations.reduced), popScale: 1 };
+  return { save: arrive(durations.saveOn), unsave: arrive(durations.saveOff), popScale: SAVE_POP_SCALE };
 }
 
 /** Content fading in, in place, where it arrives: after loading, or a My Books segment just chosen. */
@@ -186,8 +187,9 @@ export function chipPressMotion(reduced: boolean): { move: Move; scale: number; 
 
 /** A chip or an account type being chosen: its colour fades in, and fades out when it is no longer chosen. */
 export function fillMotion(reduced: boolean): { on: Move; off: Move } {
-  if (reduced) return { on: arrive(durations.reduced), off: leave(durations.reduced) };
-  return { on: arrive(durations.fill), off: leave(durations.fill) };
+  // Both ways decelerate: the control stays put, so its colour must start to change on the first frame.
+  if (reduced) return { on: arrive(durations.reduced), off: arrive(durations.reduced) };
+  return { on: arrive(durations.fill), off: arrive(durations.fill) };
 }
 
 /** The grey Home shelves while they wait: they dim to `dimTo` and come back, `half` each way (1: they stay still). */

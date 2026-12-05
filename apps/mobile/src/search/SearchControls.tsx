@@ -1,7 +1,7 @@
 import { CATALOG_SORTS, CATALOG_SORT_LABELS, activeFilterCount, publishedFilterLabel } from "@libras/shared";
 import type { CatalogSearchFilters, CatalogSort } from "@libras/shared";
 import { useFocusEffect } from "expo-router";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Animated, BackHandler, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { CHIP_HEIGHT, Chip } from "../components/Chip";
 import { CalendarIcon, CheckIcon, ChevronDownIcon, CrossIcon, SlidersIcon, SortIcon } from "../components/OutlineIcons";
@@ -76,6 +76,7 @@ export function SearchControls({
   const [menuDrawn, setMenuDrawn] = useState(false);
   // 0 out of sight, 1 in place: one value both ways, so reopening it while it goes turns it back.
   const [menuShown] = useState(() => new Animated.Value(0));
+  const leaving = useRef(false);
   const reduced = useReducedMotion();
   const motion = menuMotion(reduced);
   // Where the row sits in its parent, so the menu can open just under the Sort chip.
@@ -98,8 +99,14 @@ export function SearchControls({
   useEffect(() => {
     const { enter, exit } = menuMotion(reduced);
     if (menuOpen) {
+      leaving.current = false;
       setMenuDrawn(true);
       animate(menuShown, 1, enter).start();
+      return;
+    }
+    // A choice already sent it away (choose): leave that exit running.
+    if (leaving.current) {
+      leaving.current = false;
       return;
     }
     animate(menuShown, 0, exit).start(({ finished }) => {
@@ -108,6 +115,11 @@ export function SearchControls({
   }, [menuOpen, menuShown, reduced]);
 
   const choose = (sort: CatalogSort) => {
+    // The menu sets off on the press, before the new order is rendered, so it never waits on that render.
+    leaving.current = true;
+    animate(menuShown, 0, menuMotion(reduced).exit).start(({ finished }) => {
+      if (finished) setMenuDrawn(false);
+    });
     setMenuOpen(false);
     if (sort !== filters.sort) onChange({ sort });
   };

@@ -47,16 +47,18 @@ describe("the Motion Thesis, with full motion", () => {
     });
   });
 
-  it("fills a Book's Save in yellow over 240 ms as its bookmark pops to 1.2 and settles, and empties it faster (150 ms, speeding up)", () => {
+  it("fills a Book's Save in yellow over 240 ms as its bookmark pops to 1.2 and settles, and empties it faster (150 ms), changing from its first frame", () => {
+    // The pill stays where it is: emptying must show at once, so it slows into place rather than speeding away.
     assert.deepEqual(saveMotion(false), {
       save: { duration: 240, curve: "decelerate" },
-      unsave: { duration: 150, curve: "accelerate" },
+      unsave: { duration: 150, curve: "decelerate" },
       popScale: 1.2,
     });
   });
 
-  it("fades a chip's yellow or an account type's blue in over 180 ms as it is chosen, and out the same way, speeding up", () => {
-    assert.deepEqual(fillMotion(false), { on: { duration: 180, curve: "decelerate" }, off: { duration: 180, curve: "accelerate" } });
+  it("fades a chip's yellow or an account type's blue in over 180 ms as it is chosen, and out the same way", () => {
+    // The chip stays where it is: its yellow going must show from the first frame, as its check does.
+    assert.deepEqual(fillMotion(false), { on: { duration: 180, curve: "decelerate" }, off: { duration: 180, curve: "decelerate" } });
   });
 
   it("pulses the grey Home shelves down to 0.55 and back, 700 ms each way, easing in and out, while they wait", () => {

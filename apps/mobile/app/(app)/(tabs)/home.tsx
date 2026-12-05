@@ -257,8 +257,8 @@ export default function HomeScreen() {
           ) : null}
           {home.state.status === "loading" ? <ShelvesLoading /> : null}
           {home.state.status === "loaded" ? (
-            // Fades in over the place the grey shelves held, so the Books arrive without a cut.
-            <Reveal>
+            // Fades in over the grey shelves, which stay drawn under it until the fade ends, so the Books arrive without a cut.
+            <Reveal under={<ShelvesLoading />}>
               <HomeShelves shelves={home.state.shelves} onOpenBook={openBook} />
             </Reveal>
           ) : null}

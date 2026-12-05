@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { Animated, Pressable, StyleSheet, Text, View } from "react-native";
 import { SavedFilledIcon, SavedTabIcon } from "../components/OutlineIcons";
 import { useReducedMotion } from "../hooks/useReducedMotion";
@@ -31,7 +31,8 @@ export function SaveButton({ saved, onPress }: { saved: boolean; onPress: () => 
   // Whether the yellow has finished filling in: read here rather than from the native value, which answers a frame late.
   const filled = useRef(saved);
 
-  useEffect(() => {
+  // Before the frame is drawn, so the colour starts to change in the frame where the label does.
+  useLayoutEffect(() => {
     if (placed.current === saved) return;
     placed.current = saved;
     const motion = saveMotion(reduced);

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { Animated } from "react-native";
 import { animate, fillMotion } from "../theme/motion";
 import { useReducedMotion } from "./useReducedMotion";
@@ -14,7 +14,8 @@ export function useFill(on: boolean): Animated.Value {
   const [fill] = useState(() => new Animated.Value(on ? 1 : 0));
   const placed = useRef(on);
 
-  useEffect(() => {
+  // Before the frame is drawn, so the colour starts to change in the frame where the label does.
+  useLayoutEffect(() => {
     if (placed.current === on) return;
     placed.current = on;
     const motion = fillMotion(reduced);

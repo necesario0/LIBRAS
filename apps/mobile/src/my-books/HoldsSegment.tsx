@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useRouter } from "expo-router";
 import { ActivityIndicator, Text, View } from "react-native";
 import { isActiveHold } from "@libras/shared";
@@ -53,13 +54,15 @@ export function HoldsSegment({
   const active = state.status === "loaded" ? state.holds.filter((hold) => isActiveHold(hold.status)) : [];
   const past = state.status === "loaded" ? state.holds.filter((hold) => !isActiveHold(hold.status)) : [];
 
+  // Already loaded when the segment is chosen: the list is there at once; it fades in only after its spinner.
+  const [loadedOnArrival] = useState(state.status !== "loading");
   return (
     <View style={styles.segment} testID="holds-segment">
       <OfflineStrip state={state} testID="holds-offline" />
       {state.status === "loading" ? <ActivityIndicator color={colors.primary} style={styles.spinner} testID="holds-loading" /> : null}
       {state.status === "loading" ? null : (
         // Fades in where the spinner was, or as the segment is chosen (Motion: reveal).
-        <Reveal style={styles.segment}>
+        <Reveal style={styles.segment} instant={loadedOnArrival}>
           {state.status === "error" ? (
             <View style={[styles.panel, styles.failed]} testID="holds-error">
               <Text style={[styles.panelTitle, styles.failedTitle]} accessibilityRole="alert">
