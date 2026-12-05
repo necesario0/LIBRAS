@@ -5,6 +5,7 @@ import { BookCover, coverColor } from "../components/BookCover";
 import { useReducedMotion } from "../hooks/useReducedMotion";
 import { animate, skeletonPulse } from "../theme/motion";
 import { colors, coverInk, fontFamily, fontSize, lineHeightFor, radii, shelfCover, spacing } from "../theme/tokens";
+import { DimPressable } from "../components/DimPressable";
 
 /** "Cruz, Isagani" becomes "Cruz"; with more authors, "Cruz et al."; no author, "Unknown author". */
 export function shelfAuthor(authors: readonly string[]): string {
@@ -25,7 +26,7 @@ function ShelfBook({ book, shelf, onOpen }: { book: BookSearchResult; shelf: Hom
   const { fontScale } = useWindowDimensions();
   const dark = coverColor(book.id) === coverInk.darkOn;
   return (
-    <Pressable
+    <DimPressable
       accessibilityRole="button"
       accessibilityLabel={`${book.title}, ${shelfAuthor(book.authors)}`}
       onPress={() => onOpen(book.id)}
@@ -56,7 +57,7 @@ function ShelfBook({ book, shelf, onOpen }: { book: BookSearchResult; shelf: Hom
       <Text style={styles.author} numberOfLines={1}>
         {shelfAuthor(book.authors)}
       </Text>
-    </Pressable>
+    </DimPressable>
   );
 }
 

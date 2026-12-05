@@ -150,7 +150,7 @@
       { "name": "switchKnobShadow", "value": "0px 1px 3px rgba(0, 0, 0, 0.3)", "purpose": "Tactile thumb of on/off toggles." }
     ],
     "motion": [
-      { "name": "press-feedback", "value": "120ms cubic-out", "purpose": "Buttons dim to 0.85 while held; filled buttons (Button primary and accent, CallToAction, filled confirm answers) also scale to 0.98. Reduced motion keeps the dimming only." },
+      { "name": "press-feedback", "value": "120ms cubic-out", "purpose": "Buttons dim to 0.85 while held; filled buttons (Button primary and accent, CallToAction, filled confirm answers) also scale to 0.98. Reduced motion keeps the dimming only. Rows, shelf covers, Announcement slides, the Home search bar, tabs and the back button dim the same way (DimPressable, an Animated Pressable)." },
       { "name": "chip-press", "value": "120ms cubic-out", "purpose": "Chip and Filters sheet Subject option scale to 1.045 while held (transform only, layout unchanged). Reduced motion: no scale; a black overlay rises to opacity 0.08, clipped to the chip radius." },
       { "name": "state-change", "value": "180ms cubic-out", "purpose": "Switch knob translateX 0 to 18px with the track's blue layer fading on the same value; toast fade-and-rise (translateY 12px to 0)." },
       { "name": "dialog-enter", "value": "220ms cubic-out", "purpose": "ConfirmDialog scales 0.9 to 1 as it and its own scrim fade in; the Modal uses animationType none so no system fade masks it." },

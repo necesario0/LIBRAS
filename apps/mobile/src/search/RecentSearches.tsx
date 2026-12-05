@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { ClockIcon, CrossIcon } from "../components/OutlineIcons";
 import { colors, fontFamily, fontSize, minTouchTarget, radii, spacing } from "../theme/tokens";
+import { DimPressable } from "../components/DimPressable";
 
 /** "Clear all": its line, and the height it is drawn with its padding. */
 const LINK_LINE = 18;
@@ -36,12 +37,12 @@ export function RecentSearches({ searches, onPick, onRemove, onClear }: RecentSe
       </View>
       {searches.map((search, index) => (
         <View key={search} style={styles.row}>
-          <Pressable accessibilityRole="button" onPress={() => onPick(search)} style={styles.go} testID={`recent-${index}`}>
+          <DimPressable accessibilityRole="button" onPress={() => onPick(search)} style={styles.go} testID={`recent-${index}`}>
             <ClockIcon color={colors.textMuted} size={18} />
             <Text style={styles.text} numberOfLines={1}>
               {search}
             </Text>
-          </Pressable>
+          </DimPressable>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={`Remove ${search}`}

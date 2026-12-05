@@ -1,7 +1,8 @@
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import type { CatalogSuggestion } from "@libras/shared";
 import { BookOutlineIcon, PersonOutlineIcon } from "../components/OutlineIcons";
 import { colors, fontFamily, fontSize, spacing } from "../theme/tokens";
+import { DimPressable } from "../components/DimPressable";
 
 interface SuggestionsProps {
   query: string;
@@ -45,7 +46,7 @@ export function Suggestions({ query, suggestions, onTitle, onAuthor }: Suggestio
       {suggestions.map((suggestion) => {
         const title = suggestion.kind === "title";
         return (
-          <Pressable
+          <DimPressable
             key={title ? `t-${suggestion.bookId}` : `a-${suggestion.text}`}
             accessibilityRole="button"
             onPress={() => (suggestion.kind === "title" ? onTitle(suggestion.bookId) : onAuthor(suggestion.text))}
@@ -57,7 +58,7 @@ export function Suggestions({ query, suggestions, onTitle, onAuthor }: Suggestio
               <Marked text={suggestion.text} query={query} />
             </View>
             <Text style={styles.kind}>{title ? "Title" : "Author"}</Text>
-          </Pressable>
+          </DimPressable>
         );
       })}
     </View>

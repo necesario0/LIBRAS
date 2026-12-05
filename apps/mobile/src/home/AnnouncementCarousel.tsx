@@ -1,10 +1,11 @@
 import { useMemo, useState } from "react";
-import { Animated, Image, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { Animated, Image, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import type { NativeScrollEvent, NativeSyntheticEvent } from "react-native";
 import type { MemberAnnouncement } from "@libras/shared";
 import { useReducedMotion } from "../hooks/useReducedMotion";
 import { PAGE_DOT, pageDots } from "./pageDots";
 import { colors, fontFamily, fontSize, lineHeightFor, radii, spacing } from "../theme/tokens";
+import { DimPressable } from "../components/DimPressable";
 
 /**
  * The Announcements carousel at the top of Home: active Announcements first,
@@ -58,7 +59,7 @@ export function AnnouncementCarousel({
       >
         {announcements.map((announcement, index) => (
           <View key={announcement.id} style={[styles.slide, { width }]}>
-            <Pressable
+            <DimPressable
               accessibilityRole="button"
               accessibilityLabel={`${announcement.status === "past" ? "Past announcement" : "Announcement"}: ${announcement.title}. Open it.`}
               onPress={() => onOpen(announcement.id)}
@@ -71,7 +72,7 @@ export function AnnouncementCarousel({
                   <Text style={styles.pastBadgeText}>Past</Text>
                 </View>
               ) : null}
-            </Pressable>
+            </DimPressable>
           </View>
         ))}
       </Animated.ScrollView>

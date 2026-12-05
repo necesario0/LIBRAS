@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { HOLD_STATUS_LABELS, formatLibraryDate, formatLibraryDateTime, holdPlaceInLine, isReadyHold } from "@libras/shared";
 import type { Hold, HoldStatus, ReadyHold } from "@libras/shared";
 import { BookCover } from "../components/BookCover";
@@ -7,6 +7,7 @@ import { RowAction, RowActions, RowConfirmation } from "../components/RowConfirm
 import { StatusPill } from "../components/StatusPill";
 import type { PillTone } from "../components/StatusPill";
 import { colors, fontFamily, fontSize, lineHeightFor, radii, spacing } from "../theme/tokens";
+import { DimPressable } from "../components/DimPressable";
 
 /** What each status says, for its pill. */
 const PILL_TONES: Readonly<Record<HoldStatus, PillTone>> = {
@@ -62,7 +63,7 @@ export function HoldRow({ hold, onCancel, onShowDigitalId, onOpenBook, onAddToCa
 
   return (
     <View style={styles.row} testID={`hold-${hold.id}`}>
-      <Pressable accessibilityRole="button" onPress={() => onOpenBook(hold.bookId)} style={styles.main} testID="hold-open">
+      <DimPressable accessibilityRole="button" onPress={() => onOpenBook(hold.bookId)} style={styles.main} testID="hold-open">
         <BookCover id={hold.bookId} width={36} height={52} radius={radii.coverSmall} />
         <View style={styles.text}>
           <Text style={styles.title} numberOfLines={2} testID="hold-title">
@@ -74,7 +75,7 @@ export function HoldRow({ hold, onCancel, onShowDigitalId, onOpenBook, onAddToCa
           <Text style={styles.placed}>{`Placed ${formatLibraryDate(hold.placedAt)}`}</Text>
         </View>
         <StatusPill label={HOLD_STATUS_LABELS[hold.status]} tone={PILL_TONES[hold.status]} testID="hold-status" />
-      </Pressable>
+      </DimPressable>
 
       {hold.status === "waiting" && hold.queuePosition !== null ? (
         <View style={styles.queue} testID="hold-queue">

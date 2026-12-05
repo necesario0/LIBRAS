@@ -296,7 +296,7 @@ Crisp, approachable controls with clear state feedback and 48 dp touch targets.
 Motion explains feedback, state and continuity. Nothing moves for decoration. Durations and curves are defined once in `apps/mobile/src/theme/motionPlan.ts` (plain values the unit tests read) and `motion.ts` (the easing curves). Only `transform` and `opacity` animate, on the native driver.
 
 ### Durations and curves
-- **Press** (`120ms`, decelerate): a button dims to `0.85` while held; a filled one (Button primary and accent, CallToAction, View My Books, the yellow RowAction, the filled confirm answers of RowConfirmation and ConfirmDialog) also shrinks to `0.98`.
+- **Press** (`120ms`, decelerate): a button dims to `0.85` while held; a filled one (Button primary and accent, CallToAction, View My Books, the yellow RowAction, the filled confirm answers of RowConfirmation and ConfirmDialog) also shrinks to `0.98`. Surfaces that open something dim the same way (`DimPressable`): search result, Loan, Hold, Saved, suggestion and recent-search rows, shelf covers, Announcement slides, the Home search bar, the tabs and the back button.
 - **Chip press** (`120ms`, decelerate): a Chip or a Filters sheet Subject option grows to `1.045` while held. Dimming does not show on a white chip over a white screen; growing shows on white and yellow chips alike. It is a transform, so the row keeps its layout and the `48dp` tap stays where it was.
 - **Tab focus** (`140ms`, decelerate): a tab's icon settles from `0.92` to full size as the tab becomes active, without bounce.
 - **State** (`180ms`, decelerate): the switch knob slides `18px` and the track's blue fades with it, on the same value, so colour and knob never drift apart; a toast fades in as it rises `12px`.

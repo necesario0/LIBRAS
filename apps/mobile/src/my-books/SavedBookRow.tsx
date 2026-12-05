@@ -5,6 +5,7 @@ import { BookCover } from "../components/BookCover";
 import { SavedFilledIcon } from "../components/OutlineIcons";
 import { StatusPill } from "../components/StatusPill";
 import { colors, fontFamily, fontSize, lineHeightFor, radii, spacing } from "../theme/tokens";
+import { DimPressable } from "../components/DimPressable";
 
 interface SavedBookRowProps {
   book: SavedBook;
@@ -23,7 +24,7 @@ export function SavedBookRow({ book, onOpen, onRemove }: SavedBookRowProps) {
   const { lcCallNumber } = book;
   return (
     <View style={styles.row} testID={`saved-${book.bookId}`}>
-      <Pressable accessibilityRole="button" onPress={() => onOpen(book)} style={styles.open} testID="saved-open">
+      <DimPressable accessibilityRole="button" onPress={() => onOpen(book)} style={styles.open} testID="saved-open">
         <BookCover id={book.bookId} width={36} height={52} radius={radii.coverSmall} />
         <View style={styles.text}>
           <Text style={styles.title} numberOfLines={2} testID="saved-title">
@@ -42,7 +43,7 @@ export function SavedBookRow({ book, onOpen, onRemove }: SavedBookRowProps) {
             <StatusPill label={bookAvailabilityLabel(book)} tone={available ? "available" : "neutral"} testID="saved-availability" />
           </View>
         </View>
-      </Pressable>
+      </DimPressable>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`Remove ${book.title} from Saved`}
