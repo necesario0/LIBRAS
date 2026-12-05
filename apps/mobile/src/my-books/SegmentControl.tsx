@@ -1,4 +1,7 @@
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { useLayoutEffect, useRef, useState } from "react";
+import { Animated, Pressable, StyleSheet, Text, View } from "react-native";
+import { useReducedMotion } from "../hooks/useReducedMotion";
+import { animate, segmentMotion } from "../theme/motion";
 import { colors, fontFamily, fontSize, radii, spacing } from "../theme/tokens";
 
 /** One segment: what it is called, whether it needs the Member (a red dot), and its test id. */
@@ -20,10 +23,49 @@ interface SegmentControlProps<Key extends string> {
  * The segment control of My Books (approved Tier 3 preview): equal segments
  * in a grey pill, the selected one yellow with a black outline. A segment that
  * needs the Member has the same red dot as the My Books tab.
+ *
+ * The yellow is one highlight under the segments that glides to the chosen
+ * one in 200 ms, slowing as it lands, so the Member sees where they moved.
+ * It takes its place without moving the first time (and after the width
+ * changes); with reduced motion it always jumps. Nothing is highlighted while
+ * `selected` is undefined.
  */
 export function SegmentControl<Key extends string>({ segments, selected, onSelect }: SegmentControlProps<Key>) {
+  const reduced = useReducedMotion();
+  const [width, setWidth] = useState(0);
+  const offset = useRef(new Animated.Value(0)).current;
+  // The step the highlight was last placed with; undefined while it is not placed.
+  const placedStep = useRef<number | undefined>(undefined);
+
+  const count = segments.length;
+  const index = segments.findIndex((segment) => segment.key === selected);
+  // Each segment's width plus the gap after it, from the control's measured width.
+  const segmentWidth = width > 0 && count > 0 ? (width - 2 * SEGMENT_INSET - SEGMENT_GAP * (count - 1)) / count : 0;
+  const step = segmentWidth + SEGMENT_GAP;
+  const highlighted = segmentWidth > 0 && index >= 0;
+
+  // Before the frame is drawn, so the highlight never shows in its old place.
+  useLayoutEffect(() => {
+    if (!highlighted) {
+      placedStep.current = undefined;
+      return;
+    }
+    const target = index * step;
+    const move = segmentMotion(reduced);
+    if (placedStep.current !== step || move.duration === 0) {
+      placedStep.current = step;
+      offset.stopAnimation();
+      offset.setValue(target);
+      return;
+    }
+    animate(offset, target, move).start();
+  }, [highlighted, index, step, reduced, offset]);
+
   return (
-    <View style={styles.control} accessibilityRole="tablist">
+    <View style={styles.control} accessibilityRole="tablist" onLayout={(event) => setWidth(event.nativeEvent.layout.width)}>
+      {highlighted ? (
+        <Animated.View pointerEvents="none" style={[styles.highlight, { width: segmentWidth, transform: [{ translateX: offset }] }]} />
+      ) : null}
       {segments.map((segment) => {
         const on = segment.key === selected;
         return (
@@ -34,7 +76,8 @@ export function SegmentControl<Key extends string>({ segments, selected, onSelec
             accessibilityLabel={segment.dot ? `${segment.label}, needs your attention` : segment.label}
             hitSlop={4}
             onPress={() => onSelect(segment.key)}
-            style={[styles.segment, on && styles.on]}
+            // Until the control is measured the segment draws its own yellow, so the first frame shows the choice.
+            style={[styles.segment, on && segmentWidth === 0 && styles.on]}
             testID={segment.testID}
           >
             <Text style={styles.label}>{segment.label}</Text>
@@ -47,9 +90,20 @@ export function SegmentControl<Key extends string>({ segments, selected, onSelec
 }
 
 const DOT = 7;
+/** The grey around the segments and between them. */
+const SEGMENT_INSET = spacing.xs;
+const SEGMENT_GAP = spacing.xs;
 
 const styles = StyleSheet.create({
-  control: { flexDirection: "row", gap: spacing.xs, padding: spacing.xs, borderRadius: radii.segments, backgroundColor: colors.surface },
+  control: { flexDirection: "row", gap: SEGMENT_GAP, padding: SEGMENT_INSET, borderRadius: radii.segments, backgroundColor: colors.surface },
+  highlight: {
+    position: "absolute",
+    top: SEGMENT_INSET,
+    bottom: SEGMENT_INSET,
+    left: SEGMENT_INSET,
+    borderRadius: radii.segment,
+    backgroundColor: colors.accent,
+  },
   segment: {
     flex: 1,
     minHeight: 40,

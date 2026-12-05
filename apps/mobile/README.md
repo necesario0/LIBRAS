@@ -10,6 +10,7 @@ Today it has the welcome screen and the sign-up flow for all five Account Types 
 | --- | --- |
 | `app/` | Expo Router screens: one file is one route. `_layout.tsx` loads Montserrat and holds the navigation stack |
 | `src/theme/tokens.ts` | Color, type, spacing and radius tokens, defined once from the Figma frames |
+| `src/theme/motionPlan.ts`, `src/theme/motion.ts` | The Motion Thesis (DESIGN.md, Motion): durations, curves and the reduced-motion choices. Components read the system setting with `useReducedMotion()` (`src/hooks/`) |
 | `src/api/client.ts` | The API client: every endpoint is a method, every failure is an `ApiError` |
 | `src/auth/` | The Member's session: `AuthProvider` and `useAuth()` (`AuthContext.tsx`), the logic that renews it (`SessionManager.ts`) and where it is kept (`session-store.ts`, `expo-secure-store`); `e2eSignIn.ts` decides whether this build has the end-to-end test sign-in link |
 | `src/config.ts` | `API_URL`, from `EXPO_PUBLIC_API_URL` (default `http://10.0.2.2:3000`, the emulator's alias for the host) |

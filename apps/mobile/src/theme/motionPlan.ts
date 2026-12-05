@@ -12,8 +12,16 @@
 export const durations = {
   /** A press acknowledged: Button, Chip. */
   press: 120,
+  /** A tab's icon settling as the tab becomes active. */
+  tabFocus: 140,
   /** A change of state in place: the switch knob, a toast, a confirm dialog. */
   state: 180,
+  /** The My Books segment highlight gliding to the chosen segment. */
+  segment: 200,
+  /** The floating tab bar coming back. */
+  tabBarShow: 220,
+  /** The floating tab bar stepping aside: faster than it comes back. */
+  tabBarHide: 180,
   /** A bottom sheet coming up. */
   sheetEnter: 280,
   /** A bottom sheet going down: faster than it came, it is no longer the focus. */
@@ -34,6 +42,10 @@ export interface Move {
 const SHEET_TRAVEL = 400;
 /** How far a toast rises as it fades in. */
 const TOAST_RISE = 12;
+/** How far the floating tab bar drops as it steps aside. */
+const TAB_BAR_TRAVEL = 24;
+/** The scale a tab's icon settles from when the tab becomes active. */
+const TAB_FOCUS_FROM_SCALE = 0.92;
 /** The scale a confirm dialog grows from. */
 const DIALOG_FROM_SCALE = 0.96;
 /** How a pressed control dims, and how a filled primary or accent button shrinks. */
@@ -64,6 +76,22 @@ export function toastMotion(reduced: boolean): { move: Move; rise: number } {
 export function dialogMotion(reduced: boolean): { move: Move; fromScale: number } {
   if (reduced) return { move: arrive(durations.reduced), fromScale: 1 };
   return { move: arrive(durations.state), fromScale: DIALOG_FROM_SCALE };
+}
+
+/** The My Books segment highlight moving to the chosen segment. A duration of 0 means it jumps. */
+export function segmentMotion(reduced: boolean): Move {
+  return arrive(reduced ? 0 : durations.segment);
+}
+
+/** The floating tab bar stepping aside and coming back: it fades and drops `travel` dp. */
+export function tabBarMotion(reduced: boolean): { show: Move; hide: Move; travel: number } {
+  if (reduced) return { show: arrive(durations.reduced), hide: leave(durations.reduced), travel: 0 };
+  return { show: arrive(durations.tabBarShow), hide: leave(durations.tabBarHide), travel: TAB_BAR_TRAVEL };
+}
+
+/** A tab becoming active: its icon settles from `fromScale` (1: no settle). */
+export function tabFocusMotion(reduced: boolean): { move: Move; fromScale: number } {
+  return { move: arrive(durations.tabFocus), fromScale: reduced ? 1 : TAB_FOCUS_FROM_SCALE };
 }
 
 /** A press: how far the control dims and shrinks while held. `shrink` is for filled primary and accent buttons. */

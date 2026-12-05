@@ -152,9 +152,13 @@
     "motion": [
       { "name": "press-feedback", "value": "120ms cubic-out", "purpose": "Button and Chip dim to 0.85 while held; filled primary and accent Buttons also scale to 0.98. Reduced motion keeps the dimming only." },
       { "name": "state-change", "value": "180ms cubic-out", "purpose": "Switch knob translateX 0 to 18px; toast fade-and-rise (translateY 12px to 0); confirm dialog fade-and-scale (0.96 to 1)." },
+      { "name": "tab-focus", "value": "140ms cubic-out", "purpose": "Active tab icon settles from scale 0.92 to 1, no bounce." },
+      { "name": "segment-glide", "value": "200ms cubic-out", "purpose": "My Books segment highlight translateX to the chosen segment; placed without travel on first layout." },
+      { "name": "tab-bar-show", "value": "220ms cubic-out", "purpose": "FloatingTabBar and backdrop fade in as the bar rises (translateY 24px to 0)." },
+      { "name": "tab-bar-hide", "value": "180ms cubic-in", "purpose": "FloatingTabBar and backdrop fade out as the bar drops (translateY 0 to 24px), then unmount." },
       { "name": "sheet-enter", "value": "280ms cubic-out", "purpose": "BottomSheet slide-in (translateY 400px to 0) with the scrim fading in." },
       { "name": "sheet-exit", "value": "180ms cubic-in", "purpose": "BottomSheet slide-out (translateY 0 to 400px) with the scrim fading out." },
-      { "name": "reduced-crossfade", "value": "150ms", "purpose": "With reduced motion: opacity-only crossfade for sheets, toasts and dialogs; the switch knob jumps." }
+      { "name": "reduced-crossfade", "value": "150ms", "purpose": "With reduced motion: opacity-only crossfade for sheets, toasts, dialogs and the tab bar; the switch knob and segment highlight jump; no tab icon settle." }
     ]
   },
   "components": [

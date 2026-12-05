@@ -296,11 +296,14 @@ Motion explains feedback, state and continuity. Nothing moves for decoration. Du
 
 ### Durations and curves
 - **Press** (`120ms`, decelerate): Button and Chip dim to `0.85` while held; filled primary and accent Buttons also shrink to `0.98`.
+- **Tab focus** (`140ms`, decelerate): a tab's icon settles from `0.92` to full size as the tab becomes active, without bounce.
 - **State** (`180ms`, decelerate): the switch knob slides `18px`; a toast fades in as it rises `12px`; a confirm dialog fades in as it grows from `0.96`.
+- **Segment** (`200ms`, decelerate): the My Books highlight, one Heron Gold pill under the segments, glides to the chosen segment. It takes its first place without moving.
+- **Tab bar show** (`220ms`, decelerate) and **tab bar hide** (`180ms`, accelerate): the floating tab bar and its backdrop fade as the bar drops `24px` while search mode or the keyboard needs the room, and come back the same way.
 - **Sheet enter** (`280ms`, decelerate) and **sheet exit** (`180ms`, accelerate): the BottomSheet, the one focal motion. It exits faster than it enters.
 - **Decelerate** is `Easing.out(Easing.cubic)`, for things arriving. **Accelerate** is `Easing.in(Easing.cubic)`, for things leaving.
 
-**The Reduced Motion Rule.** When the system asks for reduced motion (Android "Remove animations"), read through `useReducedMotion()`, nothing travels or scales. Sheets, toasts and dialogs crossfade in `150ms`. The switch knob jumps. Press feedback keeps its dimming. The Home shelf skeleton stops pulsing.
+**The Reduced Motion Rule.** When the system asks for reduced motion (Android "Remove animations"), read through `useReducedMotion()`, nothing travels or scales. Sheets, toasts, dialogs and the tab bar crossfade in `150ms`. The switch knob and the My Books highlight jump, and tab icons do not settle. Press feedback keeps its dimming. The Home shelf skeleton stops pulsing.
 
 **The Interruption Rule.** Each animation runs on one `Animated.Value` per component, so a new target turns it around from where it is. Opening a sheet while it goes down sends it back up, and a quick second tap on a switch reverses the knob mid-slide.
 

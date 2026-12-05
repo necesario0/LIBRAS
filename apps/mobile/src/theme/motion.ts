@@ -1,7 +1,17 @@
 import { Animated, Easing } from "react-native";
 import type { Curve, Move } from "./motionPlan";
 
-export { dialogMotion, durations, pressMotion, sheetMotion, switchMotion, toastMotion } from "./motionPlan";
+export {
+  dialogMotion,
+  durations,
+  pressMotion,
+  segmentMotion,
+  sheetMotion,
+  switchMotion,
+  tabBarMotion,
+  tabFocusMotion,
+  toastMotion,
+} from "./motionPlan";
 export type { Curve, Move } from "./motionPlan";
 
 /** The two curves of the Motion Thesis: things arriving slow into place, things leaving speed away. */
