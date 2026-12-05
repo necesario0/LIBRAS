@@ -1,4 +1,7 @@
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { useEffect, useRef } from "react";
+import { Animated, Pressable, StyleSheet, Text, View } from "react-native";
+import { useReducedMotion } from "../hooks/useReducedMotion";
+import { animate, toastMotion } from "../theme/motion";
 import { colors, fontFamily, fontSize, lineHeightFor, radii, spacing } from "../theme/tokens";
 
 interface ToastProps {
@@ -15,18 +18,36 @@ interface ToastProps {
  * pill with the message and, when there is one, a yellow text button. Screens
  * do not draw it themselves: they call `useToast()` and `ToastProvider` draws
  * it and decides how long it stays.
+ *
+ * It fades in as it rises 12 over 180 ms; with reduced motion it only fades,
+ * in 150 ms. A new toast is a new mount, so it arrives the same way.
  */
 export function Toast({ message, action, bottom, testID }: ToastProps) {
+  const reduced = useReducedMotion();
+  // Read once: a toast that is already arriving keeps the way it started.
+  const motion = useRef(toastMotion(reduced)).current;
+  const shown = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    animate(shown, 1, motion.move).start();
+  }, [shown, motion]);
+
+  const translateY = shown.interpolate({ inputRange: [0, 1], outputRange: [motion.rise, 0] });
+
   return (
     <View style={[styles.wrap, { bottom }]} pointerEvents="box-none">
-      <View style={styles.toast} accessibilityLiveRegion="polite" testID={testID}>
+      <Animated.View
+        style={[styles.toast, { opacity: shown, transform: [{ translateY }] }]}
+        accessibilityLiveRegion="polite"
+        testID={testID}
+      >
         <Text style={styles.text}>{message}</Text>
         {action === undefined ? null : (
           <Pressable accessibilityRole="button" hitSlop={10} onPress={action.onPress} testID={action.testID}>
             <Text style={styles.action}>{action.label}</Text>
           </Pressable>
         )}
-      </View>
+      </Animated.View>
     </View>
   );
 }

@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Animated, Pressable, StyleSheet, Text } from "react-native";
+import { usePressFeedback } from "../hooks/usePressFeedback";
 import { colors, fontFamily, fontSize, minTouchTarget, radii, spacing } from "../theme/tokens";
 
 /** The chip's drawn height. */
@@ -17,7 +18,7 @@ export const CHIP_TOUCH_INSET = (minTouchTarget - CHIP_HEIGHT) / 2;
  * A filter chip (approved Tier 3 preview): outlined white when off, yellow when
  * on, with an optional icon before the label and one after it. Without
  * `onPress` it is disabled. Search mode's controls and the Saved books filter
- * use it.
+ * use it. A press dims the chip to 0.85 in 120 ms.
  */
 export function Chip({
   on,
@@ -36,20 +37,22 @@ export function Chip({
   testID: string;
   expanded?: boolean;
 }) {
+  const press = usePressFeedback({ shrink: false, enabled: onPress !== undefined });
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ selected: on, expanded, disabled: onPress === undefined }}
       disabled={onPress === undefined}
       onPress={onPress}
+      {...press.handlers}
       style={styles.chipTarget}
       testID={testID}
     >
-      <View style={[styles.chip, on && styles.chipOn]}>
+      <Animated.View style={[styles.chip, on && styles.chipOn, press.style]}>
         {icon}
         <Text style={styles.chipText}>{label}</Text>
         {trailing}
-      </View>
+      </Animated.View>
     </Pressable>
   );
 }

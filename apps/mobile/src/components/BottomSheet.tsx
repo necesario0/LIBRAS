@@ -1,7 +1,9 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { Animated, KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useReducedMotion } from "../hooks/useReducedMotion";
+import { animate, sheetMotion } from "../theme/motion";
 import { colors, fontFamily, fontSize, lineHeightFor, radii, spacing } from "../theme/tokens";
 import { ToastOutlet } from "./ToastProvider";
 
@@ -11,6 +13,11 @@ import { ToastOutlet } from "./ToastProvider";
  * Reset), scrollable content (capped at 86% of the screen), and an optional
  * pinned footer so primary actions stay reachable without scrolling. A toast
  * shown while it is open is drawn over it (`ToastOutlet`).
+ *
+ * The focal motion of the Motion Thesis: the sheet comes up over 280 ms,
+ * slowing as it lands, and goes down in 180 ms, speeding away, while the scrim
+ * fades with it. With reduced motion it crossfades in 150 ms without moving.
+ * Opening it again while it goes down turns it around from where it is.
  */
 export function BottomSheet({
   visible,
@@ -36,21 +43,36 @@ export function BottomSheet({
   children: ReactNode;
 }) {
   const insets = useSafeAreaInsets();
-  const rise = useRef(new Animated.Value(0)).current;
+  const reduced = useReducedMotion();
+  const motion = sheetMotion(reduced);
+  // 0 is closed (down, scrim clear), 1 is open.
+  const progress = useRef(new Animated.Value(0)).current;
+  // The window stays up after `visible` turns false, until the sheet has gone down.
+  const [mounted, setMounted] = useState(visible);
+  if (visible && !mounted) setMounted(true);
 
   useEffect(() => {
-    if (!visible) return;
-    rise.setValue(0);
-    Animated.timing(rise, { toValue: 1, duration: 220, useNativeDriver: true }).start();
-  }, [visible, rise]);
+    const { enter, exit } = sheetMotion(reduced);
+    if (visible) {
+      animate(progress, 1, enter).start();
+      return;
+    }
+    animate(progress, 0, exit).start(({ finished }) => {
+      if (finished) setMounted(false);
+    });
+  }, [visible, reduced, progress]);
 
-  const translateY = rise.interpolate({ inputRange: [0, 1], outputRange: [400, 0] });
+  const translateY = progress.interpolate({ inputRange: [0, 1], outputRange: [motion.travel, 0] });
+  // Sliding, the sheet stays opaque; crossfading, it fades with the scrim.
+  const sheetOpacity = motion.travel === 0 ? progress : 1;
 
   return (
-    <Modal visible={visible} transparent animationType="fade" statusBarTranslucent navigationBarTranslucent onRequestClose={onClose}>
-      <KeyboardAvoidingView behavior="padding" style={styles.root}>
-        <Pressable accessibilityLabel={closeLabel} onPress={onClose} style={styles.scrim} testID={`${testID}-scrim`} />
-        <Animated.View style={[styles.sheet, { transform: [{ translateY }] }]} accessibilityViewIsModal testID={testID}>
+    <Modal visible={mounted} transparent animationType="none" statusBarTranslucent navigationBarTranslucent onRequestClose={onClose}>
+      <KeyboardAvoidingView behavior="padding" style={styles.root} pointerEvents={visible ? "auto" : "none"}>
+        <Animated.View style={[styles.scrim, { opacity: progress }]}>
+          <Pressable accessibilityLabel={closeLabel} onPress={onClose} style={styles.scrimTarget} testID={`${testID}-scrim`} />
+        </Animated.View>
+        <Animated.View style={[styles.sheet, { opacity: sheetOpacity, transform: [{ translateY }] }]} accessibilityViewIsModal testID={testID}>
           <View style={styles.header}>
             <View style={styles.grab} />
             <View style={styles.head}>
@@ -81,6 +103,7 @@ export function BottomSheet({
 const styles = StyleSheet.create({
   root: { flex: 1, justifyContent: "flex-end" },
   scrim: { ...StyleSheet.absoluteFill, backgroundColor: colors.scrim },
+  scrimTarget: { flex: 1 },
   sheet: {
     maxHeight: "86%",
     backgroundColor: colors.white,

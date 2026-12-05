@@ -1,4 +1,5 @@
-import { ActivityIndicator, Pressable, StyleSheet, Text } from "react-native";
+import { ActivityIndicator, Animated, Pressable, StyleSheet, Text } from "react-native";
+import { usePressFeedback } from "../hooks/usePressFeedback";
 import { colors, fontFamily, minTouchTarget, outlineButtonHeight, radii, spacing, typography } from "../theme/tokens";
 
 type Tone = "primary" | "accent" | "muted" | "outline";
@@ -34,17 +35,26 @@ const textColor: Record<Tone, string> = {
   outline: colors.black,
 };
 
-/** The Figma buttons: a block with a centred label. */
+const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
+
+/**
+ * The Figma buttons: a block with a centred label. A press dims it to 0.85 in
+ * 120 ms; the filled blue and yellow ones also shrink to 0.98 (not with
+ * reduced motion).
+ */
 export function Button({ label, onPress, testID, tone = "primary", radius = radii.button, disabled, loading }: ButtonProps) {
   const inactive = disabled === true || loading === true;
+  const press = usePressFeedback({ shrink: tone === "primary" || tone === "accent", enabled: !inactive });
   return (
-    <Pressable
+    <AnimatedPressable
       accessibilityRole="button"
       accessibilityState={{ disabled: inactive, busy: loading === true }}
       onPress={inactive ? undefined : onPress}
+      {...press.handlers}
       testID={testID}
       style={[
         styles.button,
+        press.style,
         { backgroundColor: background[tone], borderRadius: radius },
         tone === "outline" && styles.outline,
         disabled === true && styles.disabled,
@@ -55,7 +65,7 @@ export function Button({ label, onPress, testID, tone = "primary", radius = radi
       ) : (
         <Text style={[tone === "outline" ? styles.outlineLabel : styles.label, { color: textColor[tone] }]}>{label}</Text>
       )}
-    </Pressable>
+    </AnimatedPressable>
   );
 }
 

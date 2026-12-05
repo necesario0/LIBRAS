@@ -1,7 +1,10 @@
 import type { BottomTabBarProps } from "expo-router/js-tabs";
-import { useEffect, useState } from "react";
-import { Keyboard, Pressable, StyleSheet, Text, View } from "react-native";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import type { ReactNode } from "react";
+import { Animated, Keyboard, Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useReducedMotion } from "../hooks/useReducedMotion";
+import { animate, tabBarMotion, tabFocusMotion } from "../theme/motion";
 import { colors, fontFamily, fontSize, radii, spacing, tabBar, tabBarShadow } from "../theme/tokens";
 import { useTabBarHidden } from "./TabBarVisibility";
 
@@ -30,26 +33,81 @@ function useKeyboardShown(): boolean {
 }
 
 /**
+ * A tab's icon: when the tab becomes active it settles from 0.92 to full size
+ * in 140 ms, without bounce (not with reduced motion).
+ */
+function TabIcon({ focused, children }: { focused: boolean; children: ReactNode }) {
+  const reduced = useReducedMotion();
+  const scale = useRef(new Animated.Value(1)).current;
+  const wasFocused = useRef(focused);
+
+  // Before the frame is drawn, so the icon never shows at full size first.
+  useLayoutEffect(() => {
+    const became = focused && !wasFocused.current;
+    wasFocused.current = focused;
+    const settle = tabFocusMotion(reduced);
+    if (!became || settle.fromScale === 1) return;
+    scale.setValue(settle.fromScale);
+    animate(scale, 1, settle.move).start();
+  }, [focused, reduced, scale]);
+
+  return <Animated.View style={[styles.iconWrap, { transform: [{ scale }] }]}>{children}</Animated.View>;
+}
+
+/**
  * The floating tab bar of the signed-in screens (Figma style, laid out as the
  * approved Tier 3 preview): a white pill over the bottom of the screen with
  * one icon and label per tab, the active one in blue. Each tab's `title`,
  * `tabBarIcon`, `tabBarButtonTestID` and `tabBarItemStyle` come from the tabs layout; a
  * `tabBarBadge` shows as a red dot, never a number. It steps aside while the
  * keyboard is up and while a tab screen asks (`useHideTabBar`).
+ *
+ * Stepping aside, the bar and its backdrop fade out as the bar drops 24 in
+ * 180 ms, speeding away; coming back takes 220 ms, slowing into place. With
+ * reduced motion both only fade, in 150 ms. Once gone the bar is unmounted,
+ * as before; while it fades out it takes no touches and TalkBack skips it.
  */
 export function FloatingTabBar({ state, descriptors, emitter, navigateToTab }: BottomTabBarProps) {
   const bottom = useBarBottom();
   const keyboardShown = useKeyboardShown();
   const hidden = useTabBarHidden();
-  if (hidden || keyboardShown) return null;
+  const isHidden = hidden || keyboardShown;
+  const reduced = useReducedMotion();
+  const motion = tabBarMotion(reduced);
+  // 0 is gone (dropped, clear), 1 is in place.
+  const shown = useRef(new Animated.Value(isHidden ? 0 : 1)).current;
+  // The bar stays mounted after it is hidden, until it has faded out.
+  const [mounted, setMounted] = useState(!isHidden);
+  if (!isHidden && !mounted) setMounted(true);
+
+  useEffect(() => {
+    const { show, hide } = tabBarMotion(reduced);
+    if (!isHidden) {
+      animate(shown, 1, show).start();
+      return;
+    }
+    animate(shown, 0, hide).start(({ finished }) => {
+      if (finished) setMounted(false);
+    });
+  }, [isHidden, reduced, shown]);
+
+  if (!mounted) return null;
+
+  const translateY = shown.interpolate({ inputRange: [0, 1], outputRange: [motion.travel, 0] });
 
   return (
     <>
-      <View pointerEvents="none" style={styles.backdrop}>
+      <Animated.View pointerEvents="none" style={[styles.backdrop, { opacity: shown }]}>
         <View style={styles.backdropFade} />
         <View style={[styles.backdropSolid, { height: bottom + Math.round(tabBar.height * 0.55) }]} />
-      </View>
-      <View style={[styles.bar, { bottom }]} accessibilityRole="tablist" testID="tab-bar">
+      </Animated.View>
+      <Animated.View
+        style={[styles.bar, { bottom, opacity: shown, transform: [{ translateY }] }]}
+        pointerEvents={isHidden ? "none" : "auto"}
+        importantForAccessibility={isHidden ? "no-hide-descendants" : "auto"}
+        accessibilityRole="tablist"
+        testID="tab-bar"
+      >
         {state.routes.map((route, index) => {
           const descriptor = descriptors[route.key];
           if (descriptor === undefined) return null;
@@ -74,17 +132,17 @@ export function FloatingTabBar({ state, descriptors, emitter, navigateToTab }: B
               style={[styles.tab, options.tabBarItemStyle]}
               testID={options.tabBarButtonTestID}
             >
-              <View style={styles.iconWrap}>
+              <TabIcon focused={focused}>
                 {options.tabBarIcon?.({ focused, color, size: tabBar.icon })}
                 {dot ? <View style={styles.dot} testID={`${options.tabBarButtonTestID ?? route.name}-dot`} /> : null}
-              </View>
+              </TabIcon>
               <Text style={[styles.label, { color }]} numberOfLines={1} maxFontSizeMultiplier={1.15}>
                 {label}
               </Text>
             </Pressable>
           );
         })}
-      </View>
+      </Animated.View>
     </>
   );
 }
