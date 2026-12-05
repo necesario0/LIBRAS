@@ -1,10 +1,13 @@
-import { useLayoutEffect, useRef } from "react";
+import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import { ActivityIndicator, Animated, Modal, Pressable, StyleSheet, Text, View } from "react-native";
+import { usePressFeedback } from "../hooks/usePressFeedback";
 import { useReducedMotion } from "../hooks/useReducedMotion";
 import { animate, dialogMotion } from "../theme/motion";
 import { colors, fontFamily, fontSize, lineHeightFor, minTouchTarget, radii, spacing } from "../theme/tokens";
 import { KeyboardAvoiding } from "./KeyboardAvoiding";
+
+const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
 interface ConfirmDialogProps {
   visible: boolean;
@@ -35,8 +38,12 @@ interface ConfirmDialogProps {
  * neutral outlined cancel button and one filled confirm button (yellow, or red
  * for destructive actions that cannot be undone).
  *
- * The scrim fades in with the window; the dialog fades in as it grows from
- * 0.96 over 180 ms. With reduced motion it only fades, in 150 ms.
+ * The dialog fades in as it grows from 0.9 over 220 ms, slowing as it lands,
+ * while the scrim fades in with it; it goes away the same way back in 150 ms,
+ * speeding away, and the window stays up until it has gone. With reduced
+ * motion both only fade, in 150 ms. Opening it again while it goes away turns
+ * it around from where it is. A press dims a button to 0.85; the filled
+ * confirm button also shrinks to 0.98.
  */
 export function ConfirmDialog({
   visible,
@@ -56,21 +63,31 @@ export function ConfirmDialog({
   const danger = tone === "danger";
   const reduced = useReducedMotion();
   const motion = dialogMotion(reduced);
-  const shown = useRef(new Animated.Value(0)).current;
+  // 0 is gone (scrim clear, dialog small and clear), 1 is shown.
+  const [shown] = useState(() => new Animated.Value(0));
+  // The window stays up after `visible` turns false, until the dialog has gone.
+  const [mounted, setMounted] = useState(visible);
+  if (visible && !mounted) setMounted(true);
+  const cancelPress = usePressFeedback({ shrink: false, enabled: !busy });
+  const confirmPress = usePressFeedback({ shrink: true, enabled: !busy });
 
-  // Before the window draws, so an earlier opening never shows for a frame.
-  // Closing leaves the dialog as it is: the window fades out with it.
-  useLayoutEffect(() => {
-    if (!visible) return;
-    shown.setValue(0);
-    animate(shown, 1, dialogMotion(reduced).move).start();
+  useEffect(() => {
+    const { enter, exit } = dialogMotion(reduced);
+    if (visible) {
+      animate(shown, 1, enter).start();
+      return;
+    }
+    animate(shown, 0, exit).start(({ finished }) => {
+      if (finished) setMounted(false);
+    });
   }, [visible, reduced, shown]);
 
   const scale = shown.interpolate({ inputRange: [0, 1], outputRange: [motion.fromScale, 1] });
 
   return (
-    <Modal visible={visible} transparent animationType="fade" statusBarTranslucent navigationBarTranslucent onRequestClose={busy ? undefined : onCancel}>
-      <KeyboardAvoiding style={styles.scrim}>
+    <Modal visible={mounted} transparent animationType="none" statusBarTranslucent navigationBarTranslucent onRequestClose={busy ? undefined : onCancel}>
+      <KeyboardAvoiding style={[styles.root, !visible && styles.leaving]}>
+        <Animated.View style={[styles.scrim, { opacity: shown }]} />
         <Animated.View
           style={[styles.dialog, { opacity: shown, transform: [{ scale }] }]}
           accessibilityViewIsModal
@@ -90,20 +107,22 @@ export function ConfirmDialog({
             </Text>
           )}
           <View style={styles.buttons}>
-            <Pressable
+            <AnimatedPressable
               accessibilityRole="button"
               disabled={busy}
               onPress={onCancel}
-              style={[styles.button, styles.cancel, compactCancel && styles.cancelCompact]}
+              {...cancelPress.handlers}
+              style={[styles.button, styles.cancel, compactCancel && styles.cancelCompact, cancelPress.style]}
               testID={`${testID}-cancel`}
             >
               <Text style={styles.cancelLabel}>{cancelLabel}</Text>
-            </Pressable>
-            <Pressable
+            </AnimatedPressable>
+            <AnimatedPressable
               accessibilityRole="button"
               disabled={busy}
               onPress={onConfirm}
-              style={[styles.button, danger ? styles.dangerConfirm : styles.confirm]}
+              {...confirmPress.handlers}
+              style={[styles.button, danger ? styles.dangerConfirm : styles.confirm, confirmPress.style]}
               testID={`${testID}-confirm`}
             >
               {busy ? (
@@ -111,7 +130,7 @@ export function ConfirmDialog({
               ) : (
                 <Text style={[styles.confirmLabel, danger && styles.dangerLabel]}>{confirmLabel}</Text>
               )}
-            </Pressable>
+            </AnimatedPressable>
           </View>
         </Animated.View>
       </KeyboardAvoiding>
@@ -120,7 +139,10 @@ export function ConfirmDialog({
 }
 
 const styles = StyleSheet.create({
-  scrim: { flex: 1, backgroundColor: colors.scrim, alignItems: "center", justifyContent: "center", paddingHorizontal: 22 },
+  root: { flex: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: 22 },
+  // Going away, it takes no more taps.
+  leaving: { pointerEvents: "none" },
+  scrim: { ...StyleSheet.absoluteFill, backgroundColor: colors.scrim },
   dialog: { width: "100%", maxWidth: 364, backgroundColor: colors.white, borderRadius: radii.card, paddingTop: spacing.xl, paddingBottom: 20, paddingHorizontal: 22, gap: 10 },
   title: { fontFamily: fontFamily.semiBold, fontSize: fontSize.subheading, lineHeight: 26, letterSpacing: -0.6, color: colors.ink },
   message: { fontFamily: fontFamily.regular, fontSize: fontSize.label, lineHeight: 20, color: colors.textSubtle },

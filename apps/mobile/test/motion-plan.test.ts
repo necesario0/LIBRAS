@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { dialogMotion, pressMotion, segmentMotion, sheetMotion, switchMotion, tabBarMotion, tabFocusMotion, toastMotion } from "../src/theme/motionPlan";
+import { chipPressMotion, dialogMotion, pressMotion, segmentMotion, sheetMotion, switchMotion, tabBarMotion, tabFocusMotion, toastMotion } from "../src/theme/motionPlan";
 
 describe("the Motion Thesis, with full motion", () => {
   it("brings a bottom sheet up over 280 ms, slowing as it lands, and sends it down faster (180 ms, speeding up)", () => {
@@ -18,13 +18,21 @@ describe("the Motion Thesis, with full motion", () => {
     assert.deepEqual(toastMotion(false), { move: { duration: 180, curve: "decelerate" }, rise: 12 });
   });
 
-  it("fades a confirm dialog in as it grows from 0.96 over 180 ms", () => {
-    assert.deepEqual(dialogMotion(false), { move: { duration: 180, curve: "decelerate" }, fromScale: 0.96 });
+  it("grows a confirm dialog in from 0.9 over 220 ms as it and its scrim fade in, and takes it away faster (150 ms, speeding up)", () => {
+    assert.deepEqual(dialogMotion(false), {
+      enter: { duration: 220, curve: "decelerate" },
+      exit: { duration: 150, curve: "accelerate" },
+      fromScale: 0.9,
+    });
   });
 
   it("acknowledges a press within 120 ms: dims to 0.85, and a filled primary or accent button also shrinks to 0.98", () => {
     assert.deepEqual(pressMotion({ shrink: true, reduced: false }), { move: { duration: 120, curve: "decelerate" }, opacity: 0.85, scale: 0.98 });
     assert.deepEqual(pressMotion({ shrink: false, reduced: false }), { move: { duration: 120, curve: "decelerate" }, opacity: 0.85, scale: 1 });
+  });
+
+  it("grows a held chip to 1.05 within 120 ms, so the press shows on a white chip too, without darkening it", () => {
+    assert.deepEqual(chipPressMotion(false), { move: { duration: 120, curve: "decelerate" }, scale: 1.05, overlay: 0 });
   });
 
   it("glides the My Books segment highlight to the chosen segment over 200 ms, slowing as it lands", () => {
@@ -62,9 +70,10 @@ describe("the Motion Thesis, when the Member asked to reduce motion", () => {
     assert.equal(toast.rise, 0);
   });
 
-  it("fades a confirm dialog in over 150 ms without growing", () => {
+  it("fades a confirm dialog and its scrim in and out over 150 ms without growing", () => {
     const dialog = dialogMotion(true);
-    assert.equal(dialog.move.duration, 150);
+    assert.equal(dialog.enter.duration, 150);
+    assert.equal(dialog.exit.duration, 150);
     assert.equal(dialog.fromScale, 1);
   });
 
@@ -87,5 +96,11 @@ describe("the Motion Thesis, when the Member asked to reduce motion", () => {
     const press = pressMotion({ shrink: true, reduced: true });
     assert.equal(press.opacity, 0.85);
     assert.equal(press.scale, 1);
+  });
+
+  it("does not grow a held chip but darkens it with a black overlay at 0.08, which shows on white and yellow chips alike", () => {
+    const press = chipPressMotion(true);
+    assert.equal(press.scale, 1);
+    assert.equal(press.overlay, 0.08);
   });
 });

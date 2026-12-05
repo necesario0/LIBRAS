@@ -2,6 +2,7 @@ import { Animated, Easing } from "react-native";
 import type { Curve, Move } from "./motionPlan";
 
 export {
+  chipPressMotion,
   dialogMotion,
   durations,
   pressMotion,

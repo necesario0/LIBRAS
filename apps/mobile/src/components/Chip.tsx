@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Animated, Pressable, StyleSheet, Text } from "react-native";
-import { usePressFeedback } from "../hooks/usePressFeedback";
+import { useChipPressFeedback } from "../hooks/usePressFeedback";
+import { PressOverlay } from "./PressOverlay";
 import { colors, fontFamily, fontSize, minTouchTarget, radii, spacing } from "../theme/tokens";
 
 /** The chip's drawn height. */
@@ -18,7 +19,9 @@ export const CHIP_TOUCH_INSET = (minTouchTarget - CHIP_HEIGHT) / 2;
  * A filter chip (approved Tier 3 preview): outlined white when off, yellow when
  * on, with an optional icon before the label and one after it. Without
  * `onPress` it is disabled. Search mode's controls and the Saved books filter
- * use it. A press dims the chip to 0.85 in 120 ms.
+ * use it. A press grows the chip to 1.05 in 120 ms; with reduced motion it
+ * darkens instead (`useChipPressFeedback`). The growth is a transform: the row
+ * keeps its layout and the 48 pt tap stays where it was.
  */
 export function Chip({
   on,
@@ -37,7 +40,7 @@ export function Chip({
   testID: string;
   expanded?: boolean;
 }) {
-  const press = usePressFeedback({ shrink: false, enabled: onPress !== undefined });
+  const press = useChipPressFeedback({ enabled: onPress !== undefined });
   return (
     <Pressable
       accessibilityRole="button"
@@ -52,6 +55,7 @@ export function Chip({
         {icon}
         <Text style={styles.chipText}>{label}</Text>
         {trailing}
+        <PressOverlay style={press.overlay} />
       </Animated.View>
     </Pressable>
   );
@@ -69,6 +73,8 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 5,
+    // Clips the reduced-motion PressOverlay to the pill.
+    overflow: "hidden",
   },
   chipOn: { backgroundColor: colors.accent, borderColor: colors.accent },
   chipText: { fontFamily: fontFamily.medium, fontSize: fontSize.caption, lineHeight: 16, color: colors.black },

@@ -1,23 +1,29 @@
 import type { ReactNode } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Animated, Pressable, StyleSheet, Text, View } from "react-native";
+import { usePressFeedback } from "../hooks/usePressFeedback";
 import { colors, fontFamily, fontSize, radii, spacing } from "../theme/tokens";
+
+const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
 /**
  * The small outlined button of a list row that starts an action on it (approved
  * Tier 3 preview): Renew a Loan, Cancel a Hold. `fill` is the yellow one, for
  * the action the row is waiting for: Show my Digital ID on a ready Hold.
+ * A press dims it to 0.85; the yellow one also shrinks to 0.98.
  */
 export function RowAction({ label, onPress, testID, fill = false }: { label: string; onPress: () => void; testID: string; fill?: boolean }) {
+  const press = usePressFeedback({ shrink: fill, enabled: true });
   return (
-    <Pressable
+    <AnimatedPressable
       accessibilityRole="button"
       hitSlop={8}
       onPress={onPress}
-      style={({ pressed }) => [styles.small, fill && styles.smallFill, pressed && styles.smallPressed]}
+      {...press.handlers}
+      style={[styles.small, fill && styles.smallFill, press.style]}
       testID={testID}
     >
       <Text style={styles.actionLabel}>{label}</Text>
-    </Pressable>
+    </AnimatedPressable>
   );
 }
 
@@ -44,29 +50,41 @@ interface RowConfirmationProps {
 /**
  * The question a list row asks before it acts, with the two answers side by
  * side, in place of the row's action button (`RowAction`). My Loans asks it
- * before a Renewal, My Holds before a Hold is cancelled.
+ * before a Renewal, My Holds before a Hold is cancelled. A press dims an
+ * answer to 0.85; the filled confirm answer also shrinks to 0.98.
  */
 export function RowConfirmation({ question, confirm, keep, busy, onConfirm, onKeep, testID, questionTestID }: RowConfirmationProps) {
   const danger = confirm.tone === "danger";
+  const confirmPress = usePressFeedback({ shrink: true, enabled: !busy });
+  const keepPress = usePressFeedback({ shrink: false, enabled: !busy });
   return (
     <View style={styles.confirm} testID={testID}>
       <Text style={styles.question} testID={questionTestID}>
         {question}
       </Text>
       <View style={styles.actions}>
-        <Pressable
+        <AnimatedPressable
           accessibilityRole="button"
           disabled={busy}
           hitSlop={5}
           onPress={onConfirm}
-          style={[styles.action, danger ? styles.actionDanger : styles.actionPrimary, busy && styles.busy]}
+          {...confirmPress.handlers}
+          style={[styles.action, danger ? styles.actionDanger : styles.actionPrimary, confirmPress.style, busy && styles.busy]}
           testID={confirm.testID}
         >
           <Text style={[styles.actionLabel, styles.actionStrongLabel]}>{busy ? confirm.busyLabel : confirm.label}</Text>
-        </Pressable>
-        <Pressable accessibilityRole="button" disabled={busy} hitSlop={5} onPress={onKeep} style={[styles.action, styles.actionMuted]} testID={keep.testID}>
+        </AnimatedPressable>
+        <AnimatedPressable
+          accessibilityRole="button"
+          disabled={busy}
+          hitSlop={5}
+          onPress={onKeep}
+          {...keepPress.handlers}
+          style={[styles.action, styles.actionMuted, keepPress.style]}
+          testID={keep.testID}
+        >
           <Text style={styles.actionLabel}>{keep.label}</Text>
-        </Pressable>
+        </AnimatedPressable>
       </View>
     </View>
   );
@@ -95,7 +113,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   smallFill: { backgroundColor: colors.accent, borderColor: colors.accent },
-  smallPressed: { opacity: 0.7 },
   actionMuted: { backgroundColor: colors.surface },
   actionPrimary: { backgroundColor: colors.primary },
   actionDanger: { backgroundColor: colors.danger },
