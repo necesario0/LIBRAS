@@ -1,4 +1,5 @@
-import { Pressable, StyleSheet, Text } from "react-native";
+import { Animated, Pressable, StyleSheet, Text } from "react-native";
+import { usePressFeedback } from "../hooks/usePressFeedback";
 import { callToActionHeight, colors, fontFamily, fontSize, radii } from "../theme/tokens";
 
 interface CallToActionProps {
@@ -7,19 +8,22 @@ interface CallToActionProps {
   testID?: string;
 }
 
-/** The yellow call to action of the borrow flow: "Borrow" on a Book (Figma 609:1066) and "View My Books" (Figma 617:3570). */
+const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
+
+/**
+ * The yellow call to action of the borrow flow: "Borrow" on a Book (Figma
+ * 609:1066) and "View My Books" (Figma 617:3570). A filled button: a press
+ * dims it to 0.85 and shrinks it to 0.98 in 120 ms (no shrink with reduced
+ * motion).
+ */
 export function CallToAction({ label, onPress, testID }: CallToActionProps) {
+  const press = usePressFeedback({ shrink: true, enabled: true });
   return (
-    <Pressable
-      accessibilityRole="button"
-      onPress={onPress}
-      style={({ pressed }) => [styles.button, pressed && styles.pressed]}
-      testID={testID}
-    >
+    <AnimatedPressable accessibilityRole="button" onPress={onPress} {...press.handlers} style={[styles.button, press.style]} testID={testID}>
       <Text style={styles.label} numberOfLines={1}>
         {label}
       </Text>
-    </Pressable>
+    </AnimatedPressable>
   );
 }
 
@@ -32,6 +36,5 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     paddingHorizontal: 10,
   },
-  pressed: { opacity: 0.85 },
   label: { fontFamily: fontFamily.semiBold, fontSize: fontSize.subheading, letterSpacing: -0.8, color: colors.black },
 });

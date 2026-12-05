@@ -265,13 +265,14 @@ Crisp, approachable controls with clear state feedback and 48 dp touch targets.
 ### Buttons
 - **Shape:** Full pill (`999px` radius), `48px` minimum height.
 - **Primary:** UMak Cobalt (`#005DC3`) fill with Paper White (`#FFFFFF`) semi-bold label; `8px 16px` padding.
-- **Accent / Borrow CTA:** Heron Gold (`#FCBF49`) fill with Ink Black (`#000000`) label (`57px` height for Borrow CTA); dims to `0.85` opacity on press.
+- **Accent / Borrow CTA:** Heron Gold (`#FCBF49`) fill with Ink Black (`#000000`) label (`57px` height for Borrow CTA); dims to `0.85` opacity and shrinks to `0.98` on press.
 - **Outline:** Paper White (`#FFFFFF`) fill, `1px` Ink Black (`#000000`) border, `61px` height for secondary/cancel actions in borrow flows.
 - **Disabled / Loading:** `0.5` opacity when disabled; swaps label for `ActivityIndicator` when loading.
 
 ### Chips
 - **Style:** `34px` drawn height inside a `48px` touch target, `999px` radius, `1px` Border Grey (`#D9D9D9`) stroke on Paper White (`#FFFFFF`).
 - **State:** Switches to Heron Gold (`#FCBF49`) fill and border when selected (`on`).
+- **Press:** Grows to `1.05` while held; with reduced motion, darkens under a `0.08` black layer instead (see Motion).
 
 ### Cards / Containers
 - **Corner Style:** `24px` radius (`12px` for message panels, `15px` dashed for Digital ID tickets).
@@ -295,15 +296,17 @@ Crisp, approachable controls with clear state feedback and 48 dp touch targets.
 Motion explains feedback, state and continuity. Nothing moves for decoration. Durations and curves are defined once in `apps/mobile/src/theme/motionPlan.ts` (plain values the unit tests read) and `motion.ts` (the easing curves). Only `transform` and `opacity` animate, on the native driver.
 
 ### Durations and curves
-- **Press** (`120ms`, decelerate): Button and Chip dim to `0.85` while held; filled primary and accent Buttons also shrink to `0.98`.
+- **Press** (`120ms`, decelerate): a button dims to `0.85` while held; a filled one (Button primary and accent, CallToAction, View My Books, the yellow RowAction, the filled confirm answers of RowConfirmation and ConfirmDialog) also shrinks to `0.98`.
+- **Chip press** (`120ms`, decelerate): a Chip or a Filters sheet Subject option grows to `1.05` while held. Dimming does not show on a white chip over a white screen; growing shows on white and yellow chips alike. It is a transform, so the row keeps its layout and the `48dp` tap stays where it was.
 - **Tab focus** (`140ms`, decelerate): a tab's icon settles from `0.92` to full size as the tab becomes active, without bounce.
-- **State** (`180ms`, decelerate): the switch knob slides `18px`; a toast fades in as it rises `12px`; a confirm dialog fades in as it grows from `0.96`.
+- **State** (`180ms`, decelerate): the switch knob slides `18px`; a toast fades in as it rises `12px`.
+- **Dialog enter** (`220ms`, decelerate) and **dialog exit** (`150ms`, accelerate): a ConfirmDialog grows from `0.9` as it and its own scrim fade in, and goes back the same way, faster. The Modal itself does not animate, so its fade cannot hide the growth, and the window stays up until the exit ends.
 - **Segment** (`200ms`, decelerate): the My Books highlight, one Heron Gold pill under the segments, glides to the chosen segment. It takes its first place without moving.
 - **Tab bar show** (`220ms`, decelerate) and **tab bar hide** (`180ms`, accelerate): the floating tab bar and its backdrop fade as the bar drops `24px` while search mode or the keyboard needs the room, and come back the same way.
 - **Sheet enter** (`280ms`, decelerate) and **sheet exit** (`180ms`, accelerate): the BottomSheet, the one focal motion. It exits faster than it enters.
 - **Decelerate** is `Easing.out(Easing.cubic)`, for things arriving. **Accelerate** is `Easing.in(Easing.cubic)`, for things leaving.
 
-**The Reduced Motion Rule.** When the system asks for reduced motion (Android "Remove animations"), read through `useReducedMotion()`, nothing travels or scales. Sheets, toasts, dialogs and the tab bar crossfade in `150ms`. The switch knob and the My Books highlight jump, and tab icons do not settle. Press feedback keeps its dimming. The Home shelf skeleton stops pulsing.
+**The Reduced Motion Rule.** When the system asks for reduced motion (Android "Remove animations"), read through `useReducedMotion()`, nothing travels or scales. Sheets, toasts, dialogs and the tab bar crossfade in `150ms`. The switch knob and the My Books highlight jump, and tab icons do not settle. Button presses keep their dimming. A held chip keeps its size and darkens instead: a black layer over it rises to `0.08` opacity, clipped to its corners. The Home shelf skeleton stops pulsing.
 
 **The Interruption Rule.** Each animation runs on one `Animated.Value` per component, so a new target turns it around from where it is. Opening a sheet while it goes down sends it back up, and a quick second tap on a switch reverses the knob mid-slide.
 

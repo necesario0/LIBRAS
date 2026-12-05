@@ -1,5 +1,5 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Animated, Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   RETURN_AT_DESK_NOTICE,
@@ -17,9 +17,12 @@ import { useAuth } from "../../src/auth/AuthContext";
 import { useAddToCalendar } from "../../src/calendar/addToCalendar";
 import { BookCover } from "../../src/components/BookCover";
 import { RowAction } from "../../src/components/RowConfirmation";
+import { usePressFeedback } from "../../src/hooks/usePressFeedback";
 import { useScreenTop } from "../../src/hooks/useScreenTop";
 import { useDeskSessionLoans } from "../../src/loans/useLoans";
 import { cardShadow, colors, fontFamily, fontSize, lineHeightFor, primaryButtonHeight, radii, spacing } from "../../src/theme/tokens";
+
+const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
 function Fact({ label, value, color, testID }: { label: string; value: string; color: string; testID: string }) {
   return (
@@ -92,6 +95,8 @@ export default function BorrowedScreen() {
   const { request } = useAuth();
   const { state, session } = useDeskSessionLoans(request, loanId);
   const calendar = useAddToCalendar();
+  // View My Books is the filled button of the screen: a press dims and shrinks it.
+  const viewBooksPress = usePressFeedback({ shrink: true, enabled: true });
   const heading = borrowedHeading(session.length);
   const reminder = borrowedReminder(session.map((row) => row.loan));
 
@@ -156,16 +161,17 @@ export default function BorrowedScreen() {
           >
             <Text style={styles.actionLabel}>Home</Text>
           </Pressable>
-          <Pressable
+          <AnimatedPressable
             accessibilityRole="button"
             onPress={myLoans}
-            style={({ pressed }) => [styles.actionButton, styles.viewBooks, pressed && styles.viewBooksPressed]}
+            {...viewBooksPress.handlers}
+            style={[styles.actionButton, styles.viewBooks, viewBooksPress.style]}
             testID="borrowed-my-loans"
           >
             <Text style={styles.actionLabel} numberOfLines={1}>
               View My Books
             </Text>
-          </Pressable>
+          </AnimatedPressable>
         </View>
       </View>
     </ScrollView>
@@ -252,6 +258,5 @@ const styles = StyleSheet.create({
     backgroundColor: colors.accent,
   },
   pressed: { backgroundColor: colors.surface },
-  viewBooksPressed: { opacity: 0.85 },
   actionLabel: { fontFamily: fontFamily.semiBold, fontSize: fontSize.note, lineHeight: lineHeightFor(fontSize.note), color: colors.ink },
 });

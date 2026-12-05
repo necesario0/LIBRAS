@@ -10,12 +10,16 @@
 
 /** Milliseconds. */
 export const durations = {
-  /** A press acknowledged: Button, Chip. */
+  /** A press acknowledged: Button, Chip, a Filters sheet Subject option. */
   press: 120,
   /** A tab's icon settling as the tab becomes active. */
   tabFocus: 140,
-  /** A change of state in place: the switch knob, a toast, a confirm dialog. */
+  /** A change of state in place: the switch knob, a toast. */
   state: 180,
+  /** A confirm dialog and its scrim coming in. */
+  dialogEnter: 220,
+  /** A confirm dialog going away: faster than it came, the answer is given. */
+  dialogExit: 150,
   /** The My Books segment highlight gliding to the chosen segment. */
   segment: 200,
   /** The floating tab bar coming back. */
@@ -46,11 +50,18 @@ const TOAST_RISE = 12;
 const TAB_BAR_TRAVEL = 24;
 /** The scale a tab's icon settles from when the tab becomes active. */
 const TAB_FOCUS_FROM_SCALE = 0.92;
-/** The scale a confirm dialog grows from. */
-const DIALOG_FROM_SCALE = 0.96;
-/** How a pressed control dims, and how a filled primary or accent button shrinks. */
+/** The scale a confirm dialog grows from: low enough that the growth reads through the fade. */
+const DIALOG_FROM_SCALE = 0.9;
+/** How a pressed button dims, and how a filled button shrinks. */
 const PRESS_OPACITY = 0.85;
 const PRESS_SCALE = 0.98;
+/**
+ * How a held chip grows. Dimming does not show on a white chip over a white
+ * screen; growing shows on every chip.
+ */
+const CHIP_PRESS_SCALE = 1.05;
+/** With reduced motion a held chip darkens instead: a black layer at this opacity. */
+const CHIP_PRESS_OVERLAY = 0.08;
 
 const arrive = (duration: number): Move => ({ duration, curve: "decelerate" });
 const leave = (duration: number): Move => ({ duration, curve: "accelerate" });
@@ -72,10 +83,13 @@ export function toastMotion(reduced: boolean): { move: Move; rise: number } {
   return { move: arrive(durations.state), rise: TOAST_RISE };
 }
 
-/** A confirm dialog appearing: it fades in and grows from `fromScale`. */
-export function dialogMotion(reduced: boolean): { move: Move; fromScale: number } {
-  if (reduced) return { move: arrive(durations.reduced), fromScale: 1 };
-  return { move: arrive(durations.state), fromScale: DIALOG_FROM_SCALE };
+/**
+ * A confirm dialog: it comes in as it and its scrim fade in and it grows from
+ * `fromScale`, and goes away the same way back, faster.
+ */
+export function dialogMotion(reduced: boolean): { enter: Move; exit: Move; fromScale: number } {
+  if (reduced) return { enter: arrive(durations.reduced), exit: leave(durations.reduced), fromScale: 1 };
+  return { enter: arrive(durations.dialogEnter), exit: leave(durations.dialogExit), fromScale: DIALOG_FROM_SCALE };
 }
 
 /** The My Books segment highlight moving to the chosen segment. A duration of 0 means it jumps. */
@@ -94,7 +108,16 @@ export function tabFocusMotion(reduced: boolean): { move: Move; fromScale: numbe
   return { move: arrive(durations.tabFocus), fromScale: reduced ? 1 : TAB_FOCUS_FROM_SCALE };
 }
 
-/** A press: how far the control dims and shrinks while held. `shrink` is for filled primary and accent buttons. */
+/** A button's press: how far it dims and shrinks while held. `shrink` is for filled buttons. */
 export function pressMotion({ shrink, reduced }: { shrink: boolean; reduced: boolean }): { move: Move; opacity: number; scale: number } {
   return { move: arrive(durations.press), opacity: PRESS_OPACITY, scale: shrink && !reduced ? PRESS_SCALE : 1 };
+}
+
+/**
+ * A chip's press: while held it grows to `scale`. With reduced motion it keeps
+ * its size and a black layer over it rises to `overlay` opacity instead.
+ */
+export function chipPressMotion(reduced: boolean): { move: Move; scale: number; overlay: number } {
+  if (reduced) return { move: arrive(durations.press), scale: 1, overlay: CHIP_PRESS_OVERLAY };
+  return { move: arrive(durations.press), scale: CHIP_PRESS_SCALE, overlay: 0 };
 }

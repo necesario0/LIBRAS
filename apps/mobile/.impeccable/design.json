@@ -150,8 +150,11 @@
       { "name": "switchKnobShadow", "value": "0px 1px 3px rgba(0, 0, 0, 0.3)", "purpose": "Tactile thumb of on/off toggles." }
     ],
     "motion": [
-      { "name": "press-feedback", "value": "120ms cubic-out", "purpose": "Button and Chip dim to 0.85 while held; filled primary and accent Buttons also scale to 0.98. Reduced motion keeps the dimming only." },
-      { "name": "state-change", "value": "180ms cubic-out", "purpose": "Switch knob translateX 0 to 18px; toast fade-and-rise (translateY 12px to 0); confirm dialog fade-and-scale (0.96 to 1)." },
+      { "name": "press-feedback", "value": "120ms cubic-out", "purpose": "Buttons dim to 0.85 while held; filled buttons (Button primary and accent, CallToAction, filled confirm answers) also scale to 0.98. Reduced motion keeps the dimming only." },
+      { "name": "chip-press", "value": "120ms cubic-out", "purpose": "Chip and Filters sheet Subject option scale to 1.05 while held (transform only, layout unchanged). Reduced motion: no scale; a black overlay rises to opacity 0.08, clipped to the chip radius." },
+      { "name": "state-change", "value": "180ms cubic-out", "purpose": "Switch knob translateX 0 to 18px; toast fade-and-rise (translateY 12px to 0)." },
+      { "name": "dialog-enter", "value": "220ms cubic-out", "purpose": "ConfirmDialog scales 0.9 to 1 as it and its own scrim fade in; the Modal uses animationType none so no system fade masks it." },
+      { "name": "dialog-exit", "value": "150ms cubic-in", "purpose": "ConfirmDialog scales back to 0.9 as it and its scrim fade out; the Modal stays mounted until the exit ends." },
       { "name": "tab-focus", "value": "140ms cubic-out", "purpose": "Active tab icon settles from scale 0.92 to 1, no bounce." },
       { "name": "segment-glide", "value": "200ms cubic-out", "purpose": "My Books segment highlight translateX to the chosen segment; placed without travel on first layout." },
       { "name": "tab-bar-show", "value": "220ms cubic-out", "purpose": "FloatingTabBar and backdrop fade in as the bar rises (translateY 24px to 0)." },
@@ -176,7 +179,7 @@
       "refersTo": "cta-borrow",
       "description": "Heron Gold 57px pill CTA used for Borrow and View My Books.",
       "html": "<button class=\"ds-cta-borrow\" type=\"button\">Borrow</button>",
-      "css": ".ds-cta-borrow { height: 57px; padding: 0 24px; border: none; border-radius: 999px; background: #FCBF49; color: #000000; font-family: Montserrat, sans-serif; font-size: 20px; font-weight: 600; letter-spacing: -0.04em; line-height: 1.25; cursor: pointer; transition: opacity 120ms ease-out; } .ds-cta-borrow:hover { opacity: 0.92; } .ds-cta-borrow:active { opacity: 0.85; } .ds-cta-borrow:focus-visible { outline: 2px solid #111C4E; outline-offset: 2px; }"
+      "css": ".ds-cta-borrow { height: 57px; padding: 0 24px; border: none; border-radius: 999px; background: #FCBF49; color: #000000; font-family: Montserrat, sans-serif; font-size: 20px; font-weight: 600; letter-spacing: -0.04em; line-height: 1.25; cursor: pointer; transition: opacity 120ms ease-out, transform 120ms ease-out; } .ds-cta-borrow:hover { opacity: 0.92; } .ds-cta-borrow:active { opacity: 0.85; transform: scale(0.98); } .ds-cta-borrow:focus-visible { outline: 2px solid #111C4E; outline-offset: 2px; }"
     },
     {
       "name": "Outline Button",
@@ -200,7 +203,7 @@
       "refersTo": "chip-default",
       "description": "34px drawn filter chip inside a 48px touch target; Heron Gold when selected.",
       "html": "<button class=\"ds-chip\" type=\"button\" aria-pressed=\"false\">Available now</button>",
-      "css": ".ds-chip { height: 34px; padding: 0 10px; border-radius: 999px; border: 1px solid #D9D9D9; background: #FFFFFF; color: #000000; font-family: Montserrat, sans-serif; font-size: 12px; font-weight: 500; line-height: 16px; cursor: pointer; transition: background-color 150ms ease-out, border-color 150ms ease-out; } .ds-chip:hover { border-color: #111C4E; } .ds-chip[aria-pressed=\"true\"] { background: #FCBF49; border-color: #FCBF49; } .ds-chip:focus-visible { outline: 2px solid #005DC3; outline-offset: 2px; }"
+      "css": ".ds-chip { height: 34px; padding: 0 10px; border-radius: 999px; border: 1px solid #D9D9D9; background: #FFFFFF; color: #000000; font-family: Montserrat, sans-serif; font-size: 12px; font-weight: 500; line-height: 16px; cursor: pointer; transition: background-color 150ms ease-out, border-color 150ms ease-out, transform 120ms ease-out; } .ds-chip:hover { border-color: #111C4E; } .ds-chip:active { transform: scale(1.05); } .ds-chip[aria-pressed=\"true\"] { background: #FCBF49; border-color: #FCBF49; } .ds-chip:focus-visible { outline: 2px solid #005DC3; outline-offset: 2px; }"
     },
     {
       "name": "Status Pill",

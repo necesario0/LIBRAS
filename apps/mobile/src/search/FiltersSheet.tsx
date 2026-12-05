@@ -1,10 +1,12 @@
 import { SUBJECT_LC_CLASSES } from "@libras/shared";
 import type { CatalogSearchFilters, Subject, UmakCollege } from "@libras/shared";
 import { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Animated, Pressable, StyleSheet, Text, View } from "react-native";
 import { BottomSheet } from "../components/BottomSheet";
 import { ChevronDownIcon } from "../components/OutlineIcons";
+import { PressOverlay } from "../components/PressOverlay";
 import { Toggle } from "../components/Toggle";
+import { useChipPressFeedback } from "../hooks/usePressFeedback";
 import { ShowResultsButton } from "./ShowResultsButton";
 import type { ResultsCount } from "./ShowResultsButton";
 import { colors, fontFamily, fontSize, lineHeightFor, minTouchTarget, radii, spacing } from "../theme/tokens";
@@ -20,16 +22,25 @@ function compactLcClasses(covers: string): string {
   return covers.replace(/\s*\(not [^)]+\)/g, "");
 }
 
+const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
+
+/**
+ * One Subject to filter by, a chip like `Chip`: a press grows it to 1.05 (a
+ * transform, so the wrapped rows keep their layout), or darkens it with
+ * reduced motion.
+ */
 function SubjectOption({ subject, on, onPress }: { subject: Subject; on: boolean; onPress: () => void }) {
   const classes = compactLcClasses(SUBJECT_LC_CLASSES[subject]);
+  const press = useChipPressFeedback({ enabled: true });
   return (
-    <Pressable
+    <AnimatedPressable
       accessibilityRole="button"
       accessibilityState={{ selected: on }}
       accessibilityLabel={`${subject}, LC classes ${classes}`}
       hitSlop={4}
       onPress={onPress}
-      style={[styles.option, on && styles.optionOn]}
+      {...press.handlers}
+      style={[styles.option, on && styles.optionOn, press.style]}
       testID={`filter-subject-${subject}`}
     >
       <Text style={[styles.optionText, on && styles.optionTextOn]}>
@@ -37,7 +48,8 @@ function SubjectOption({ subject, on, onPress }: { subject: Subject; on: boolean
         {"  "}
         <Text style={[styles.optionClasses, on && styles.optionClassesOn]}>{classes}</Text>
       </Text>
-    </Pressable>
+      <PressOverlay style={press.overlay} />
+    </AnimatedPressable>
   );
 }
 
@@ -224,6 +236,8 @@ const styles = StyleSheet.create({
     borderRadius: radii.option,
     paddingVertical: spacing.sm,
     paddingHorizontal: spacing.md,
+    // Clips the reduced-motion PressOverlay to the corners.
+    overflow: "hidden",
   },
   optionOn: { backgroundColor: colors.accent, borderColor: colors.accent },
   optionText: {
