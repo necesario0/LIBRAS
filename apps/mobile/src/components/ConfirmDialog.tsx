@@ -1,5 +1,8 @@
+import { useLayoutEffect, useRef } from "react";
 import type { ReactNode } from "react";
-import { ActivityIndicator, Modal, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Animated, Modal, Pressable, StyleSheet, Text, View } from "react-native";
+import { useReducedMotion } from "../hooks/useReducedMotion";
+import { animate, dialogMotion } from "../theme/motion";
 import { colors, fontFamily, fontSize, lineHeightFor, minTouchTarget, radii, spacing } from "../theme/tokens";
 import { KeyboardAvoiding } from "./KeyboardAvoiding";
 
@@ -31,6 +34,9 @@ interface ConfirmDialogProps {
  * A question with two answers: a white dialog over the dimmed screen with a
  * neutral outlined cancel button and one filled confirm button (yellow, or red
  * for destructive actions that cannot be undone).
+ *
+ * The scrim fades in with the window; the dialog fades in as it grows from
+ * 0.96 over 180 ms. With reduced motion it only fades, in 150 ms.
  */
 export function ConfirmDialog({
   visible,
@@ -48,10 +54,29 @@ export function ConfirmDialog({
   testID,
 }: ConfirmDialogProps) {
   const danger = tone === "danger";
+  const reduced = useReducedMotion();
+  const motion = dialogMotion(reduced);
+  const shown = useRef(new Animated.Value(0)).current;
+
+  // Before the window draws, so an earlier opening never shows for a frame.
+  // Closing leaves the dialog as it is: the window fades out with it.
+  useLayoutEffect(() => {
+    if (!visible) return;
+    shown.setValue(0);
+    animate(shown, 1, dialogMotion(reduced).move).start();
+  }, [visible, reduced, shown]);
+
+  const scale = shown.interpolate({ inputRange: [0, 1], outputRange: [motion.fromScale, 1] });
+
   return (
     <Modal visible={visible} transparent animationType="fade" statusBarTranslucent navigationBarTranslucent onRequestClose={busy ? undefined : onCancel}>
       <KeyboardAvoiding style={styles.scrim}>
-        <View style={styles.dialog} accessibilityViewIsModal accessibilityRole="alert" testID={testID}>
+        <Animated.View
+          style={[styles.dialog, { opacity: shown, transform: [{ scale }] }]}
+          accessibilityViewIsModal
+          accessibilityRole="alert"
+          testID={testID}
+        >
           <Text style={styles.title} accessibilityRole="header">
             {title}
           </Text>
@@ -88,7 +113,7 @@ export function ConfirmDialog({
               )}
             </Pressable>
           </View>
-        </View>
+        </Animated.View>
       </KeyboardAvoiding>
     </Modal>
   );

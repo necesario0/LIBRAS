@@ -1,0 +1,247 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-05T17:15:00+08:00",
+  "title": "Design System: LIBRAS Mobile",
+  "extensions": {
+    "colorMeta": {
+      "umak-cobalt": {
+        "role": "primary",
+        "displayName": "UMak Cobalt",
+        "canonical": "#005DC3",
+        "tonalRamp": ["#061B38", "#0A2E5C", "#0D4182", "#005DC3", "#3680D6", "#6EA3E3", "#A9C9F0", "#E3EFFB"]
+      },
+      "midnight-navy": {
+        "role": "primary",
+        "displayName": "Midnight Navy",
+        "canonical": "#111C4E",
+        "tonalRamp": ["#070C24", "#0C1438", "#111C4E", "#253166", "#424E82", "#6A75A3", "#9EA6C7", "#DCE0EF"]
+      },
+      "heron-gold": {
+        "role": "secondary",
+        "displayName": "Heron Gold",
+        "canonical": "#FCBF49",
+        "tonalRamp": ["#3D2B05", "#6B4C0B", "#9E7112", "#D49922", "#FCBF49", "#FDD074", "#FEE2A5", "#FFF4D9"]
+      },
+      "confirm-gold": {
+        "role": "secondary",
+        "displayName": "Confirm Gold",
+        "canonical": "#F9B233",
+        "tonalRamp": ["#3B2704", "#664509", "#996810", "#CC8B18", "#F9B233", "#FBC462", "#FDDA99", "#FFF1D4"]
+      },
+      "archival-amber": {
+        "role": "secondary",
+        "displayName": "Archival Amber",
+        "canonical": "#C78100",
+        "tonalRamp": ["#332000", "#593800", "#855400", "#C78100", "#DB9D2B", "#E8B961", "#F3D69E", "#FBF0DA"]
+      },
+      "paper-white": {
+        "role": "neutral",
+        "displayName": "Paper White",
+        "canonical": "#FFFFFF",
+        "tonalRamp": ["#262626", "#4D4D4D", "#737373", "#999999", "#BFBFBF", "#E0E0E0", "#F2F2F2", "#FFFFFF"]
+      },
+      "ink-black": {
+        "role": "neutral",
+        "displayName": "Ink Black",
+        "canonical": "#000000",
+        "tonalRamp": ["#000000", "#1F1F1F", "#3D3D3D", "#5C5C5C", "#7A7A7A", "#9E9E9E", "#C7C7C7", "#EDEDED"]
+      },
+      "ink-charcoal": {
+        "role": "neutral",
+        "displayName": "Ink Charcoal",
+        "canonical": "#1A1A1F",
+        "tonalRamp": ["#0D0D10", "#1A1A1F", "#32323A", "#4E4E59", "#6E6E7A", "#9696A1", "#C2C2CA", "#EAEAEF"]
+      },
+      "field-surface": {
+        "role": "neutral",
+        "displayName": "Field Surface",
+        "canonical": "#F0F0F0",
+        "tonalRamp": ["#242424", "#474747", "#6B6B6B", "#8F8F8F", "#B3B3B3", "#D1D1D1", "#E3E3E3", "#F0F0F0"]
+      },
+      "pill-neutral": {
+        "role": "neutral",
+        "displayName": "Pill Neutral",
+        "canonical": "#F1F1F3",
+        "tonalRamp": ["#242429", "#46464F", "#686873", "#8C8C96", "#B0B0B8", "#CFCFD6", "#E2E2E8", "#F1F1F3"]
+      },
+      "border-grey": {
+        "role": "neutral",
+        "displayName": "Border Grey",
+        "canonical": "#D9D9D9",
+        "tonalRamp": ["#212121", "#424242", "#636363", "#858585", "#A6A6A6", "#C2C2C2", "#D9D9D9", "#F0F0F0"]
+      },
+      "muted-ink": {
+        "role": "neutral",
+        "displayName": "Muted Ink",
+        "canonical": "#6B6B6B",
+        "tonalRamp": ["#1C1C1C", "#363636", "#525252", "#6B6B6B", "#8A8A8A", "#ABABAB", "#CFCFCF", "#EDEDED"]
+      },
+      "secondary-ink": {
+        "role": "neutral",
+        "displayName": "Secondary Ink",
+        "canonical": "#565656",
+        "tonalRamp": ["#171717", "#2E2E2E", "#424242", "#565656", "#787878", "#9E9E9E", "#C4C4C4", "#EAEAEA"]
+      },
+      "available-green": {
+        "role": "tertiary",
+        "displayName": "Available Green",
+        "canonical": "#14772D",
+        "tonalRamp": ["#06240D", "#0B4018", "#0F5C22", "#14772D", "#33964C", "#63B577", "#9CD4AA", "#DCF2E1"]
+      },
+      "available-surface": {
+        "role": "tertiary",
+        "displayName": "Available Surface",
+        "canonical": "#C7FFD5",
+        "tonalRamp": ["#0B3315", "#165726", "#257D3B", "#3EA658", "#65C97E", "#96E3AA", "#C7FFD5", "#E8FFED"]
+      },
+      "success-surface": {
+        "role": "tertiary",
+        "displayName": "Success Surface",
+        "canonical": "#E5F6EC",
+        "tonalRamp": ["#0F2E1C", "#1D4F32", "#2F754D", "#489C6C", "#6EC090", "#9ED9B6", "#CBEBD8", "#E5F6EC"]
+      },
+      "danger-crimson": {
+        "role": "tertiary",
+        "displayName": "Danger Crimson",
+        "canonical": "#B3261E",
+        "tonalRamp": ["#330907", "#59110D", "#851B15", "#B3261E", "#CA4E47", "#DC7C76", "#EDAEAA", "#FAE2E0"]
+      },
+      "danger-surface": {
+        "role": "tertiary",
+        "displayName": "Danger Surface",
+        "canonical": "#FDECEC",
+        "tonalRamp": ["#3B1212", "#612121", "#8C3535", "#B85151", "#D97B7B", "#ECA6A6", "#F7CECE", "#FDECEC"]
+      },
+      "selected-sky": {
+        "role": "tertiary",
+        "displayName": "Selected Sky",
+        "canonical": "#CEF2FF",
+        "tonalRamp": ["#0B2D3B", "#164E63", "#25728F", "#3A98BA", "#62BBE0", "#94D6F2", "#CEF2FF", "#EBFAFF"]
+      },
+      "call-number-sky": {
+        "role": "tertiary",
+        "displayName": "Call Number Sky",
+        "canonical": "#9DCCFF",
+        "tonalRamp": ["#09233D", "#123F6B", "#1D5E9E", "#2F80CF", "#579FE6", "#7FB7F2", "#9DCCFF", "#DBECFF"]
+      },
+      "menu-chosen": {
+        "role": "tertiary",
+        "displayName": "Menu Chosen",
+        "canonical": "#FFF6E0",
+        "tonalRamp": ["#382B0C", "#5E4917", "#876A24", "#B38E37", "#D4B261", "#E8CE8E", "#F5E4B8", "#FFF6E0"]
+      }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "Hero display moments." },
+      "headline": { "displayName": "Headline", "purpose": "Digital ID and password screen titles." },
+      "title": { "displayName": "Title", "purpose": "Section and flow titles." },
+      "subheading": { "displayName": "Subheading", "purpose": "Prominent CTAs and card headings." },
+      "body": { "displayName": "Body", "purpose": "Primary reading copy, placeholders, and button labels." },
+      "label": { "displayName": "Label", "purpose": "Field labels, filled input text, and list row titles." },
+      "caption": { "displayName": "Caption", "purpose": "Filter chips, status pills, and compact metadata." },
+      "mono": { "displayName": "Mono", "purpose": "Library of Congress call numbers and archival identifiers." }
+    },
+    "shadows": [
+      { "name": "tabBarShadow", "value": "0px 6px 18px rgba(17, 28, 78, 0.10)", "purpose": "Floating bottom navigation bar." },
+      { "name": "cardShadow", "value": "0px 2px 10px rgba(17, 28, 78, 0.08)", "purpose": "Home search bar and receipt cards." },
+      { "name": "menuRowShadow", "value": "0px 2px 8px rgba(17, 28, 78, 0.06)", "purpose": "Profile menu rows and Clearance summary card." },
+      { "name": "segmentShadow", "value": "0px 1px 2px rgba(17, 28, 78, 0.08)", "purpose": "Active segment inside segmented controls." },
+      { "name": "popupMenuShadow", "value": "0px 10px 30px rgba(0, 0, 0, 0.2)", "purpose": "Floating Sort and filter menus over content." },
+      { "name": "switchKnobShadow", "value": "0px 1px 3px rgba(0, 0, 0, 0.3)", "purpose": "Tactile thumb of on/off toggles." }
+    ],
+    "motion": [
+      { "name": "press-feedback", "value": "120ms cubic-out", "purpose": "Button and Chip dim to 0.85 while held; filled primary and accent Buttons also scale to 0.98. Reduced motion keeps the dimming only." },
+      { "name": "state-change", "value": "180ms cubic-out", "purpose": "Switch knob translateX 0 to 18px; toast fade-and-rise (translateY 12px to 0); confirm dialog fade-and-scale (0.96 to 1)." },
+      { "name": "sheet-enter", "value": "280ms cubic-out", "purpose": "BottomSheet slide-in (translateY 400px to 0) with the scrim fading in." },
+      { "name": "sheet-exit", "value": "180ms cubic-in", "purpose": "BottomSheet slide-out (translateY 0 to 400px) with the scrim fading out." },
+      { "name": "reduced-crossfade", "value": "150ms", "purpose": "With reduced motion: opacity-only crossfade for sheets, toasts and dialogs; the switch knob jumps." }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Full-pill UMak Cobalt primary action button with 48px touch target.",
+      "html": "<button class=\"ds-btn-primary\" type=\"button\">Continue</button>",
+      "css": ".ds-btn-primary { min-height: 48px; padding: 8px 16px; border: none; border-radius: 999px; background: #005DC3; color: #FFFFFF; font-family: Montserrat, sans-serif; font-size: 16px; font-weight: 600; line-height: 1.25; cursor: pointer; transition: opacity 120ms ease-out, transform 120ms ease-out; } .ds-btn-primary:hover { opacity: 0.92; } .ds-btn-primary:active { opacity: 0.85; transform: scale(0.98); } .ds-btn-primary:focus-visible { outline: 2px solid #111C4E; outline-offset: 2px; }"
+    },
+    {
+      "name": "Borrow Call-to-Action",
+      "kind": "button",
+      "refersTo": "cta-borrow",
+      "description": "Heron Gold 57px pill CTA used for Borrow and View My Books.",
+      "html": "<button class=\"ds-cta-borrow\" type=\"button\">Borrow</button>",
+      "css": ".ds-cta-borrow { height: 57px; padding: 0 24px; border: none; border-radius: 999px; background: #FCBF49; color: #000000; font-family: Montserrat, sans-serif; font-size: 20px; font-weight: 600; letter-spacing: -0.04em; line-height: 1.25; cursor: pointer; transition: opacity 120ms ease-out; } .ds-cta-borrow:hover { opacity: 0.92; } .ds-cta-borrow:active { opacity: 0.85; } .ds-cta-borrow:focus-visible { outline: 2px solid #111C4E; outline-offset: 2px; }"
+    },
+    {
+      "name": "Outline Button",
+      "kind": "button",
+      "refersTo": "button-outline",
+      "description": "Tall black-outlined pill button for secondary borrow-flow actions.",
+      "html": "<button class=\"ds-btn-outline\" type=\"button\">Cancel request</button>",
+      "css": ".ds-btn-outline { min-height: 61px; padding: 8px 20px; border: 1px solid #000000; border-radius: 999px; background: #FFFFFF; color: #000000; font-family: Montserrat, sans-serif; font-size: 15px; font-weight: 600; line-height: 1.25; cursor: pointer; transition: background-color 150ms ease-out; } .ds-btn-outline:hover { background: #F0F0F0; } .ds-btn-outline:active { background: #E5E5E5; } .ds-btn-outline:focus-visible { outline: 2px solid #005DC3; outline-offset: 2px; }"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "input-default",
+      "description": "44px pill input that shifts from Field Surface to Paper White with cobalt stroke on focus.",
+      "html": "<input class=\"ds-input\" type=\"text\" placeholder=\"Search by title, author, or call number\" />",
+      "css": ".ds-input { height: 44px; width: 100%; max-width: 340px; padding: 0 18px; border-radius: 81px; border: 1px solid transparent; background: #F0F0F0; color: #000000; font-family: Montserrat, sans-serif; font-size: 16px; line-height: 1.25; outline: none; transition: background-color 150ms ease-out, border-color 150ms ease-out; } .ds-input::placeholder { color: #6B6B6B; } .ds-input:focus, .ds-input:focus-visible { background: #FFFFFF; border-color: #005DC3; font-size: 14px; }"
+    },
+    {
+      "name": "Filter Chip",
+      "kind": "chip",
+      "refersTo": "chip-default",
+      "description": "34px drawn filter chip inside a 48px touch target; Heron Gold when selected.",
+      "html": "<button class=\"ds-chip\" type=\"button\" aria-pressed=\"false\">Available now</button>",
+      "css": ".ds-chip { height: 34px; padding: 0 10px; border-radius: 999px; border: 1px solid #D9D9D9; background: #FFFFFF; color: #000000; font-family: Montserrat, sans-serif; font-size: 12px; font-weight: 500; line-height: 16px; cursor: pointer; transition: background-color 150ms ease-out, border-color 150ms ease-out; } .ds-chip:hover { border-color: #111C4E; } .ds-chip[aria-pressed=\"true\"] { background: #FCBF49; border-color: #FCBF49; } .ds-chip:focus-visible { outline: 2px solid #005DC3; outline-offset: 2px; }"
+    },
+    {
+      "name": "Status Pill",
+      "kind": "custom",
+      "refersTo": "status-pill-available",
+      "description": "Compact rounded status indicator for Copy availability and Loan/Clearance states.",
+      "html": "<span class=\"ds-pill-available\">Available</span>",
+      "css": ".ds-pill-available { display: inline-block; padding: 3px 9px; border-radius: 999px; background: #C7FFD5; color: #14772D; font-family: Montserrat, sans-serif; font-size: 11px; font-weight: 600; line-height: 1.25; }"
+    },
+    {
+      "name": "Bottom Sheet",
+      "kind": "card",
+      "refersTo": "button-primary",
+      "description": "26px top-rounded Paper White modal sheet with pinned grabber and title.",
+      "html": "<div class=\"ds-sheet\"><div class=\"ds-sheet-grab\"></div><div class=\"ds-sheet-title\">Filters</div></div>",
+      "css": ".ds-sheet { width: 320px; padding: 10px 22px 24px; border-top-left-radius: 26px; border-top-right-radius: 26px; background: #FFFFFF; box-shadow: 0px 10px 30px rgba(0, 0, 0, 0.2); } .ds-sheet-grab { width: 44px; height: 5px; margin: 0 auto 14px; border-radius: 58px; background: #D9D9D9; } .ds-sheet-title { font-family: Montserrat, sans-serif; font-size: 22px; font-weight: 600; letter-spacing: -0.03em; color: #000000; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Campus Reading Room",
+    "overview": "LIBRAS Mobile is built as a quiet, legible reading room in a University of Makati Member's hand. Crisp white paper (#FFFFFF), deep UMak navy ink (#111C4E), and warm gold bookmarks (#FCBF49) establish institutional trust without visual noise. Every screen prioritizes scannable academic metadata - Book titles, Library of Congress call numbers, Copy availability, and Loan or Clearance status - over decorative flourish.\n\nThe system rejects consumer-social clutter (gradients, glassmorphism, promotional banners, dense e-commerce badges) as well as iOS-style chrome and heavy grey drop shadows. Controls use generous pill radii, unhurried 48 dp touch targets, and clear Material-aligned Android navigation so Members can move from catalog search to a 10-minute Desk session without friction.",
+    "keyCharacteristics": [
+      "Crisp white paper canvas with high-contrast black and Midnight Navy ink",
+      "UMak Cobalt (#005DC3) for primary actions and Heron Gold (#FCBF49) for borrow CTAs and active filter chips",
+      "Flat-by-default content with subtle navy-tinted lift reserved for floating chrome",
+      "Montserrat across all UI copy with IBM Plex Mono / Roboto Mono for call numbers",
+      "Strict 1.25x minimum line-height floor so Android never clips descenders under font scaling"
+    ],
+    "rules": [
+      { "name": "The Token-Only Rule", "body": "Every screen and component imports colors, radii, spacing, and typography from apps/mobile/src/theme/tokens.ts; raw hex values never appear in component files.", "section": "colors" },
+      { "name": "The Contrast Floor Rule", "body": "Secondary and muted text tokens (#6B6B6B, #565656, #14772D) are darkened to clear 4.5:1 contrast on their target surfaces, even when Figma frames used lighter greys.", "section": "colors" },
+      { "name": "The 1.25x Descender Rule", "body": "Every text style that sets a line height computes Math.ceil(size * 1.25) via lineHeightFor(size) so Montserrat descenders (\"g\", \"y\") are never clipped on Android, including under system font_scale.", "section": "typography" },
+      { "name": "The Navy-Tinted Lift Rule", "body": "Resting content stays flat; only floating navigation, search, and overlay surfaces lift with a Midnight Navy-tinted shadow.", "section": "elevation" }
+    ],
+    "dos": [
+      "Do import every color, font size, radius, and spacing value from apps/mobile/src/theme/tokens.ts.",
+      "Do use lineHeightFor(size) on every text style that sets a line height so Android never clips descenders.",
+      "Do keep every touch target at least 48dp tall/wide, using inset margins for compact visual chips.",
+      "Do use GLOSSARY.md terms (Member, Book, Copy, Hold, Loan, Digital ID, Clearance) in all UI copy."
+    ],
+    "donts": [
+      "Don't add gradients, glassmorphism, promotional banners, or dense consumer-social badges.",
+      "Don't use iOS-style controls (Cupertino switches, iOS bottom bars) or heavy grey drop shadows.",
+      "Don't invent raw hex colors, ad-hoc font sizes, or one-off corner radii inside screen or component files.",
+      "Don't use avoided terms (patron, borrower, reservation, QR, bookmark, wishlist, category, genre) in copy or labels."
+    ]
+  }
+}
