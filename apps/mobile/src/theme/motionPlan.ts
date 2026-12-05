@@ -31,7 +31,7 @@ export const durations = {
   /** The Sort menu dropping in under its chip. */
   menuEnter: 180,
   /** The Sort menu going away: faster than it came, the choice is made. */
-  menuExit: 120,
+  menuExit: 150,
   /** A confirm dialog and its scrim coming in. */
   dialogEnter: 220,
   /** A confirm dialog going away: faster than it came, the answer is given. */

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import { Animated, StyleSheet, View } from "react-native";
 import type { StyleProp, ViewStyle } from "react-native";
@@ -25,10 +25,10 @@ interface RevealProps {
  * loading state already gave it its place. It fades in once, when it mounts;
  * give it a `key` to fade in again for new content.
  *
- * The fade starts on the content's first layout, once the native views exist,
- * not when React commits: mounting a long list keeps the UI thread busy for a
- * few frames, and a fade started before that would be over before its first
- * frame is drawn.
+ * The fade starts a frame after the content is committed, once its native
+ * view exists. Started earlier (on layout, which the new architecture reports
+ * before the view is mounted), the native animation runs on nothing and the
+ * content only appears, at full strength, when it ends.
  */
 export function Reveal({ children, style, under, instant = false }: RevealProps) {
   const reduced = useReducedMotion();
@@ -36,20 +36,23 @@ export function Reveal({ children, style, under, instant = false }: RevealProps)
   const [motion] = useState(() => revealMotion(reduced));
   const [shown] = useState(() => new Animated.Value(instant ? 1 : 0));
   const [revealed, setRevealed] = useState(instant);
-  const reveal = useRef<Animated.CompositeAnimation | undefined>(undefined);
 
-  const onLayout = useCallback(() => {
-    if (instant || reveal.current !== undefined) return;
-    reveal.current = animate(shown, 1, motion);
-    reveal.current.start(({ finished }) => {
-      if (finished) setRevealed(true);
+  useEffect(() => {
+    if (instant) return undefined;
+    const reveal = animate(shown, 1, motion);
+    const frame = requestAnimationFrame(() => {
+      reveal.start(({ finished }) => {
+        if (finished) setRevealed(true);
+      });
     });
+    return () => {
+      cancelAnimationFrame(frame);
+      reveal.stop();
+    };
   }, [instant, shown, motion]);
 
-  useEffect(() => () => reveal.current?.stop(), []);
-
   const content = (
-    <Animated.View style={[under === undefined ? style : undefined, { opacity: shown }]} onLayout={onLayout}>
+    <Animated.View style={[under === undefined ? style : undefined, { opacity: shown }]}>
       {children}
     </Animated.View>
   );

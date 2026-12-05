@@ -69,10 +69,11 @@ describe("the Motion Thesis, with full motion", () => {
     assert.deepEqual(revealMotion(false), { duration: 200, curve: "decelerate" });
   });
 
-  it("drops the Sort menu 8 into place over 180 ms as it fades in, and fades it out faster (120 ms, speeding up)", () => {
+  it("drops the Sort menu 8 into place over 180 ms as it fades in, and fades it out faster (150 ms, speeding up)", () => {
+    // 150, not 120: at 120 the exit drew a single frame on the emulator, too short to read.
     assert.deepEqual(menuMotion(false), {
       enter: { duration: 180, curve: "decelerate" },
-      exit: { duration: 120, curve: "accelerate" },
+      exit: { duration: 150, curve: "accelerate" },
       drop: 8,
     });
   });
