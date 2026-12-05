@@ -138,6 +138,38 @@ To build against the hosted API on Render, run `npm run build:apk:hosted -w @lib
 
 `LIBRAS_ABIS` (default `arm64-v8a,x86,x86_64`) sets the CPU architectures in the APK. Use `x86_64` alone for a faster emulator-only build. `npm run e2e` stops before installing an APK that has none of the device's architectures.
 
+## Releases (GitHub Releases)
+
+Members download the app from GitHub Releases (ADR 0014). The newest APK is always at:
+
+https://github.com/necesario0/LIBRAS/releases/latest/download/libras.apk
+
+Use that link for QR codes: it follows each new release. To cut a release, tag a commit on `main` and push the tag:
+
+```bash
+git tag v1.2.0
+git push origin v1.2.0
+```
+
+`.github/workflows/release-apk.yml` then builds the hosted APK with `npm run build:apk:hosted` on an Ubuntu runner (about 30 to 45 minutes) and attaches `libras.apk` and `libras.apk.sha256` to the `v1.2.0` GitHub Release, which it creates or updates and marks latest. The release notes give the version, the commit, the API host, the signing key and the CPU architectures. The tag must be `vMAJOR.MINOR.PATCH`: `v1.2.0` becomes versionName `1.2.0` and versionCode 1002000 (`config/release.ts`), so every release installs over the one before. To rebuild a release, delete the tag and push it again, or re-run the workflow run.
+
+To try the build without publishing, open Actions > Release APK > Run workflow. It builds the same APK (version 0.1.0) and keeps it as the run's `libras-apk` artifact for 30 days.
+
+The workflow never runs on pull requests. It reads these repository settings (Settings > Secrets and variables > Actions):
+
+| Name | Kind | Needed | What |
+| --- | --- | --- | --- |
+| `EXPO_PUBLIC_API_URL` | variable | yes | The hosted API, `https://` only. Falls back to the existing `HOSTED_API_URL` variable |
+| `EXPO_PROJECT_ID` | variable | for push | The Expo project id (docs/push-notifications.md) |
+| `GOOGLE_SERVICES_JSON_BASE64` | secret | for push | `apps/mobile/google-services.json`, base64. Push is built in only with both |
+| `ANDROID_KEYSTORE_BASE64` | secret | for release signing | The release keystore, base64 |
+| `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` | secrets | for release signing | Its password, key alias and key password |
+| `LIBRAS_ABIS` | variable | no | CPU architectures, default `arm64-v8a,x86_64` |
+
+With none of the four keystore secrets, the APK is signed with the Expo template's debug key and its release notes say so. With some but not all of them the run fails. With all four, `app.config.ts` adds a `release` signing config to the generated `android/app/build.gradle` that reads the keystore path and passwords from the environment (`signReleaseWithKeystore` in `config/release.ts`), and the workflow checks with `apksigner` that the APK is not debug-signed. The same variables (`ANDROID_KEYSTORE_PATH` instead of the base64 one) sign a local `npm run build:apk:hosted`. Android installs an update only when it is signed with the same key, so switching from the debug key to the release key means uninstalling the old app once. Keep the keystore and its passwords outside the repository: a lost keystore means no APK can ever update the installed app again.
+
+The default ABIs are `arm64-v8a`, every 64-bit Android phone, and `x86_64`, the Android emulator from API 30. Leaving out 32-bit `armeabi-v7a` and `x86` keeps the APK about 20 MB smaller; set `LIBRAS_ABIS` to add them for older 32-bit phones or the API 26 emulator image.
+
 ## End-to-end test
 
 `npm run e2e` runs every flow directly in `.maestro/`: 34 of them. Steps several flows share are in `.maestro/subflows/` (flows that sign in on the way to their screen use `fast-sign-in.yaml`, which opens `libras://e2e-sign-in` instead of typing (1.1 to 2.6 s per sign-in, median 1.9 s over 37 sign-ins, against about 26 s through the form), so the APK must be an end-to-end test build from `npm run build:apk`; only `sign-in.yaml` and `change-password.yaml` type into the form, through `sign-in.yaml`, which checks each field after typing and erases and retypes it only when it does not read back exactly, since the emulator sometimes doubles the first character), and the scripts that make their data through the end-to-end API are in `.maestro/scripts/` (for example `create-member.js`). Each flow starts with a comment that says what it checks, and has Maestro `tags:` naming its area: `smoke`, `auth`, `home`, `search`, `book`, `loans`, `holds`, `saved`, `offline`, `profile`, `settings` or `notifications`. Flows start from `launchApp: clearState: true`, so they do not sign out at the end; `sign-in.yaml` and `settings.yaml` test signing out.
@@ -179,7 +211,7 @@ Checks that need no emulator: `npm run typecheck` and `npm run lint` from the re
 
 ## Expo limitations that affect Tier 1
 
-- **Builds.** Builds are local (`expo prebuild` plus Gradle); no EAS account is needed. The first build downloads Gradle and takes about 10 minutes, later ones less. React Native 0.88 needs compileSdk 37, build-tools 37.0.0 and NDK 27.1. The release APK is signed with the Expo template's debug keystore: fine for the demo, not for a store. There is no live reload against a release APK (rebuild instead); a development client (`expo-dev-client`) would be needed for that. On Windows a long repository path breaks the native CMake step, which is why `build-apk.mjs` builds from a `subst` drive.
+- **Builds.** Builds are local (`expo prebuild` plus Gradle); no EAS account is needed. The first build downloads Gradle and takes about 10 minutes, later ones less. React Native 0.88 needs compileSdk 37, build-tools 37.0.0 and NDK 27.1. A local release APK is signed with the Expo template's debug keystore unless the release signing variables are set (see Releases). There is no live reload against a release APK (rebuild instead); a development client (`expo-dev-client`) would be needed for that. On Windows a long repository path breaks the native CMake step, which is why `build-apk.mjs` sends CMake's output to the short folder `C:/lb` (on Linux and macOS it does not).
 - **Cleartext HTTP.** Android blocks `http://` by default. `app.config.ts` allows it only when `EXPO_PUBLIC_API_URL` is `http://` or unset (local use). A build against the HTTPS API on Render needs no exception.
 - **Camera.** Tier 1 scanning runs on the Librarian phone scanner web page in the phone's browser, so the app needs no camera. If the app ever needs one, `expo-camera` supports barcode scanning, but camera behaviour cannot be automated on the emulator: it needs a manual check on a real device.
 - **Barcode rendering.** Expo ships no 1D barcode renderer. The Digital ID is encoded as Code 128 subset C by `encodeCode128C` in `@libras/shared` and drawn with `react-native-svg` by `src/digital-id/Barcode.tsx`, each module a whole number of physical pixels.

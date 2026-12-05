@@ -8,7 +8,9 @@
 // (EXPO_PUBLIC_E2E=0 leaves it out). An https build never has it (apk-env.mjs).
 //
 // On Windows the native build (CMake) fails when the repository path is long,
-// so CMake output goes to a short folder through a Gradle init script.
+// so CMake output goes to a short folder (C:/lb) through a Gradle init script.
+// Elsewhere (macOS, the Linux release runner) paths are not limited, so CMake
+// keeps its usual folder unless LIBRAS_NATIVE_BUILD_DIR names one.
 import { spawnSync } from "node:child_process";
 import { copyFileSync, mkdirSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -20,14 +22,18 @@ const realRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const { env, isWindows } = androidEnv();
 const abis = process.env.LIBRAS_ABIS ?? "arm64-v8a,x86,x86_64";
 
-const nativeBuildDir = process.env.LIBRAS_NATIVE_BUILD_DIR ?? join(process.env.SystemDrive ?? "C:", "/lb");
+const nativeBuildDir = process.env.LIBRAS_NATIVE_BUILD_DIR ?? (isWindows ? join(process.env.SystemDrive ?? "C:", "/lb") : undefined);
 const root = realRoot;
-env.LIBRAS_NATIVE_BUILD_DIR = nativeBuildDir;
+if (nativeBuildDir) env.LIBRAS_NATIVE_BUILD_DIR = nativeBuildDir;
 env.LIBRAS_CMAKE_VERSION = process.env.LIBRAS_CMAKE_VERSION ?? "3.31.6";
+
+// Windows runs the commands through cmd.exe (gradlew.bat and npx.cmd need it), which
+// splits on spaces, so paths are quoted there. Elsewhere each argument is passed as is.
+const path = (value) => (isWindows ? `"${value}"` : value);
 
 function run(command, args, cwd) {
   const result = spawnSync(command, args, { cwd, env, stdio: "inherit", shell: isWindows });
-  if (result.status !== 0) throw new Error(`${command} ${args.join(" ")} failed with status ${result.status}`);
+  if (result.status !== 0) throw new Error(`${command} ${args.join(" ")} failed with status ${result.status ?? result.error?.message}`);
 }
 
 try {
@@ -35,8 +41,8 @@ try {
   console.log(`End-to-end test sign-in link (EXPO_PUBLIC_E2E=${env.EXPO_PUBLIC_E2E}): ${env.EXPO_PUBLIC_E2E === "1" ? "on" : "off"}.`);
   run("npx", ["expo", "prebuild", "--platform", "android", "--no-install", "--clean"], root);
   run(
-    `"${join(root, "android", isWindows ? "gradlew.bat" : "gradlew")}"`,
-    ["assembleRelease", "-I", `"${join(root, "scripts", "short-native-build.init.gradle")}"`, `-PreactNativeArchitectures=${abis}`, "--no-daemon"],
+    path(join(root, "android", isWindows ? "gradlew.bat" : "gradlew")),
+    ["assembleRelease", "-I", path(join(root, "scripts", "short-native-build.init.gradle")), `-PreactNativeArchitectures=${abis}`, "--no-daemon"],
     join(root, "android"),
   );
   mkdirSync(join(realRoot, "build"), { recursive: true });
