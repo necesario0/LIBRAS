@@ -75,8 +75,10 @@ export function BottomSheet({
   }, [visible, reduced, ready, progress]);
 
   const translateY = progress.interpolate({ inputRange: [0, 1], outputRange: [travel, 0] });
-  // Sliding, the sheet stays opaque; crossfading, it fades with the scrim.
-  const sheetOpacity = travel === 0 ? progress : 1;
+  // Crossfading, the sheet fades with the scrim. Sliding, it is opaque as soon as it moves and hidden while at rest
+  // below: a frame the window draws before the slide starts (its first frame, not yet edge to edge, or a frame
+  // laid out around a closing keyboard) shows nothing, and neither does the last frame of the exit.
+  const sheetOpacity = travel === 0 ? progress : progress.interpolate({ inputRange: [0, SHOWN_FROM, 1], outputRange: [0, 1, 1] });
 
   return (
     <Modal
@@ -124,6 +126,9 @@ export function BottomSheet({
     </Modal>
   );
 }
+
+/** The share of the slide after which a sliding sheet is drawn: at once, but not at rest below the screen. */
+const SHOWN_FROM = 0.01;
 
 const styles = StyleSheet.create({
   root: { flex: 1, justifyContent: "flex-end" },
