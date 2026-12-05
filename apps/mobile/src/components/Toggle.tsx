@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 import { Animated, Pressable, StyleSheet, View } from "react-native";
 import { useReducedMotion } from "../hooks/useReducedMotion";
 import { animate, switchMotion } from "../theme/motion";
@@ -10,14 +10,15 @@ const KNOB_TRAVEL = 18;
 /**
  * The on and off switch of the approved preview, drawn only (46 by 28, a white
  * knob): for a row that is itself the switch. The knob slides across in 180 ms,
- * slowing as it lands; with reduced motion it jumps. A tap while it slides
+ * slowing as it lands, and the track's blue fades in or out with it; with
+ * reduced motion both jump. A tap while it slides
  * turns it around from where it is.
  */
 export function SwitchTrack({ on }: { on: boolean }) {
   const reduced = useReducedMotion();
   const position = useRef(new Animated.Value(on ? 1 : 0)).current;
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const move = switchMotion(reduced);
     if (move.duration === 0) {
       position.stopAnimation();
@@ -29,8 +30,11 @@ export function SwitchTrack({ on }: { on: boolean }) {
 
   const translateX = position.interpolate({ inputRange: [0, 1], outputRange: [0, KNOB_TRAVEL] });
 
+  // The blue of "on" is a layer that fades with the knob's travel, on the same value: the colour and the knob move
+  // together, even when the screen is busy just after the tap.
   return (
-    <View style={[styles.track, on && styles.trackOn]}>
+    <View style={styles.track}>
+      <Animated.View style={[styles.trackOn, { opacity: position }]} />
       <Animated.View style={[styles.knob, { transform: [{ translateX }] }]} />
     </View>
   );
@@ -54,6 +58,6 @@ export function Toggle({ on, onPress, label, testID }: { on: boolean; onPress: (
 
 const styles = StyleSheet.create({
   track: { width: 46, height: 28, borderRadius: radii.switch, backgroundColor: colors.border, padding: 3 },
-  trackOn: { backgroundColor: colors.primary },
+  trackOn: { ...StyleSheet.absoluteFill, borderRadius: radii.switch, backgroundColor: colors.primary },
   knob: { width: 22, height: 22, borderRadius: radii.switchKnob, backgroundColor: colors.white, boxShadow: switchKnobShadow },
 });

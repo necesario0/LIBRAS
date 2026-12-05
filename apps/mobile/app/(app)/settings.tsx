@@ -7,6 +7,7 @@ import { ApiError } from "../../src/api/client";
 import { useAuth, useMember } from "../../src/auth/AuthContext";
 import { ConfirmDialog } from "../../src/components/ConfirmDialog";
 import { DevicesIcon, HistoryIcon, PinIcon } from "../../src/components/OutlineIcons";
+import { TOAST_HEIGHT } from "../../src/components/Toast";
 import { useToast } from "../../src/components/ToastProvider";
 import { useScreenBottom, useScreenTop } from "../../src/hooks/useScreenTop";
 import { PushedHeader } from "../../src/navigation/PushedHeader";
@@ -29,8 +30,9 @@ export default function SettingsScreen() {
   const member = useMember();
   const { request, signOut } = useAuth();
   const screenTop = useScreenTop();
-  const screenBottom = useScreenBottom();
   const toastBottom = useScreenBottom(spacing.lg);
+  // The version line closes the content: scrolled to the end, it stops above where a toast lands.
+  const contentBottom = toastBottom + TOAST_HEIGHT + spacing.md;
   const [recentCount, setRecentCount] = useState<number | undefined>();
   const [confirmingSignOutAll, setConfirmingSignOutAll] = useState(false);
   const [signingOutAll, setSigningOutAll] = useState(false);
@@ -82,7 +84,7 @@ export default function SettingsScreen() {
   return (
     <View style={styles.screen}>
       <ScrollView
-        contentContainerStyle={[styles.content, { paddingTop: screenTop, paddingBottom: screenBottom }]}
+        contentContainerStyle={[styles.content, { paddingTop: screenTop, paddingBottom: contentBottom }]}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
