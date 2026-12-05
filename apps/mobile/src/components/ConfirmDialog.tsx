@@ -41,8 +41,9 @@ interface ConfirmDialogProps {
  * The dialog fades in as it grows from 0.9 over 220 ms, slowing as it lands,
  * while the scrim fades in with it; it goes away the same way back in 150 ms,
  * speeding away, and the window stays up until it has gone. With reduced
- * motion both only fade, in 150 ms. Opening it again while it goes away turns
- * it around from where it is. A press dims a button to 0.85; the filled
+ * motion both only fade, in 150 ms. It starts once its window is on screen,
+ * so the growth is drawn. Opening it again while it goes away turns it around
+ * from where it is. A press dims a button to 0.85; the filled
  * confirm button also shrinks to 0.98.
  */
 export function ConfirmDialog({
@@ -68,24 +69,36 @@ export function ConfirmDialog({
   // The window stays up after `visible` turns false, until the dialog has gone.
   const [mounted, setMounted] = useState(visible);
   if (visible && !mounted) setMounted(true);
+  // The growth starts once the window is on screen: started earlier, it is over before anything is drawn.
+  const [windowShown, setWindowShown] = useState(false);
   const cancelPress = usePressFeedback({ shrink: false, enabled: !busy });
   const confirmPress = usePressFeedback({ shrink: true, enabled: !busy });
 
   useEffect(() => {
     const { enter, exit } = dialogMotion(reduced);
     if (visible) {
-      animate(shown, 1, enter).start();
+      if (windowShown) animate(shown, 1, enter).start();
       return;
     }
     animate(shown, 0, exit).start(({ finished }) => {
-      if (finished) setMounted(false);
+      if (!finished) return;
+      setMounted(false);
+      setWindowShown(false);
     });
-  }, [visible, reduced, shown]);
+  }, [visible, reduced, windowShown, shown]);
 
   const scale = shown.interpolate({ inputRange: [0, 1], outputRange: [motion.fromScale, 1] });
 
   return (
-    <Modal visible={mounted} transparent animationType="none" statusBarTranslucent navigationBarTranslucent onRequestClose={busy ? undefined : onCancel}>
+    <Modal
+      visible={mounted}
+      transparent
+      animationType="none"
+      statusBarTranslucent
+      navigationBarTranslucent
+      onShow={() => setWindowShown(true)}
+      onRequestClose={busy ? undefined : onCancel}
+    >
       <KeyboardAvoiding style={[styles.root, !visible && styles.leaving]}>
         <Animated.View style={[styles.scrim, { opacity: shown }]} />
         <Animated.View

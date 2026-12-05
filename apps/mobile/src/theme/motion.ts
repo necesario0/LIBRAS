@@ -8,6 +8,7 @@ export {
   pressMotion,
   segmentMotion,
   sheetMotion,
+  sheetTravel,
   switchMotion,
   tabBarMotion,
   tabFocusMotion,
