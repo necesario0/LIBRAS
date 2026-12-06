@@ -10,6 +10,10 @@ name: Release PR
 # Commits that touch only apps/api, apps/web, supabase or benchmarks do not change the app, so they
 # do not move its version (release-please-config.json).
 #
+# Needs Settings > Actions > General > Workflow permissions > "Allow GitHub Actions to create and
+# approve pull requests" when it runs with the workflow token (no RELEASE_PLEASE_TOKEN); without that
+# setting the release PR cannot be opened.
+#
 # Optional secret RELEASE_PLEASE_TOKEN: a fine-grained personal access token for this repository
 # (Contents and Pull requests: read and write). With it, the release PR runs CI like any other PR,
 # and the tag starts release-apk.yml on its own (push of a v* tag), so this workflow does not call
