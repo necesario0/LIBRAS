@@ -34,11 +34,17 @@ export interface Config {
    */
   expoAccessToken: string | undefined;
   /**
-   * What `GET /app/version` answers: the newest Member app (`APP_LATEST_VERSION`), the oldest
-   * one that may still be used (`APP_MIN_SUPPORTED_VERSION`) and where the newest is downloaded
+   * What `GET /app/version` answers: the newest Member app (`APP_LATEST_VERSION` or, when
+   * unset and `APP_LATEST_VERSION_FROM_GITHUB` is on, GitHub Releases), the oldest one that
+   * may still be used (`APP_MIN_SUPPORTED_VERSION`) and where the newest is downloaded
    * (`APP_DOWNLOAD_URL`). Both versions are optional; unset, no app is told to update for that reason.
    */
-  appVersion: AppVersionResponse;
+  appVersion: AppVersionConfig;
+}
+
+/** Configuration for `GET /app/version`, including whether GitHub Releases is queried when `latestVersion` is unset. */
+export interface AppVersionConfig extends AppVersionResponse {
+  latestVersionFromGithub: boolean;
 }
 
 /** Brevo: transactional email over HTTPS (the README says why). */
@@ -151,8 +157,17 @@ function optionalAppVersion(env: NodeJS.ProcessEnv, name: string): string | null
   return raw;
 }
 
+/** Whether `GET /app/version` looks up the newest GitHub Release when `APP_LATEST_VERSION` is unset. */
+function readLatestVersionFromGithub(env: NodeJS.ProcessEnv): boolean {
+  const raw = env.APP_LATEST_VERSION_FROM_GITHUB?.trim();
+  if (!raw) return true;
+  if (raw === "on") return true;
+  if (raw === "off") return false;
+  throw new Error(`APP_LATEST_VERSION_FROM_GITHUB must be "on" or "off", not "${raw}"`);
+}
+
 /** The versions of the Member app the library supports, and where the newest is downloaded. */
-function appVersionConfig(env: NodeJS.ProcessEnv): AppVersionResponse {
+function appVersionConfig(env: NodeJS.ProcessEnv): AppVersionConfig {
   const latestVersion = optionalAppVersion(env, "APP_LATEST_VERSION");
   const minSupportedVersion = optionalAppVersion(env, "APP_MIN_SUPPORTED_VERSION");
   if (latestVersion !== null && minSupportedVersion !== null && compareAppVersions(minSupportedVersion, latestVersion) > 0) {
@@ -160,7 +175,7 @@ function appVersionConfig(env: NodeJS.ProcessEnv): AppVersionResponse {
   }
   const downloadUrl = env.APP_DOWNLOAD_URL?.trim() || DEFAULT_APP_DOWNLOAD_URL;
   if (!isHttpsUrl(downloadUrl)) throw new Error(`APP_DOWNLOAD_URL must be an https address, not "${downloadUrl}"`);
-  return { latestVersion, minSupportedVersion, downloadUrl };
+  return { latestVersion, minSupportedVersion, downloadUrl, latestVersionFromGithub: readLatestVersionFromGithub(env) };
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
