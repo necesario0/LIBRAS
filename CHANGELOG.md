@@ -1,5 +1,23 @@
 # Changelog
 
+## [1.2.1](https://github.com/necesario0/LIBRAS/compare/v1.2.0...v1.2.1) (2026-12-06)
+
+
+### Fixes
+
+* **mobile:** 48 dp taps and press dimming on text links and buttons ([e5b9143](https://github.com/necesario0/LIBRAS/commit/e5b91434ff2799f12ecab2308b351bb958efd8a2))
+* **mobile:** 48 dp taps, clearer notifications, virtualized search and a native Book sheet ([3e22c4f](https://github.com/necesario0/LIBRAS/commit/3e22c4fd883678bdf208688c4fbe3bae21b5c4db))
+* **mobile:** address PR [#109](https://github.com/necesario0/LIBRAS/issues/109) code review findings ([9128c5f](https://github.com/necesario0/LIBRAS/commit/9128c5f3e9256ff0cca80ed4730a8f81a37e72e7))
+* **mobile:** keep a phone's column on wide windows and raise small text to 11 sp ([2da6a48](https://github.com/necesario0/LIBRAS/commit/2da6a48dfb0d76cce41a762621d58c925327140b))
+* **mobile:** keep an Undo toast up while TalkBack is on ([ae5b525](https://github.com/necesario0/LIBRAS/commit/ae5b525393435fdfdeb34774f9a7beacbc0c2282))
+* **mobile:** keep the Sort menu reachable over the results list ([2818f22](https://github.com/necesario0/LIBRAS/commit/2818f22a3aa07d731fda6dc1ff375418db153862))
+* **mobile:** lead Announcement notifications with their title ([036378d](https://github.com/necesario0/LIBRAS/commit/036378d9eaeed043f270338130afe69d6d1206aa))
+
+
+### Performance
+
+* **mobile:** virtualize search results and slide the Book sheet natively ([32402db](https://github.com/necesario0/LIBRAS/commit/32402dba6facd0e47e345dbd7e668e3ab2cab5a7))
+
 ## [1.2.0](https://github.com/necesario0/LIBRAS/compare/v1.1.0...v1.2.0) (2026-12-06)
 
 
