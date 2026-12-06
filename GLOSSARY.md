@@ -116,6 +116,12 @@ _Avoid_: Borrowing rules, limits
 **Reservation**:
 Not a concept in LIBRAS. The team decided not to build it.
 
+### The app
+
+**Update notice**:
+What the Member app shows when it is out of date. If it is older than the oldest version the library still supports, a screen that blocks the app asks the Member to update. If it is only older than the latest release, a banner offers the update, and the Member can dismiss it until the next release. Update opens the download in the phone's browser.
+_Avoid_: Force update, upgrade prompt
+
 ### Discovery
 
 **Subject**:

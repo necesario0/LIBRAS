@@ -40,6 +40,7 @@ const { app, stop } = createApp(deps, {
   trustProxy: config.trustProxy,
   warmCatalog: true,
   sweepSecret: config.sweepSecret,
+  appVersion: config.appVersion,
 });
 
 // Pickup Windows end and Loan notices go out on their own: sweep while the API runs (ADR 0007, ADR 0009).

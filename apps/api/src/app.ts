@@ -10,6 +10,9 @@ import type { Database } from "./db.ts";
 import type { EmailSender } from "./email.ts";
 import type { FileStore } from "./announcements/storage.ts";
 import type { PushSender } from "./push/sender.ts";
+import { DEFAULT_APP_DOWNLOAD_URL } from "@libras/shared";
+import type { AppVersionResponse } from "@libras/shared";
+import { appVersionRouter } from "./routes/app-version.ts";
 import { pushRouter } from "./routes/push.ts";
 import { notificationsRouter } from "./routes/notifications.ts";
 import { announcementsRouter } from "./routes/announcements.ts";
@@ -69,6 +72,11 @@ export interface AppOptions {
    * Unset, those routes do not exist. Default: unset.
    */
   sweepSecret?: string;
+  /**
+   * What `GET /app/version` answers: the Member app versions the library supports. Default: no
+   * version set (no app is told to update) and the latest GitHub Release's APK as the download.
+   */
+  appVersion?: AppVersionResponse;
   /** Sign-in rate limit. Default: 5 failures per 15 minutes per client address. */
   signInLimit?: AttemptLimitOptions;
   /** Forgot password code requests, per client address and per email. Default: `DEFAULT_PASSWORD_RESET_LIMIT`. */
@@ -86,6 +94,9 @@ export interface AppOptions {
 
 /** A wrong pairing code five times in five minutes blocks the address for the rest of the window. */
 const DEFAULT_PAIRING_LIMIT: AttemptLimitOptions = { maxFailures: 5, windowMinutes: 5 };
+
+/** No Member app is told to update until the deployment sets the versions (`APP_LATEST_VERSION`, `APP_MIN_SUPPORTED_VERSION`). */
+const NO_APP_VERSION: AppVersionResponse = { latestVersion: null, minSupportedVersion: null, downloadUrl: DEFAULT_APP_DOWNLOAD_URL };
 
 /** The API's Express app, and what to call when the server shuts down. */
 export interface LibrasApp {
@@ -108,6 +119,7 @@ export function createApp(deps: AppDeps, options: AppOptions = {}): LibrasApp {
 
   // Each feature adds its router here.
   app.use(healthRouter(deps));
+  app.use(appVersionRouter(options.appVersion ?? NO_APP_VERSION));
   app.use(authRouter(deps));
   app.use(staffRouter(deps, signInLimiter));
   app.use(membersRouter(deps, signInLimiter));

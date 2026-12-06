@@ -173,6 +173,17 @@ The workflow never runs on pull requests. It reads these repository settings (Se
 
 With none of the four keystore secrets, the APK is signed with the Expo template's debug key and its release notes say so. With some but not all of them the run fails. With all four, `app.config.ts` adds a `release` signing config to the generated `android/app/build.gradle` that reads the keystore path and passwords from the environment (`signReleaseWithKeystore` in `config/release.ts`), and the workflow checks with `apksigner` that the APK is not debug-signed. The same variables (`ANDROID_KEYSTORE_PATH` instead of the base64 one) sign a local `npm run build:apk:hosted`. Android installs an update only when it is signed with the same key, so switching from the debug key to the release key means uninstalling the old app once. A keystore made by `keytool` is PKCS12, whose key password is the keystore password: set `ANDROID_KEY_PASSWORD` to the same value, or Gradle fails at `packageRelease` with "Given final block not properly padded". Keep the keystore and its passwords outside the repository. If the keystore is lost, no APK can update the installed app again.
 
+### Update notice
+
+`src/update/`. A release build asks the API's public `GET /app/version` which versions it supports, when the app starts and each time it comes back to the foreground, at most once every 15 minutes after an answer. It compares its own version with them number by number (`updateNotice` in `@libras/shared`, so 1.10.0 is newer than 1.9.0):
+
+- Older than `minSupportedVersion`: only the "Update LIBRAS to keep using it" screen shows, signed in or not, and its Update button opens `downloadUrl` in the phone's browser.
+- Older than `latestVersion`: a card over the top of every screen says "A new version of LIBRAS is ready", with the same Update button and a cross that hides it until a newer version is out (the dismissed version is kept in AsyncStorage under `libras.update-dismissed`).
+
+The check fails open: no connection, a 5 second timeout, an error or an answer the app does not understand shows nothing and changes nothing. Only a build with a version of its own checks (`app.config.ts` sets `extra.checkForUpdates` when `LIBRAS_VERSION_NAME` is set, as the release workflow does); a local or end-to-end test build is 0.1.0 and never asks. It needs no permission: Android's browser downloads the APK and the Member installs it as before.
+
+To announce a release, set `APP_LATEST_VERSION` on the API (Render) once its `libras.apk` is attached; to stop older apps, set `APP_MIN_SUPPORTED_VERSION` (`docs/deployment.md`). The API reads them at start, so a change needs a redeploy or restart.
+
 The default ABIs are `arm64-v8a`, every 64-bit Android phone, and `x86_64`, the Android emulator from API 30. Each ABI is about 20 MB of native code (arm64-v8a is 21.6 MB of the 57 MB APK), so the 32-bit `armeabi-v7a` and `x86` are left out. Set `LIBRAS_ABIS` to add them for older 32-bit phones or the API 26 emulator image.
 
 ## End-to-end test

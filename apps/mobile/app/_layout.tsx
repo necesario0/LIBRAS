@@ -11,10 +11,15 @@ import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
+import type { ReactNode } from "react";
+import { StyleSheet, View } from "react-native";
 import { AuthProvider, useAuth } from "../src/auth/AuthContext";
 import { E2E_SIGN_IN_ENABLED } from "../src/auth/e2eSignIn";
 import { StartupError } from "../src/auth/StartupError";
 import { colors } from "../src/theme/tokens";
+import { UpdateBanner } from "../src/update/UpdateBanner";
+import { UpdateRequired } from "../src/update/UpdateRequired";
+import { useUpdateNotice } from "../src/update/useUpdateNotice";
 
 void SplashScreen.preventAutoHideAsync();
 
@@ -34,10 +39,32 @@ export default function RootLayout() {
   return (
     <AuthProvider>
       <StatusBar style="dark" />
-      <Navigator />
+      <UpdateGate>
+        <Navigator />
+      </UpdateGate>
     </AuthProvider>
   );
 }
+
+/**
+ * The update notice (`src/update`), over every screen, signed in or not. An app older than the
+ * oldest supported version shows only `UpdateRequired`; one behind the latest version shows the
+ * app with `UpdateBanner` over the top until the Member dismisses it.
+ */
+function UpdateGate({ children }: { children: ReactNode }) {
+  const { notice, dismiss } = useUpdateNotice();
+  if (notice.kind === "required") return <UpdateRequired downloadUrl={notice.downloadUrl} />;
+  return (
+    <View style={styles.app}>
+      {children}
+      {notice.kind === "available" ? (
+        <UpdateBanner latestVersion={notice.latestVersion} downloadUrl={notice.downloadUrl} onDismiss={dismiss} />
+      ) : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({ app: { flex: 1 } });
 
 /**
  * The navigation guard. Screens are grouped by who may see them:
