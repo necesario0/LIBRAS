@@ -224,13 +224,17 @@ A disciplined academic palette anchored in UMak Cobalt, Midnight Navy, and Heron
 - **Caption** (600, 12px, 1.25): Filter chips, status pills, and compact metadata.
 - **Mono** (400, 11px, 1.25): Book call numbers and archival identifiers.
 
+**The 11 sp Floor.** No text is smaller than 11 sp (`fontSize.micro`, `fontSize.listLabel`), also where the approved preview drew 10 or 10.5.
+
 **The 1.25x Descender Rule.** Every text style that sets a line height computes `Math.ceil(size * 1.25)` via `lineHeightFor(size)` so Montserrat descenders ("g", "y") are never clipped on Android, including under system `font_scale`.
 
 ## Layout
 
 LIBRAS Mobile uses a 4-point spacing scale (`4px`, `8px`, `12px`, `16px`, `24px`, `32px`) with dedicated horizontal gutters: `25px` (`spacing.screen`) on standard screens and `18px` (`spacing.home`) on the Home catalog screen.
 
-Every interactive control honors Android's `48dp` minimum touch target (`minTouchTarget = 48`). Compact visual controls such as `34px`-tall filter chips preserve their drawn height while expanding their pressable hit area to `48px` using negative vertical margin (`CHIP_TOUCH_INSET`).
+Every interactive control honors Android's `48dp` minimum touch target (`minTouchTarget = 48`). Compact visual controls such as `34px`-tall filter chips preserve their drawn height while expanding their pressable hit area to `48px` using negative vertical margin (`CHIP_TOUCH_INSET`). Text links and text-only actions ("Try again", "Resend code", the toast's Undo) use `TextLink`: the label at its own line height, with a `48px` tap that spills over the space around the line the same way, and the press dimming of buttons.
+
+On a window `600dp` and wider (Android 16 ignores the portrait lock there), tab screens, sheets and the tab bar keep a phone's column, `contentMaxWidth` (`600px`) wide and centred (`contentColumn`).
 
 Signed-in screens use a floating bottom tab bar (`70px` high, `14px` inset from left/right edges, `18px` above the bottom safe-area edge) over a soft white fade band (`rgba(255, 255, 255, 0.88)`). All screens respect edge-to-edge safe-area insets for status bars, navigation bars, and keyboards.
 

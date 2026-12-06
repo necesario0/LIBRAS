@@ -4,7 +4,7 @@ import { Animated, KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleShee
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useReducedMotion } from "../hooks/useReducedMotion";
 import { animate, sheetMotion, sheetTravel } from "../theme/motion";
-import { colors, fontFamily, fontSize, lineHeightFor, radii, spacing } from "../theme/tokens";
+import { colors, contentColumn, fontFamily, fontSize, lineHeightFor, radii, spacing } from "../theme/tokens";
 import { ToastOutlet } from "./ToastProvider";
 
 /**
@@ -92,7 +92,7 @@ export function BottomSheet({
     >
       <KeyboardAvoidingView behavior="padding" style={styles.root} pointerEvents={visible ? "auto" : "none"}>
         <Animated.View style={[styles.scrim, { opacity: progress }]}>
-          <Pressable accessibilityLabel={closeLabel} onPress={onClose} style={styles.scrimTarget} testID={`${testID}-scrim`} />
+          <Pressable accessibilityRole="button" accessibilityLabel={closeLabel} onPress={onClose} style={styles.scrimTarget} testID={`${testID}-scrim`} />
         </Animated.View>
         <Animated.View
           style={[styles.sheet, { opacity: sheetOpacity, transform: [{ translateY }] }]}
@@ -135,6 +135,8 @@ const styles = StyleSheet.create({
   scrim: { ...StyleSheet.absoluteFill, backgroundColor: colors.scrim },
   scrimTarget: { flex: 1 },
   sheet: {
+    // A phone's column, centred, on a wider window.
+    ...contentColumn,
     maxHeight: "86%",
     backgroundColor: colors.white,
     borderTopLeftRadius: radii.sheet,

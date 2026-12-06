@@ -8,6 +8,7 @@ import { ZoomableImage } from "../../src/announcement/ZoomableImage";
 import { useAuth } from "../../src/auth/AuthContext";
 import { Button } from "../../src/components/Button";
 import { Reveal } from "../../src/components/Reveal";
+import { TextLink } from "../../src/components/TextLink";
 import { useFetch } from "../../src/hooks/useFocusedFetch";
 import { useScreenBottom, useScreenTop } from "../../src/hooks/useScreenTop";
 import { PushedHeader } from "../../src/navigation/PushedHeader";
@@ -54,9 +55,14 @@ export default function AnnouncementScreen() {
           {state.status === "error" ? (
             <View testID="announcement-error">
               <Text style={styles.text}>{state.message}</Text>
-              <Text style={styles.retry} accessibilityRole="button" onPress={() => void reload()} testID="announcement-retry">
-                Try again
-              </Text>
+              <TextLink
+                accessibilityRole="button"
+                label="Try again"
+                onPress={() => void reload()}
+                textStyle={styles.retry}
+                style={styles.retryTarget}
+                testID="announcement-retry"
+              />
             </View>
           ) : null}
           {state.status === "loaded" && announcement === null ? (
@@ -119,6 +125,7 @@ const styles = StyleSheet.create({
   title: { marginTop: spacing.md, fontFamily: fontFamily.semiBold, fontSize: fontSize.large, letterSpacing: -1, lineHeight: lineHeightFor(fontSize.large), color: colors.black },
   dates: { marginTop: 2, fontFamily: fontFamily.regular, fontSize: fontSize.caption, lineHeight: lineHeightFor(fontSize.caption), color: colors.textMuted },
   text: { marginTop: spacing.md, fontFamily: fontFamily.regular, fontSize: fontSize.label, lineHeight: lineHeightFor(fontSize.label), color: colors.textMuted },
-  retry: { marginTop: spacing.sm, fontFamily: fontFamily.medium, fontSize: fontSize.label, lineHeight: lineHeightFor(fontSize.label), color: colors.primary },
+  retryTarget: { alignSelf: "flex-start", marginTop: spacing.sm },
+  retry: { fontFamily: fontFamily.medium, fontSize: fontSize.label, lineHeight: lineHeightFor(fontSize.label), color: colors.primary },
   action: { marginTop: spacing.lg },
 });

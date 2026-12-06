@@ -1,4 +1,5 @@
-import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
+import { Modal, StyleSheet, Text, View } from "react-native";
+import { DimPressable } from "../components/DimPressable";
 import { SuccessCheckIcon } from "../components/icons";
 import { colors, fontFamily, fontSize, actionHeight, radii, spacing } from "../theme/tokens";
 
@@ -30,9 +31,9 @@ export function PasswordUpdatedDialog({ visible, message, actionLabel, onAction 
           <Text style={styles.message} testID="password-updated-message">
             {message}
           </Text>
-          <Pressable accessibilityRole="button" onPress={onAction} style={styles.action} testID="password-updated-action">
+          <DimPressable accessibilityRole="button" onPress={onAction} shrink style={styles.action} testID="password-updated-action">
             <Text style={styles.actionLabel}>{actionLabel}</Text>
-          </Pressable>
+          </DimPressable>
         </View>
       </View>
     </Modal>

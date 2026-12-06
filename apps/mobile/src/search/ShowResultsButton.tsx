@@ -1,4 +1,5 @@
-import { Pressable, StyleSheet, Text } from "react-native";
+import { StyleSheet, Text } from "react-native";
+import { DimPressable } from "../components/DimPressable";
 import { colors, fontFamily, fontSize, lineHeightFor, primaryButtonHeight, radii, spacing } from "../theme/tokens";
 
 /**
@@ -24,9 +25,9 @@ export function showResultsLabel(results: ResultsCount): string {
 /** The blue button at the foot of the Filters and Published sheets: it closes the sheet. A change has already applied. */
 export function ShowResultsButton({ results, onPress, testID }: { results: ResultsCount; onPress: () => void; testID: string }) {
   return (
-    <Pressable accessibilityRole="button" onPress={onPress} style={styles.show} testID={testID}>
+    <DimPressable accessibilityRole="button" onPress={onPress} shrink style={styles.show} testID={testID}>
       <Text style={styles.showText}>{showResultsLabel(results)}</Text>
-    </Pressable>
+    </DimPressable>
   );
 }
 

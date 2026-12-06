@@ -1,7 +1,7 @@
 import { useRouter } from "expo-router";
 import { useRef, useState } from "react";
 import type { ComponentRef } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
 import type { TextInput } from "react-native";
 import { emailSchema } from "@libras/shared";
 import { ApiError } from "../src/api/client";
@@ -14,6 +14,7 @@ import { Wordmark } from "../src/components/Wordmark";
 import { useScreenBottom, useScreenTop } from "../src/hooks/useScreenTop";
 import { check } from "../src/sign-up/validate";
 import { colors, fontFamily, fontSize, lineHeightFor, minTouchTarget, spacing } from "../src/theme/tokens";
+import { DimPressable } from "../src/components/DimPressable";
 
 /**
  * "Login with account" (Figma "iPhone 17 - 9", error states 13, 14 and 96): the
@@ -128,15 +129,15 @@ export default function SignInScreen() {
           />
           <FieldError message={formError} testID="sign-in-error" />
           <Button label="Continue" onPress={() => void onContinue()} loading={submitting} testID="sign-in-continue" />
-          <Pressable
+          <DimPressable
             onPress={() => router.push({ pathname: "/forgot-password", params: { email: email.trim() } })}
             accessibilityRole="link"
             style={styles.forgot}
             testID="sign-in-forgot-password"
           >
             <Text style={styles.forgotLabel}>Forgot password?</Text>
-          </Pressable>
-          <Pressable
+          </DimPressable>
+          <DimPressable
             onPress={() => router.push("/sign-up/account-type")}
             accessibilityRole="link"
             accessibilityLabel="New to LIBRAS? Sign up"
@@ -147,7 +148,7 @@ export default function SignInScreen() {
               {"New to LIBRAS? "}
               <Text style={styles.signUpLink}>Sign up</Text>
             </Text>
-          </Pressable>
+          </DimPressable>
         </View>
       </ScrollView>
     </KeyboardAvoiding>

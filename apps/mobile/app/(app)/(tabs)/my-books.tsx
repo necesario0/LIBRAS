@@ -16,7 +16,7 @@ import { useMyBooks } from "../../../src/my-books/MyBooksContext";
 import { SegmentControl } from "../../../src/my-books/SegmentControl";
 import type { Segment } from "../../../src/my-books/SegmentControl";
 import { useTabBarSpace } from "../../../src/navigation/FloatingTabBar";
-import { colors, fontFamily, fontSize, lineHeightFor, spacing } from "../../../src/theme/tokens";
+import { colors, contentColumn, fontFamily, fontSize, lineHeightFor, spacing } from "../../../src/theme/tokens";
 
 /** `/my-books?segment=holds` opens My Books on that segment, once. */
 function segmentParam(value: string | string[] | undefined): MyBooksSegment | undefined {
@@ -147,7 +147,8 @@ export default function MyBooksScreen() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.white },
+  // A phone's column, centred, on a wider window (`contentColumn`).
+  screen: { flex: 1, backgroundColor: colors.white, ...contentColumn },
   scroll: { flex: 1 },
   content: { paddingHorizontal: spacing.home },
   title: { marginTop: 10, fontFamily: fontFamily.semiBold, fontSize: fontSize.heading, letterSpacing: -1.4, lineHeight: lineHeightFor(fontSize.heading), color: colors.black },

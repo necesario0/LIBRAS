@@ -1,7 +1,8 @@
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 import { formatDigitalId } from "@libras/shared";
 import { ClockIcon } from "../components/OutlineIcons";
 import { Reveal } from "../components/Reveal";
+import { TextLink } from "../components/TextLink";
 import { colors, fontFamily, fontSize, radii, spacing } from "../theme/tokens";
 import { Barcode } from "./Barcode";
 import { useDigitalId, useSecondsLeft } from "./useDigitalId";
@@ -43,9 +44,7 @@ export function DigitalIdTicket({ barcodeWidth, testID }: { barcodeWidth: number
           <Text style={styles.failureText} testID={`${testID}-error`}>
             {state.message}
           </Text>
-          <Pressable accessibilityRole="button" onPress={retry} testID={`${testID}-retry`} hitSlop={8}>
-            <Text style={styles.retry}>Try again</Text>
-          </Pressable>
+          <TextLink accessibilityRole="button" label="Try again" onPress={retry} textStyle={styles.retry} testID={`${testID}-retry`} />
         </View>
       )}
       {secondsLeft !== undefined && (

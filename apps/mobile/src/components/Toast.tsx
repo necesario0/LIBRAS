@@ -1,7 +1,8 @@
 import { useEffect, useRef } from "react";
-import { Animated, Pressable, StyleSheet, Text, View } from "react-native";
+import { Animated, StyleSheet, Text, View } from "react-native";
 import { useReducedMotion } from "../hooks/useReducedMotion";
 import { animate, toastMotion } from "../theme/motion";
+import { TextLink } from "./TextLink";
 import { colors, fontFamily, fontSize, lineHeightFor, radii, spacing } from "../theme/tokens";
 
 /** The vertical padding of the toast and the line height of its text. */
@@ -69,9 +70,7 @@ export function Toast({ message, action, bottom, leaving, onGone, testID }: Toas
       >
         <Text style={styles.text}>{message}</Text>
         {action === undefined ? null : (
-          <Pressable accessibilityRole="button" hitSlop={10} onPress={action.onPress} testID={action.testID}>
-            <Text style={styles.action}>{action.label}</Text>
-          </Pressable>
+          <TextLink accessibilityRole="button" label={action.label} onPress={action.onPress} textStyle={styles.action} testID={action.testID} />
         )}
       </Animated.View>
     </View>

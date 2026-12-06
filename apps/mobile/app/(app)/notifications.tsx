@@ -1,6 +1,6 @@
 import { useRouter } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, FlatList, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { NOTIFICATION_MESSAGES, notificationDestination } from "@libras/shared";
 import type { MemberNotification } from "@libras/shared";
@@ -9,6 +9,7 @@ import { ApiError } from "../../src/api/client";
 import { useAuth } from "../../src/auth/AuthContext";
 import { BellIcon } from "../../src/components/OutlineIcons";
 import { Reveal } from "../../src/components/Reveal";
+import { TextLink } from "../../src/components/TextLink";
 import { useToast } from "../../src/components/ToastProvider";
 import { useRefreshControl } from "../../src/hooks/useRefreshControl";
 import { useScreenTop } from "../../src/hooks/useScreenTop";
@@ -153,16 +154,15 @@ export default function NotificationsScreen() {
         testID="notifications-back"
         action={
           state.status === "loaded" && state.notifications.length > 0 ? (
-            <Pressable
+            <TextLink
               accessibilityRole="button"
               accessibilityState={{ disabled: !anyUnread || markingAll }}
               disabled={!anyUnread || markingAll}
-              hitSlop={8}
+              label="Mark all as read"
               onPress={() => void markAll()}
+              textStyle={[styles.markAll, !anyUnread && styles.markAllOff]}
               testID="notifications-mark-all"
-            >
-              <Text style={[styles.markAll, !anyUnread && styles.markAllOff]}>Mark all as read</Text>
-            </Pressable>
+            />
           ) : null
         }
       />
@@ -172,9 +172,7 @@ export default function NotificationsScreen() {
       {state.status === "error" ? (
         <View style={styles.failed} testID="notifications-error">
           <Text style={styles.failedText}>{state.message}</Text>
-          <Pressable accessibilityRole="button" onPress={() => void load()} hitSlop={8} testID="notifications-retry">
-            <Text style={styles.retry}>Try again</Text>
-          </Pressable>
+          <TextLink accessibilityRole="button" label="Try again" onPress={() => void load()} textStyle={styles.retry} testID="notifications-retry" />
         </View>
       ) : null}
 

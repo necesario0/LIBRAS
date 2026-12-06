@@ -95,7 +95,8 @@ tags:
 - assertVisible: "They scan it, then the Book. It is due back in 7 days."
 - takeScreenshot: loans-borrow-sheet
 
-# Open my Digital ID closes the sheet and the Book page and opens the Digital ID tab.
+# Show only the code closes the sheet and the Book page and opens the Digital ID tab.
+- assertVisible: "Show only the code"
 - tapOn:
     id: borrow-sheet-digital-id
 - assertVisible: "Show this to the librarian"

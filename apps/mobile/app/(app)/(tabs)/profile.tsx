@@ -11,7 +11,7 @@ import { useRefreshControl } from "../../../src/hooks/useRefreshControl";
 import { useScreenTop } from "../../../src/hooks/useScreenTop";
 import { useTabBarSpace } from "../../../src/navigation/FloatingTabBar";
 import { useOpenBook } from "../../../src/navigation/useOpenBook";
-import { colors, fontFamily, fontSize, lineHeightFor, minTouchTarget, radii, spacing } from "../../../src/theme/tokens";
+import { colors, contentColumn, fontFamily, fontSize, lineHeightFor, minTouchTarget, radii, spacing } from "../../../src/theme/tokens";
 
 const AVATAR = 64;
 const ROW_ICON = 22;
@@ -108,7 +108,8 @@ export default function ProfileScreen() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.white },
+  // A phone's column, centred, on a wider window (`contentColumn`).
+  screen: { flex: 1, backgroundColor: colors.white, ...contentColumn },
   content: { paddingHorizontal: spacing.home },
   title: { marginTop: 10, fontFamily: fontFamily.semiBold, fontSize: fontSize.heading, letterSpacing: -1.4, lineHeight: lineHeightFor(fontSize.heading), color: colors.black },
   identity: { flexDirection: "row", alignItems: "center", gap: spacing.md, marginTop: spacing.md },

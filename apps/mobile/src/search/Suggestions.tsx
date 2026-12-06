@@ -1,7 +1,7 @@
 import { StyleSheet, Text, View } from "react-native";
 import type { CatalogSuggestion } from "@libras/shared";
 import { BookOutlineIcon, PersonOutlineIcon } from "../components/OutlineIcons";
-import { colors, fontFamily, fontSize, spacing } from "../theme/tokens";
+import { colors, fontFamily, fontSize, minTouchTarget, spacing } from "../theme/tokens";
 import { DimPressable } from "../components/DimPressable";
 
 interface SuggestionsProps {
@@ -68,7 +68,7 @@ export function Suggestions({ query, suggestions, onTitle, onAuthor }: Suggestio
 const styles = StyleSheet.create({
   label: { fontFamily: fontFamily.semiBold, fontSize: fontSize.listLabel, lineHeight: 15, letterSpacing: 0.84, color: colors.textMuted, marginTop: 20, marginBottom: 6 },
   hint: { fontFamily: fontFamily.regular, fontSize: fontSize.caption, lineHeight: 18, color: colors.textMuted, marginTop: 20 },
-  row: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingVertical: 11, borderBottomWidth: 1, borderBottomColor: colors.pill },
+  row: { flexDirection: "row", alignItems: "center", gap: spacing.md, minHeight: minTouchTarget, paddingVertical: 11, borderBottomWidth: 1, borderBottomColor: colors.pill },
   textBox: { flex: 1, minWidth: 0 },
   text: { fontFamily: fontFamily.regular, fontSize: fontSize.listRow, lineHeight: 20, color: colors.black },
   bold: { fontFamily: fontFamily.semiBold },

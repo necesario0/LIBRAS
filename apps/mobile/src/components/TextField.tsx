@@ -1,8 +1,9 @@
 import { useState } from "react";
 import type { ComponentRef, Ref } from "react";
-import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { StyleSheet, Text, TextInput, View } from "react-native";
 import type { KeyboardTypeOptions, ReturnKeyTypeOptions, StyleProp, TextInputProps, ViewStyle } from "react-native";
 import { colors, controlHeight, fontFamily, fontSize, lineHeightFor, radii, spacing } from "../theme/tokens";
+import { DimPressable } from "./DimPressable";
 import { VisibilityIcon, VisibilityOffIcon } from "./icons";
 
 interface FieldLabelProps {
@@ -51,7 +52,7 @@ export function RevealToggle({
   style?: StyleProp<ViewStyle>;
 }) {
   return (
-    <Pressable
+    <DimPressable
       onPress={onToggle}
       accessibilityRole="button"
       accessibilityLabel={revealed ? "Hide password" : "Show password"}
@@ -60,7 +61,7 @@ export function RevealToggle({
       testID={`${fieldTestID}-toggle`}
     >
       {revealed ? <VisibilityIcon /> : <VisibilityOffIcon />}
-    </Pressable>
+    </DimPressable>
   );
 }
 

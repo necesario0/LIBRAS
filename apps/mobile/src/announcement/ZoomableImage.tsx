@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from "react";
 import { Animated, PanResponder, StyleSheet, Text, View } from "react-native";
 import type { GestureResponderEvent } from "react-native";
+import { TextLink } from "../components/TextLink";
 import { colors, fontFamily, fontSize, lineHeightFor, radii, spacing } from "../theme/tokens";
 
 const MAX_ZOOM = 4;
@@ -107,17 +108,16 @@ export function ZoomableImage({ uri, width, height, accessibilityLabel, onZoomed
           <Text style={styles.failedText} accessibilityRole="alert">
             The poster did not load.
           </Text>
-          <Text
-            style={styles.retry}
+          <TextLink
             accessibilityRole="button"
+            label="Try again"
             onPress={() => {
               setFailed(false);
               setAttempt((n) => n + 1);
             }}
+            textStyle={styles.retry}
             testID={testID === undefined ? undefined : `${testID}-retry`}
-          >
-            Try again
-          </Text>
+          />
         </View>
       ) : (
         <Animated.Image

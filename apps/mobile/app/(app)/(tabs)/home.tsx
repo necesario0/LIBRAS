@@ -1,7 +1,8 @@
 import { useFocusEffect, useIsFocused, useLocalSearchParams, useNavigation, useRouter } from "expo-router";
 import type { NavigationProp } from "expo-router/react-navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ActivityIndicator, BackHandler, Keyboard, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Animated, BackHandler, FlatList, Keyboard, ScrollView, StyleSheet, Text, View } from "react-native";
+import type { CatalogSearchRow } from "@libras/shared";
 import { useAuth, useMember } from "../../../src/auth/AuthContext";
 import { api } from "../../../src/api";
 import { useCatalogSearch } from "../../../src/catalog/useCatalogSearch";
@@ -31,10 +32,10 @@ import { SearchModeBar } from "../../../src/search/SearchModeBar";
 import { Suggestions } from "../../../src/search/Suggestions";
 import { useRecentSearches } from "../../../src/search/useRecentSearches";
 import { useSuggestions } from "../../../src/search/useSuggestions";
-import { Reveal } from "../../../src/components/Reveal";
+import { Reveal, useRevealWhen } from "../../../src/components/Reveal";
 import { useUnreadNotifications } from "../../../src/notifications/UnreadNotifications";
 import { StandingNotice } from "../../../src/standing/StandingNotice";
-import { colors, fontFamily, fontSize, spacing } from "../../../src/theme/tokens";
+import { colors, contentColumn, fontFamily, fontSize, spacing } from "../../../src/theme/tokens";
 import {
   DEFAULT_CATALOG_SEARCH_FILTERS,
   anyFilterOn,
@@ -46,6 +47,7 @@ import {
   subjectFilterOptions,
   subjectSchema,
 } from "@libras/shared";
+import { DimPressable } from "../../../src/components/DimPressable";
 
 /**
  * Home for a signed-in Member: the Figma "Home dashboard" layout (node
@@ -207,19 +209,33 @@ export default function HomeScreen() {
   };
 
   const openBookPage = useOpenBook();
-  const openBook = (id: string) => {
-    // The Book page is a sheet over Home: put the keyboard away so it does not cover the page's actions.
-    Keyboard.dismiss();
-    openBookPage(id);
-  };
+  const openBook = useCallback(
+    (id: string) => {
+      // The Book page is a sheet over Home: put the keyboard away so it does not cover the page's actions.
+      Keyboard.dismiss();
+      openBookPage(id);
+    },
+    [openBookPage],
+  );
 
   const shown = state.status === "results" ? state.response : state.status === "loading" ? state.previous : undefined;
+  // The results fade in where the spinner was; a new search keeps the last results up while it loads, so they fade in only after a spinner.
+  const resultsShown = useRevealWhen(searchOn && shown !== undefined);
+  const resultsFade = { opacity: resultsShown };
+  const renderResult = useCallback(
+    ({ item }: { item: CatalogSearchRow }) => (
+      <Animated.View style={{ opacity: resultsShown }}>
+        <SearchResultRow row={item} onOpenBook={openBook} />
+      </Animated.View>
+    ),
+    [resultsShown, openBook],
+  );
 
   if (!searchOn) {
     return (
       <View style={[styles.screen, { paddingTop: screenTop + 2 }]}>
         <View style={styles.header}>
-          <Pressable
+          <DimPressable
             accessibilityRole="button"
             accessibilityLabel="Open Profile"
             onPress={() => router.navigate("/profile")}
@@ -227,7 +243,7 @@ export default function HomeScreen() {
             testID="home-profile"
           >
             <HomeHeader name={member} />
-          </Pressable>
+          </DimPressable>
           <NotificationBell unread={unread} onPress={() => router.push("/notifications")} />
         </View>
         <View style={styles.search}>
@@ -274,13 +290,9 @@ export default function HomeScreen() {
         <SearchModeBar value={search.query} onChangeText={search.setQuery} onSubmit={() => submit()} onCancel={closeSearch} autoFocus={focusBar} />
       </View>
 
-      <ScrollView
-        style={[styles.body, styles.modeBody]}
-        contentContainerStyle={[styles.bodyContent, styles.modeContent, { paddingBottom: screenBottom }]}
-        keyboardShouldPersistTaps="handled"
-        keyboardDismissMode="on-drag"
-        showsVerticalScrollIndicator={false}
-      >
+      {/* The controls stay above the list. Their Sort menu opens over the list, so their parent reaches the foot of the
+          screen: Android leaves a view drawn outside its parent out of the accessibility tree (see SearchControls). */}
+      <View style={[styles.body, styles.modeBody, styles.modeColumn]}>
         <SearchControls
           filters={{ ...search.filters, sort: effectiveCatalogSort(search.query, search.filters) }}
           sorts={catalogSortsFor(search.query, search.filters)}
@@ -288,37 +300,51 @@ export default function HomeScreen() {
           onOpenPublished={openPublished}
           onOpenFilters={openFilters}
         />
+        {/* Only the rows on screen and near it are drawn, however many pages Load more has added. */}
+        <FlatList
+          style={styles.modeList}
+          contentContainerStyle={[styles.modeListContent, { paddingBottom: screenBottom }]}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          showsVerticalScrollIndicator={false}
+          data={shown?.results ?? []}
+          keyExtractor={(row) => row.id}
+          renderItem={renderResult}
+          ListHeaderComponent={
+            <View style={styles.modeHeaderContent}>
+              {search.query.trim() === "" && !search.submitted ? (
+                <RecentSearches searches={recent.searches} onPick={submit} onRemove={recent.remove} onClear={recent.clear} />
+              ) : null}
 
-        {search.query.trim() === "" && !search.submitted ? (
-          <RecentSearches searches={recent.searches} onPick={submit} onRemove={recent.remove} onClear={recent.clear} />
-        ) : null}
+              {typing && search.query.trim() !== "" ? (
+                <Suggestions query={search.query} suggestions={suggestions} onTitle={openBook} onAuthor={submit} />
+              ) : null}
 
-        {typing && search.query.trim() !== "" ? (
-          <Suggestions query={search.query} suggestions={suggestions} onTitle={openBook} onAuthor={submit} />
-        ) : null}
+              {state.status === "loading" && shown === undefined ? (
+                <ActivityIndicator color={colors.primary} style={styles.spinner} testID="search-loading" />
+              ) : null}
 
-        {state.status === "loading" && shown === undefined ? (
-          <ActivityIndicator color={colors.primary} style={styles.spinner} testID="search-loading" />
-        ) : null}
+              {shown !== undefined ? (
+                <Animated.View style={resultsFade} testID="search-results">
+                  <Text style={styles.count} testID="search-count">
+                    {catalogResultCount(shown)}
+                  </Text>
+                </Animated.View>
+              ) : null}
 
-        {shown !== undefined ? (
-          // Fades in where the spinner was; a new search keeps the last results up while it loads, so it fades in only after a spinner.
-          <Reveal>
-            <View testID="search-results">
-              <Text style={styles.count} testID="search-count">
-                {catalogResultCount(shown)}
-              </Text>
-              {shown.results.map((row) => (
-                <SearchResultRow key={row.id} row={row} onOpenBook={openBook} />
-              ))}
-              {state.status === "results" && state.next !== null ? <LoadMore state={state.more} onPress={search.loadMore} /> : null}
+              {state.status === "empty" ? <NoResults query={state.query} filtered={anyFilterOn(search.filters)} onClearFilters={clearFilters} /> : null}
+              {state.status === "error" ? <SearchFailed message={state.message} onRetry={search.retry} /> : null}
             </View>
-          </Reveal>
-        ) : null}
-
-        {state.status === "empty" ? <NoResults query={state.query} filtered={anyFilterOn(search.filters)} onClearFilters={clearFilters} /> : null}
-        {state.status === "error" ? <SearchFailed message={state.message} onRetry={search.retry} /> : null}
-      </ScrollView>
+          }
+          ListFooterComponent={
+            shown !== undefined && state.status === "results" && state.next !== null ? (
+              <Animated.View style={resultsFade}>
+                <LoadMore state={state.more} onPress={search.loadMore} />
+              </Animated.View>
+            ) : undefined
+          }
+        />
+      </View>
 
       <FiltersSheet
         visible={sheet === "filters"}
@@ -342,7 +368,8 @@ export default function HomeScreen() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.white },
+  // A phone's column, centred, on a wider window (`contentColumn`).
+  screen: { flex: 1, backgroundColor: colors.white, ...contentColumn },
   header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.sm, paddingHorizontal: spacing.home },
   profile: { flexShrink: 1 },
   search: { paddingHorizontal: spacing.home, marginTop: 10 },
@@ -351,8 +378,13 @@ const styles = StyleSheet.create({
   modeBar: { paddingHorizontal: spacing.home, paddingVertical: 4 },
   body: { flex: 1, marginTop: spacing.lg },
   bodyContent: { paddingHorizontal: spacing.home, gap: spacing.md },
-  // At least the screen tall, so the Sort menu fits inside it even over one result (see SearchControls).
-  modeContent: { flexGrow: 1, paddingBottom: spacing.xl, paddingTop: CHIP_TOUCH_INSET },
+  // The column of search mode, to the foot of the screen so the Sort menu fits inside it even over one result (see SearchControls).
+  modeColumn: { paddingHorizontal: spacing.home, paddingTop: CHIP_TOUCH_INSET },
+  // The list runs to the screen's edges under the controls, so rows scroll under the edge; its content puts the gutter back.
+  // It starts below the chips' taps, which reach under them (see SearchControls), and its content keeps the screen's gap.
+  modeList: { flex: 1, marginHorizontal: -spacing.home, marginTop: CHIP_TOUCH_INSET },
+  modeListContent: { paddingHorizontal: spacing.home, paddingTop: spacing.md - CHIP_TOUCH_INSET },
+  modeHeaderContent: { gap: spacing.md },
   // The chips' taps reach above them (see SearchControls): the scroll view starts that much higher, so the chips stay where they were.
   modeBody: { marginTop: spacing.lg - CHIP_TOUCH_INSET },
   spinner: { marginTop: spacing.xl },

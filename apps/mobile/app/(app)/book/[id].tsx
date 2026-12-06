@@ -23,7 +23,8 @@ import { HoldAction } from "../../../src/holds/HoldAction";
 import { BorrowAction } from "../../../src/loans/BorrowAction";
 import { useLoans } from "../../../src/loans/useLoans";
 import { SaveAction } from "../../../src/saved-books/SaveAction";
-import { colors, fontFamily, fontSize, radii, spacing } from "../../../src/theme/tokens";
+import { colors, contentMaxWidth, fontFamily, fontSize, radii, spacing } from "../../../src/theme/tokens";
+import { DimPressable } from "../../../src/components/DimPressable";
 
 /**
  * A Book, opened from a search result or shelf: the Figma "Book detail" sheet
@@ -113,7 +114,7 @@ export default function BookScreen() {
           (leaveToRef.current ?? closeRef.current)();
           return;
         }
-        Animated.timing(sheetTop, { toValue: b.closedTop, duration: 180, useNativeDriver: false }).start(() => {
+        Animated.timing(sheetTop, { toValue: b.closedTop, duration: 180, useNativeDriver: true }).start(() => {
           (leaveToRef.current ?? closeRef.current)();
         });
         return;
@@ -122,7 +123,7 @@ export default function BookScreen() {
       positionRef.current = next;
       const toValue = next === "expanded" ? b.fullTop : b.defaultTop;
       if (reducedRef.current) sheetTop.setValue(toValue);
-      else Animated.spring(sheetTop, { toValue, useNativeDriver: false, bounciness: 3, speed: 16 }).start();
+      else Animated.spring(sheetTop, { toValue, useNativeDriver: true, bounciness: 3, speed: 16 }).start();
     },
     [sheetTop],
   );
@@ -146,7 +147,7 @@ export default function BookScreen() {
   // The screen slides up with the sheet; the dimming waits until it is nearly there, so it never slides.
   const scrimIn = useRef(new Animated.Value(0)).current;
   useEffect(() => {
-    Animated.timing(scrimIn, { toValue: 1, duration: 220, delay: 180, useNativeDriver: false }).start();
+    Animated.timing(scrimIn, { toValue: 1, duration: 220, delay: 180, useNativeDriver: true }).start();
   }, [scrimIn]);
   const scrimOpacity = Animated.multiply(
     scrimIn,
@@ -190,9 +191,13 @@ export default function BookScreen() {
   const handlePan = useRef(makeDragResponder((dx, dy) => Math.abs(dy) > 8 && Math.abs(dy) > Math.abs(dx))).current;
   const bodyPan = useRef(makeDragResponder((dx, dy) => scrollY.current <= 1 && dy > 10 && Math.abs(dy) > Math.abs(dx))).current;
 
+  // The sheet is the window's full height and slides on the native thread (translateY): nothing is laid out again while it
+  // moves. When expanded it squares its corners and moves its contents below the status bar.
   const span = Math.max(1, bounds.defaultTop);
-  const topRadius = sheetTop.interpolate({ inputRange: [0, span], outputRange: [0, radii.sheet], extrapolate: "clamp" });
-  const topInsetPadding = sheetTop.interpolate({ inputRange: [0, span], outputRange: [insets.top, 0], extrapolate: "clamp" });
+  const statusBarShift = sheetTop.interpolate({ inputRange: [0, span], outputRange: [insets.top, 0], extrapolate: "clamp" });
+  // How much of the sheet is below the window where it rests (its lower part at the default height, the status bar's shift
+  // when expanded): the page scrolls that much further, so its end can still be read. It changes only when the sheet snaps.
+  const hiddenBelow = position === "expanded" ? insets.top : bounds.defaultTop;
 
   return (
     <View style={styles.screen}>
@@ -204,99 +209,104 @@ export default function BookScreen() {
       <Animated.View
         style={[
           styles.sheet,
-          { top: sheetTop, borderTopLeftRadius: topRadius, borderTopRightRadius: topRadius },
+          position === "expanded" && styles.sheetExpanded,
+          { transform: [{ translateY: sheetTop }] },
         ]}
         testID="book-sheet"
       >
-        <Animated.View style={[styles.handleArea, { paddingTop: topInsetPadding }]} {...handlePan.panHandlers} testID="book-grabber">
-          <View style={styles.grabber} />
-          <View style={styles.top}>
-            {state.status === "loaded" ? (
-              <SaveAction
-                bookId={state.book.id}
-                accountType={member.accountType}
-                initiallySaved={state.saved}
-                onMessage={showMessage}
-                onSaved={() => void refresh()}
-                offline={state.offline !== undefined}
-              />
-            ) : null}
-            <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={dismiss} hitSlop={8} testID="book-close">
-              <CloseIcon />
-            </Pressable>
+        <Animated.View style={[styles.contents, { transform: [{ translateY: statusBarShift }] }]}>
+          <View style={styles.handleArea} {...handlePan.panHandlers} testID="book-grabber">
+            <View style={styles.grabber} />
+            <View style={styles.top}>
+              {state.status === "loaded" ? (
+                <SaveAction
+                  bookId={state.book.id}
+                  accountType={member.accountType}
+                  initiallySaved={state.saved}
+                  onMessage={showMessage}
+                  onSaved={() => void refresh()}
+                  offline={state.offline !== undefined}
+                />
+              ) : null}
+              <DimPressable accessibilityRole="button" accessibilityLabel="Close" onPress={dismiss} hitSlop={8} testID="book-close">
+                <CloseIcon />
+              </DimPressable>
+            </View>
+          </View>
+          <View style={styles.body} {...bodyPan.panHandlers}>
+            <ScrollView
+              contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.xl + hiddenBelow }]}
+              onScroll={(event) => {
+                scrollY.current = event.nativeEvent.contentOffset.y;
+              }}
+              scrollEventThrottle={16}
+              showsVerticalScrollIndicator={false}
+            >
+              {state.status === "loading" ? <ActivityIndicator color={colors.primary} style={styles.spinner} testID="book-loading" /> : null}
+              <OfflineStrip state={state} testID="book-offline" />
+              {state.status === "summary" ? <OfflineBookSummary summary={state.summary} onRetry={retry} /> : null}
+              {state.status === "loaded" ? (
+                <>
+                  {/* Fades in where the spinner was (Motion: reveal), with the page's own gap between its parts. */}
+                  <Reveal style={styles.parts}>
+                    <BookInfo
+                      book={state.book}
+                      accountType={member.accountType}
+                      onAuthor={(author) => leaveToSearch({ author })}
+                      onSubject={(subject) => leaveToSearch({ subject })}
+                      onCopyCitation={() => setCiting(true)}
+                    />
+                    <BorrowAction book={state.book} accountType={member.accountType} goodStanding={goodStanding} loans={loans} />
+                    <HoldAction book={state.book} accountType={member.accountType} goodStanding={goodStanding} loans={loans} onPlaced={() => void refresh()} />
+                    <OtherEditions editions={state.book.otherEditions} onOpen={(other) => router.replace({ pathname: "/book/[id]", params: { id: other } })} />
+                  </Reveal>
+                  <CitationSheet
+                    book={state.book}
+                    visible={citing}
+                    onClose={() => setCiting(false)}
+                    onPick={(style, text) => {
+                      setCiting(false);
+                      void copy(text, `${CITATION_STYLE_LABELS[style]} citation copied`);
+                    }}
+                  />
+                </>
+              ) : null}
+              {state.status === "missing" ? (
+                <View style={styles.message} testID="book-missing">
+                  <Text style={styles.messageTitle} accessibilityRole="header">
+                    Book not found
+                  </Text>
+                  <Text style={styles.messageBody}>{state.message}</Text>
+                  <Button label="Back to search" radius={radii.formButton} onPress={dismiss} testID="book-missing-back" />
+                </View>
+              ) : null}
+              {state.status === "error" ? (
+                <View style={[styles.message, styles.failed]} testID="book-error">
+                  <Text style={[styles.messageTitle, styles.failedTitle]} accessibilityRole="alert">
+                    This Book did not open
+                  </Text>
+                  <Text style={styles.messageBody}>{state.message}</Text>
+                  <Button label="Try again" radius={radii.formButton} onPress={retry} testID="book-retry" />
+                </View>
+              ) : null}
+            </ScrollView>
           </View>
         </Animated.View>
-        <View style={styles.body} {...bodyPan.panHandlers}>
-          <ScrollView
-            contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.xl }]}
-            onScroll={(event) => {
-              scrollY.current = event.nativeEvent.contentOffset.y;
-            }}
-            scrollEventThrottle={16}
-            showsVerticalScrollIndicator={false}
-          >
-            {state.status === "loading" ? <ActivityIndicator color={colors.primary} style={styles.spinner} testID="book-loading" /> : null}
-            <OfflineStrip state={state} testID="book-offline" />
-            {state.status === "summary" ? <OfflineBookSummary summary={state.summary} onRetry={retry} /> : null}
-            {state.status === "loaded" ? (
-              <>
-                {/* Fades in where the spinner was (Motion: reveal), with the page's own gap between its parts. */}
-                <Reveal style={styles.parts}>
-                  <BookInfo
-                    book={state.book}
-                    accountType={member.accountType}
-                    onAuthor={(author) => leaveToSearch({ author })}
-                    onSubject={(subject) => leaveToSearch({ subject })}
-                    onCopyCitation={() => setCiting(true)}
-                  />
-                  <BorrowAction book={state.book} accountType={member.accountType} goodStanding={goodStanding} loans={loans} />
-                  <HoldAction book={state.book} accountType={member.accountType} goodStanding={goodStanding} loans={loans} onPlaced={() => void refresh()} />
-                  <OtherEditions editions={state.book.otherEditions} onOpen={(other) => router.replace({ pathname: "/book/[id]", params: { id: other } })} />
-                </Reveal>
-                <CitationSheet
-                  book={state.book}
-                  visible={citing}
-                  onClose={() => setCiting(false)}
-                  onPick={(style, text) => {
-                    setCiting(false);
-                    void copy(text, `${CITATION_STYLE_LABELS[style]} citation copied`);
-                  }}
-                />
-              </>
-            ) : null}
-            {state.status === "missing" ? (
-              <View style={styles.message} testID="book-missing">
-                <Text style={styles.messageTitle} accessibilityRole="header">
-                  Book not found
-                </Text>
-                <Text style={styles.messageBody}>{state.message}</Text>
-                <Button label="Back to search" radius={radii.formButton} onPress={dismiss} testID="book-missing-back" />
-              </View>
-            ) : null}
-            {state.status === "error" ? (
-              <View style={[styles.message, styles.failed]} testID="book-error">
-                <Text style={[styles.messageTitle, styles.failedTitle]} accessibilityRole="alert">
-                  This Book did not open
-                </Text>
-                <Text style={styles.messageBody}>{state.message}</Text>
-                <Button label="Try again" radius={radii.formButton} onPress={retry} testID="book-retry" />
-              </View>
-            ) : null}
-          </ScrollView>
-        </View>
       </Animated.View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1 },
+  // Centres the sheet in a window wider than its column.
+  screen: { flex: 1, alignItems: "center" },
   scrim: { backgroundColor: colors.sheetScrim },
   sheet: {
     position: "absolute",
-    left: 0,
-    right: 0,
+    top: 0,
     bottom: 0,
+    width: "100%",
+    maxWidth: contentMaxWidth,
     backgroundColor: colors.white,
     elevation: 24,
     shadowColor: colors.shadow,
@@ -304,7 +314,11 @@ const styles = StyleSheet.create({
     shadowRadius: 27,
     shadowOffset: { width: 9, height: 4 },
     overflow: "hidden",
+    borderTopLeftRadius: radii.sheet,
+    borderTopRightRadius: radii.sheet,
   },
+  sheetExpanded: { borderTopLeftRadius: 0, borderTopRightRadius: 0 },
+  contents: { flex: 1 },
   handleArea: { backgroundColor: colors.white },
   grabber: { alignSelf: "center", marginTop: 10, width: 56, height: 10, borderRadius: radii.grabber, backgroundColor: colors.grabber },
   // Save and the close button share the row under the grabber (Save alone at the top right in the approved preview).

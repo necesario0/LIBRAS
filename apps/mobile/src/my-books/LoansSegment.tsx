@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, StyleSheet, Text, TextInput, View } from "react-native";
 import { RETURNED_SEARCH_THRESHOLD, isCurrentLoan, returnedHistoryOpensExpanded, searchReturnedLoans } from "@libras/shared";
 import type { Loan } from "@libras/shared";
 import { useAuth } from "../auth/AuthContext";
@@ -16,6 +16,7 @@ import { colors, controlHeight, fontFamily, fontSize, lineHeightFor, minTouchTar
 import { EmptyState } from "./EmptyState";
 import { panelStyles as styles } from "./panelStyles";
 import { Reveal } from "../components/Reveal";
+import { DimPressable } from "../components/DimPressable";
 
 /**
  * The Loans segment of My Books (the Tier 2 My Loans screen): the Copies the
@@ -115,7 +116,7 @@ export function LoansSegment({ state, reload }: { state: LoansState; reload: () 
 
           {past.length > 0 ? (
             <View testID="loans-past">
-              <Pressable
+              <DimPressable
                 accessibilityRole="button"
                 accessibilityState={{ expanded }}
                 accessibilityHint={expanded ? "Hides your returned books" : "Shows your returned books"}
@@ -127,7 +128,7 @@ export function LoansSegment({ state, reload }: { state: LoansState; reload: () 
                 <View style={expanded ? returned.chevronOpen : undefined}>
                   <ChevronDownIcon color={colors.textMuted} size={16} />
                 </View>
-              </Pressable>
+              </DimPressable>
 
               {expanded && searchable ? (
                 <View style={returned.field}>
@@ -145,7 +146,7 @@ export function LoansSegment({ state, reload }: { state: LoansState; reload: () 
                     testID="loans-past-search"
                   />
                   {returnedQuery !== "" ? (
-                    <Pressable
+                    <DimPressable
                       accessibilityRole="button"
                       accessibilityLabel="Clear"
                       onPress={() => setReturnedQuery("")}
@@ -153,7 +154,7 @@ export function LoansSegment({ state, reload }: { state: LoansState; reload: () 
                       testID="loans-past-search-clear"
                     >
                       <ClearFieldIcon color={colors.clearField} size={18} />
-                    </Pressable>
+                    </DimPressable>
                   ) : null}
                 </View>
               ) : null}

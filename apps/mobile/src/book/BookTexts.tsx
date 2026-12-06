@@ -1,10 +1,12 @@
 import { useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import type { TextLayoutEvent } from "react-native";
 import { contentsChapters } from "@libras/shared";
 import type { BookDetail } from "@libras/shared";
 import { ChevronBackIcon } from "../components/icons";
+import { TextLink } from "../components/TextLink";
 import { colors, fontFamily, fontSize, spacing } from "../theme/tokens";
+import { DimPressable } from "../components/DimPressable";
 
 /** The summary shows this many lines before "Read more". */
 export const SUMMARY_LINES = 4;
@@ -36,16 +38,15 @@ function Summary({ summary }: { summary: string }) {
         {summary}
       </Text>
       {overflows ? (
-        <Pressable
+        <TextLink
           accessibilityRole="button"
           accessibilityState={{ expanded }}
+          label={expanded ? "Show less" : "Read more"}
           onPress={() => setExpanded(!expanded)}
-          hitSlop={8}
+          textStyle={styles.toggleText}
           style={styles.toggle}
           testID="book-summary-toggle"
-        >
-          <Text style={styles.toggleText}>{expanded ? "Show less" : "Read more"}</Text>
-        </Pressable>
+        />
       ) : null}
     </View>
   );
@@ -59,7 +60,7 @@ function Contents({ contents }: { contents: string }) {
 
   return (
     <View style={styles.section} testID="book-contents">
-      <Pressable
+      <DimPressable
         accessibilityRole="button"
         accessibilityLabel="Contents"
         accessibilityState={{ expanded: open }}
@@ -70,7 +71,7 @@ function Contents({ contents }: { contents: string }) {
       >
         <Text style={styles.heading}>Contents</Text>
         <ChevronBackIcon rotate={open ? 90 : 270} />
-      </Pressable>
+      </DimPressable>
       {open ? (
         <View style={styles.chapters} testID="book-contents-list">
           {chapters.map((chapter, index) => (
@@ -108,7 +109,7 @@ const styles = StyleSheet.create({
   body: { fontFamily: fontFamily.regular, fontSize: fontSize.label, lineHeight: 20, letterSpacing: -0.4, color: colors.textBody },
   // Same width and text as the visible summary, taken out of the layout and never seen or read.
   measure: { position: "absolute", left: 0, right: 0, opacity: 0 },
-  toggle: { alignSelf: "flex-start", minHeight: 24, justifyContent: "center" },
+  toggle: { alignSelf: "flex-start" },
   toggleText: { fontFamily: fontFamily.medium, fontSize: fontSize.label, lineHeight: 20, color: colors.primary },
   contentsRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", minHeight: 32 },
   chapters: { gap: spacing.sm },

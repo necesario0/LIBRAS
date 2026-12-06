@@ -2,12 +2,13 @@ import { CATALOG_SORTS, CATALOG_SORT_LABELS, activeFilterCount, publishedFilterL
 import type { CatalogSearchFilters, CatalogSort } from "@libras/shared";
 import { useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Animated, BackHandler, Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { Animated, BackHandler, Platform, StyleSheet, Text, View } from "react-native";
 import { CHIP_HEIGHT, Chip } from "../components/Chip";
 import { CalendarIcon, CheckIcon, ChevronDownIcon, CrossIcon, SlidersIcon, SortIcon } from "../components/OutlineIcons";
 import { useReducedMotion } from "../hooks/useReducedMotion";
 import { animate, menuMotion } from "../theme/motion";
 import { colors, fontFamily, fontSize, minTouchTarget, popupMenuShadow, radii, spacing } from "../theme/tokens";
+import { DimPressable } from "../components/DimPressable";
 
 export { CHIP_TOUCH_INSET } from "../components/Chip";
 
@@ -19,12 +20,12 @@ const FILTER_CHIP_HEIGHT = 28;
 /** One filter that is on, under the controls: tapping it turns that filter off. */
 function FilterChip({ label, onRemove, testID }: { label: string; onRemove: () => void; testID: string }) {
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={`Remove ${label}`} onPress={onRemove} style={styles.filterChipTarget} testID={testID}>
+    <DimPressable accessibilityRole="button" accessibilityLabel={`Remove ${label}`} onPress={onRemove} style={styles.filterChipTarget} testID={testID}>
       <View style={styles.filterChip}>
         <Text style={styles.filterChipText}>{label}</Text>
         <CrossIcon color={colors.primary} size={14} />
       </View>
-    </Pressable>
+    </DimPressable>
   );
 }
 
@@ -208,7 +209,7 @@ export function SearchControls({
           {sorts.map((sort) => {
             const chosen = sort === filters.sort;
             return (
-              <Pressable
+              <DimPressable
                 key={sort}
                 accessibilityRole="menuitem"
                 accessibilityState={{ checked: chosen }}
@@ -218,7 +219,7 @@ export function SearchControls({
               >
                 <Text style={styles.optionText}>{CATALOG_SORT_LABELS[sort]}</Text>
                 {chosen ? <CheckIcon color={colors.black} size={18} /> : null}
-              </Pressable>
+              </DimPressable>
             );
           })}
         </Animated.View>

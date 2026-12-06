@@ -1,11 +1,11 @@
 import type { BottomTabBarProps } from "expo-router/js-tabs";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { Animated, Keyboard, StyleSheet, Text, View } from "react-native";
+import { Animated, Keyboard, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useReducedMotion } from "../hooks/useReducedMotion";
 import { animate, tabBarMotion, tabFocusMotion } from "../theme/motion";
-import { colors, fontFamily, fontSize, radii, spacing, tabBar, tabBarShadow } from "../theme/tokens";
+import { colors, contentMaxWidth, fontFamily, fontSize, radii, spacing, tabBar, tabBarShadow } from "../theme/tokens";
 import { useTabBarHidden } from "./TabBarVisibility";
 import { DimPressable } from "../components/DimPressable";
 
@@ -69,6 +69,9 @@ function TabIcon({ focused, children }: { focused: boolean; children: ReactNode 
  * as before; while it fades out it takes no touches and TalkBack skips it.
  */
 export function FloatingTabBar({ state, descriptors, emitter, navigateToTab }: BottomTabBarProps) {
+  // As wide as the screens' column (`contentMaxWidth`), centred, on a window wider than a phone.
+  const { width } = useWindowDimensions();
+  const side = tabBar.side + Math.max(0, (width - contentMaxWidth) / 2);
   const bottom = useBarBottom();
   const keyboardShown = useKeyboardShown();
   const hidden = useTabBarHidden();
@@ -103,7 +106,7 @@ export function FloatingTabBar({ state, descriptors, emitter, navigateToTab }: B
         <View style={[styles.backdropSolid, { height: bottom + Math.round(tabBar.height * 0.55) }]} />
       </Animated.View>
       <Animated.View
-        style={[styles.bar, { bottom, opacity: shown, transform: [{ translateY }] }]}
+        style={[styles.bar, { bottom, left: side, right: side, opacity: shown, transform: [{ translateY }] }]}
         pointerEvents={isHidden ? "none" : "auto"}
         importantForAccessibility={isHidden ? "no-hide-descendants" : "auto"}
         accessibilityRole="tablist"
@@ -164,8 +167,6 @@ const styles = StyleSheet.create({
   },
   bar: {
     position: "absolute",
-    left: tabBar.side,
-    right: tabBar.side,
     height: tabBar.height,
     flexDirection: "row",
     borderRadius: radii.tabBar,

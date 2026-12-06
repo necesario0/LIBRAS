@@ -2,10 +2,12 @@ import { useLayoutEffect, useRef } from "react";
 import { Animated, Pressable, StyleSheet, View } from "react-native";
 import { useReducedMotion } from "../hooks/useReducedMotion";
 import { animate, switchMotion } from "../theme/motion";
-import { colors, radii, switchKnobShadow } from "../theme/tokens";
+import { colors, minTouchTarget, radii, switchKnobShadow } from "../theme/tokens";
 
 /** How far the knob travels from off to on: the track's inner width less the knob. */
 const KNOB_TRAVEL = 18;
+/** The drawn track. */
+const TRACK = { width: 46, height: 28 };
 
 /**
  * The on and off switch of the approved preview, drawn only (46 by 28, a white
@@ -48,7 +50,7 @@ export function Toggle({ on, onPress, label, testID }: { on: boolean; onPress: (
       accessibilityLabel={label}
       accessibilityState={{ checked: on }}
       onPress={onPress}
-      hitSlop={8}
+      style={styles.target}
       testID={testID}
     >
       <SwitchTrack on={on} />
@@ -57,7 +59,16 @@ export function Toggle({ on, onPress, label, testID }: { on: boolean; onPress: (
 }
 
 const styles = StyleSheet.create({
-  track: { width: 46, height: 28, borderRadius: radii.switch, backgroundColor: colors.border, padding: 3 },
+  // 48 dp to tap around the drawn track, spilling over the space around it.
+  target: {
+    minWidth: minTouchTarget,
+    minHeight: minTouchTarget,
+    alignItems: "center",
+    justifyContent: "center",
+    marginVertical: -(minTouchTarget - TRACK.height) / 2,
+    marginHorizontal: -(minTouchTarget - TRACK.width) / 2,
+  },
+  track: { ...TRACK, borderRadius: radii.switch, backgroundColor: colors.border, padding: 3 },
   trackOn: { ...StyleSheet.absoluteFill, borderRadius: radii.switch, backgroundColor: colors.primary },
   knob: { width: 22, height: 22, borderRadius: radii.switchKnob, backgroundColor: colors.white, boxShadow: switchKnobShadow },
 });

@@ -123,7 +123,6 @@ export const fontFamily = {
   medium: "Montserrat_500Medium",
   semiBold: "Montserrat_600SemiBold",
   bold: "Montserrat_700Bold",
-  extraLight: "Montserrat_200ExtraLight",
   /** The Book page's call number and its label (Figma: IBM Plex Mono and Roboto Mono). */
   monoLabel: "IBMPlexMono_400Regular",
   mono: "RobotoMono_400Regular",
@@ -153,18 +152,19 @@ export const fontSize = {
   caption: 12,
   /** The tags of the Book page: edition, year and availability (approved Tier 3 preview). */
   tag: 11,
-  /** Search mode (approved Tier 3 preview): the list label, the text link, a list row and the empty state heading. */
-  listLabel: 10.5,
+  /**
+   * Search mode (approved Tier 3 preview): the list label, the text link, a list row and the empty state heading.
+   * The list label is 11, not the preview's 10.5: no text in the app is smaller than 11 sp.
+   */
+  listLabel: 11,
   action: 12.5,
   listRow: 14.5,
   emptyTitle: 17,
   /** Search results (approved Tier 3 preview): the count line and "Also in N older editions", then a result's year line. */
   resultNote: 11.5,
   resultMeta: 11,
-  /** The LC classes next to a Subject in the Filters sheet. */
-  lcClasses: 9.5,
-  /** The line under the greeting on Home. */
-  micro: 10,
+  /** A shelf Book's author on Home: 11, the smallest text in the app (10 in the preview). */
+  micro: 11,
 } as const;
 
 /**
@@ -298,6 +298,16 @@ export const controlHeight = 44;
  * such as a chip or a text link, keeps its look and gets this much room around it.
  */
 export const minTouchTarget = 48;
+
+/**
+ * The widest the app's content is drawn: on a window wider than a phone (Android 16
+ * ignores the portrait lock at 600 dp and wider: tablets, foldables, desktop windows),
+ * tab screens and sheets keep a phone's column, centred, instead of stretching.
+ */
+export const contentMaxWidth = 600;
+
+/** The style of a screen or sheet that keeps to `contentMaxWidth`, centred in a wider window. */
+export const contentColumn = { width: "100%", maxWidth: contentMaxWidth, alignSelf: "center" } as const;
 
 /** Height of a password field (Figma 926:14350). */
 export const passwordFieldHeight = 48;

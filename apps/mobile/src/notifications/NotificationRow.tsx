@@ -36,10 +36,13 @@ interface NotificationRowProps {
 /**
  * One Notification (the My Books list rows, with a Settings icon): the kind's
  * icon in a ring, the title, how long ago, the line, and a blue dot while it is
- * unread. Tapping it opens what it is about.
+ * unread. Tapping it opens what it is about. An Announcement leads with its own
+ * title, which the API sends as the line, and says "New from the library" under
+ * it, so the list can be scanned by what each one is about.
  */
 export function NotificationRow({ notification, now, onOpen }: NotificationRowProps) {
-  const { title, body, read, kind } = notification;
+  const { read, kind } = notification;
+  const [title, body] = kind === "announcement" ? [notification.body, notification.title] : [notification.title, notification.body];
   const age = notificationAge(notification.at, now);
   return (
     <Pressable
