@@ -145,14 +145,18 @@ Members download the app from GitHub Releases (ADR 0014). The newest APK is alwa
 
 https://github.com/necesario0/LIBRAS/releases/latest/download/libras.apk
 
-Use that link for QR codes: it follows each new release. To cut a release, tag a commit on `main` and push the tag:
+Use that link for QR codes: it follows each new release.
+
+To cut a release, merge the release PR (ADR 0015). The Release PR workflow (`.github/workflows/release-please.yml`) keeps one open on `main`, titled like "chore(main): release 1.2.0": every push to `main` updates its version and its `CHANGELOG.md` entry from the commit messages since the last release (`feat` moves the minor version, `fix` the patch version; commits that touch only `apps/api`, `apps/web`, `supabase` or `benchmarks` do not count). Merging it tags the merge commit and creates the GitHub Release as a draft, and the same workflow runs the APK build below, which publishes the release once `libras.apk` is attached. Without the `RELEASE_PLEASE_TOKEN` secret (see the workflow's header), the workflow token opens the PR, which needs "Allow GitHub Actions to create and approve pull requests" in Settings > Actions > General, and the release PR then shows no CI checks: merge it with the admin bypass.
+
+A tag pushed by hand still releases, for a rebuild or an exception:
 
 ```bash
 git tag v1.2.0
 git push origin v1.2.0
 ```
 
-`.github/workflows/release-apk.yml` then builds the hosted APK with `npm run build:apk:hosted` on an Ubuntu runner (about 20 minutes) and attaches `libras.apk` and `libras.apk.sha256` to the `v1.2.0` GitHub Release, which it creates or updates and marks latest. The release notes give the version, the commit, the API host, the signing key and the CPU architectures. The tag must be `vMAJOR.MINOR.PATCH`: `v1.2.0` becomes versionName `1.2.0` and versionCode 1002000 (`config/release.ts`), so every release installs over the one before. To rebuild a release, delete the tag and push it again, or re-run the workflow run.
+Either way, `.github/workflows/release-apk.yml` builds the hosted APK with `npm run build:apk:hosted` on an Ubuntu runner (about 20 minutes) and attaches `libras.apk` and `libras.apk.sha256` to the `v1.2.0` GitHub Release, which it creates or updates and marks latest. The release notes give the version, the commit, the API host, the signing key and the CPU architectures. The tag must be `vMAJOR.MINOR.PATCH`: `v1.2.0` becomes versionName `1.2.0` and versionCode 1002000 (`config/release.ts`), so every release installs over the one before. To rebuild a release, delete the tag and push it again, or re-run the workflow run.
 
 To try the build without publishing, open Actions > Release APK > Run workflow. It builds the same APK (version 0.1.0) and keeps it as the run's `libras-apk` artifact for 30 days.
 

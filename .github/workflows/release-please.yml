@@ -1,0 +1,81 @@
+name: Release PR
+
+# Keeps a release PR open on main (release-please, ADR 0015). Each push to main updates it with the
+# next app version and a CHANGELOG.md entry built from the Conventional Commit messages since the
+# last release. Merging that PR tags the merge commit (vMAJOR.MINOR.PATCH), creates the GitHub Release
+# as a draft with the changelog, and then this workflow builds the APK with release-apk.yml, which
+# attaches libras.apk and publishes the release as latest. Nothing reaches Members until the owner
+# merges a release PR.
+#
+# Commits that touch only apps/api, apps/web, supabase or benchmarks do not change the app, so they
+# do not move its version (release-please-config.json).
+#
+# Needs Settings > Actions > General > Workflow permissions > "Allow GitHub Actions to create and
+# approve pull requests" when it runs with the workflow token (no RELEASE_PLEASE_TOKEN); without that
+# setting the release PR cannot be opened.
+#
+# Optional secret RELEASE_PLEASE_TOKEN: a fine-grained personal access token for this repository
+# (Contents and Pull requests: read and write). With it, the release PR runs CI like any other PR,
+# and the tag starts release-apk.yml on its own (push of a v* tag), so this workflow does not call
+# it. Without it, the workflow token is used: GitHub runs no workflows for its PRs and tags, so the
+# release PR shows no checks (merge it with the admin bypass) and this workflow calls the APK build.
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-please
+  cancel-in-progress: false
+
+jobs:
+  release-please:
+    name: Update the release PR, or tag a merged one
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+    outputs:
+      release_created: ${{ steps.release.outputs.release_created }}
+      tag_name: ${{ steps.release.outputs.tag_name }}
+      own_token: ${{ steps.token.outputs.own }}
+    steps:
+      - id: release
+        uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
+        with:
+          token: ${{ secrets.RELEASE_PLEASE_TOKEN || github.token }}
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+
+      - name: Note which token tagged the release
+        id: token
+        env:
+          OWN_TOKEN: ${{ secrets.RELEASE_PLEASE_TOKEN != '' }}
+        run: echo "own=$OWN_TOKEN" >> "$GITHUB_OUTPUT"
+
+  apk:
+    name: Build and publish the APK
+    needs: release-please
+    # With RELEASE_PLEASE_TOKEN the tag push starts release-apk.yml by itself; calling it here too would build twice.
+    if: needs.release-please.outputs.release_created == 'true' && needs.release-please.outputs.own_token != 'true'
+    permissions:
+      contents: write
+    uses: ./.github/workflows/release-apk.yml
+    with:
+      tag: ${{ needs.release-please.outputs.tag_name }}
+    # Only what the APK build reads, never every repository secret.
+    secrets:
+      EXPO_PUBLIC_API_URL: ${{ secrets.EXPO_PUBLIC_API_URL }}
+      EXPO_PROJECT_ID: ${{ secrets.EXPO_PROJECT_ID }}
+      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+      GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}

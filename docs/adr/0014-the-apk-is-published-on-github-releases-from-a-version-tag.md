@@ -1,6 +1,6 @@
 # 0014: The APK is published on GitHub Releases from a version tag
 
-**Status:** Accepted
+**Status:** Accepted, extended by ADR 0015 (the tag now comes from merging a release PR)
 **Date:** 2026-12-05
 
 Members install the app as an Android APK (ADR 0002). Until now the owner built it on a laptop with `npm run build:apk:hosted` (about 25 minutes) and shared the file by hand. From now on a GitHub Actions workflow, `.github/workflows/release-apk.yml`, builds it when a version tag is pushed (`git tag v1.2.0 && git push origin v1.2.0`) and attaches it as `libras.apk` to that tag's GitHub Release, marked latest. The link `https://github.com/necesario0/LIBRAS/releases/latest/download/libras.apk` always serves the newest one, so a QR code printed once stays valid.
