@@ -290,60 +290,61 @@ export default function HomeScreen() {
         <SearchModeBar value={search.query} onChangeText={search.setQuery} onSubmit={() => submit()} onCancel={closeSearch} autoFocus={focusBar} />
       </View>
 
-      {/* Only the rows on screen and near it are drawn, however many pages Load more has added. */}
-      <FlatList
-        style={[styles.body, styles.modeBody]}
-        contentContainerStyle={[styles.modeList, { paddingBottom: screenBottom }]}
-        keyboardShouldPersistTaps="handled"
-        keyboardDismissMode="on-drag"
-        showsVerticalScrollIndicator={false}
-        data={shown?.results ?? []}
-        keyExtractor={(row) => row.id}
-        renderItem={renderResult}
-        // Above the rows, so the Sort menu opens over them.
-        ListHeaderComponentStyle={styles.modeHeader}
-        ListHeaderComponent={
-          <View style={styles.modeHeaderContent}>
-            <SearchControls
-              filters={{ ...search.filters, sort: effectiveCatalogSort(search.query, search.filters) }}
-              sorts={catalogSortsFor(search.query, search.filters)}
-              onChange={search.setFilters}
-              onOpenPublished={openPublished}
-              onOpenFilters={openFilters}
-            />
+      {/* The controls stay above the list. Their Sort menu opens over the list, so their parent reaches the foot of the
+          screen: Android leaves a view drawn outside its parent out of the accessibility tree (see SearchControls). */}
+      <View style={[styles.body, styles.modeBody, styles.modeColumn]}>
+        <SearchControls
+          filters={{ ...search.filters, sort: effectiveCatalogSort(search.query, search.filters) }}
+          sorts={catalogSortsFor(search.query, search.filters)}
+          onChange={search.setFilters}
+          onOpenPublished={openPublished}
+          onOpenFilters={openFilters}
+        />
+        {/* Only the rows on screen and near it are drawn, however many pages Load more has added. */}
+        <FlatList
+          style={styles.modeList}
+          contentContainerStyle={[styles.modeListContent, { paddingBottom: screenBottom }]}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          showsVerticalScrollIndicator={false}
+          data={shown?.results ?? []}
+          keyExtractor={(row) => row.id}
+          renderItem={renderResult}
+          ListHeaderComponent={
+            <View style={styles.modeHeaderContent}>
+              {search.query.trim() === "" && !search.submitted ? (
+                <RecentSearches searches={recent.searches} onPick={submit} onRemove={recent.remove} onClear={recent.clear} />
+              ) : null}
 
-            {search.query.trim() === "" && !search.submitted ? (
-              <RecentSearches searches={recent.searches} onPick={submit} onRemove={recent.remove} onClear={recent.clear} />
-            ) : null}
+              {typing && search.query.trim() !== "" ? (
+                <Suggestions query={search.query} suggestions={suggestions} onTitle={openBook} onAuthor={submit} />
+              ) : null}
 
-            {typing && search.query.trim() !== "" ? (
-              <Suggestions query={search.query} suggestions={suggestions} onTitle={openBook} onAuthor={submit} />
-            ) : null}
+              {state.status === "loading" && shown === undefined ? (
+                <ActivityIndicator color={colors.primary} style={styles.spinner} testID="search-loading" />
+              ) : null}
 
-            {state.status === "loading" && shown === undefined ? (
-              <ActivityIndicator color={colors.primary} style={styles.spinner} testID="search-loading" />
-            ) : null}
+              {shown !== undefined ? (
+                <Animated.View style={resultsFade} testID="search-results">
+                  <Text style={styles.count} testID="search-count">
+                    {catalogResultCount(shown)}
+                  </Text>
+                </Animated.View>
+              ) : null}
 
-            {shown !== undefined ? (
-              <Animated.View style={resultsFade} testID="search-results">
-                <Text style={styles.count} testID="search-count">
-                  {catalogResultCount(shown)}
-                </Text>
+              {state.status === "empty" ? <NoResults query={state.query} filtered={anyFilterOn(search.filters)} onClearFilters={clearFilters} /> : null}
+              {state.status === "error" ? <SearchFailed message={state.message} onRetry={search.retry} /> : null}
+            </View>
+          }
+          ListFooterComponent={
+            shown !== undefined && state.status === "results" && state.next !== null ? (
+              <Animated.View style={resultsFade}>
+                <LoadMore state={state.more} onPress={search.loadMore} />
               </Animated.View>
-            ) : null}
-
-            {state.status === "empty" ? <NoResults query={state.query} filtered={anyFilterOn(search.filters)} onClearFilters={clearFilters} /> : null}
-            {state.status === "error" ? <SearchFailed message={state.message} onRetry={search.retry} /> : null}
-          </View>
-        }
-        ListFooterComponent={
-          shown !== undefined && state.status === "results" && state.next !== null ? (
-            <Animated.View style={resultsFade}>
-              <LoadMore state={state.more} onPress={search.loadMore} />
-            </Animated.View>
-          ) : undefined
-        }
-      />
+            ) : undefined
+          }
+        />
+      </View>
 
       <FiltersSheet
         visible={sheet === "filters"}
@@ -377,9 +378,12 @@ const styles = StyleSheet.create({
   modeBar: { paddingHorizontal: spacing.home, paddingVertical: 4 },
   body: { flex: 1, marginTop: spacing.lg },
   bodyContent: { paddingHorizontal: spacing.home, gap: spacing.md },
-  // At least the screen tall, so the Sort menu fits inside it even over one result (see SearchControls).
-  modeList: { flexGrow: 1, paddingHorizontal: spacing.home, paddingTop: CHIP_TOUCH_INSET },
-  modeHeader: { zIndex: 1 },
+  // The column of search mode, to the foot of the screen so the Sort menu fits inside it even over one result (see SearchControls).
+  modeColumn: { paddingHorizontal: spacing.home, paddingTop: CHIP_TOUCH_INSET },
+  // The list runs to the screen's edges under the controls, so rows scroll under the edge; its content puts the gutter back.
+  // It starts below the chips' taps, which reach under them (see SearchControls), and its content keeps the screen's gap.
+  modeList: { flex: 1, marginHorizontal: -spacing.home, marginTop: CHIP_TOUCH_INSET },
+  modeListContent: { paddingHorizontal: spacing.home, paddingTop: spacing.md - CHIP_TOUCH_INSET },
   modeHeaderContent: { gap: spacing.md },
   // The chips' taps reach above them (see SearchControls): the scroll view starts that much higher, so the chips stay where they were.
   modeBody: { marginTop: spacing.lg - CHIP_TOUCH_INSET },
