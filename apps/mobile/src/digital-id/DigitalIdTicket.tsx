@@ -1,6 +1,7 @@
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import { formatDigitalId } from "@libras/shared";
 import { ClockIcon } from "../components/OutlineIcons";
+import { Reveal } from "../components/Reveal";
 import { colors, fontFamily, fontSize, radii, spacing } from "../theme/tokens";
 import { Barcode } from "./Barcode";
 import { useDigitalId, useSecondsLeft } from "./useDigitalId";
@@ -28,12 +29,13 @@ export function DigitalIdTicket({ barcodeWidth, testID }: { barcodeWidth: number
   return (
     <View style={styles.ticket} testID={`${testID}-ticket`}>
       {state.status === "ready" && (
-        <>
+        // Fades in where the spinner was, and again for each new code, so the change shows (Motion: reveal).
+        <Reveal key={state.id.code} style={styles.current}>
           <Barcode digits={state.id.code} maxWidth={barcodeWidth} height={BARCODE_HEIGHT} testID={`${testID}-barcode`} />
           <Text style={styles.code} testID={`${testID}-code`} accessibilityLabel={`Code ${state.id.code.split("").join(" ")}`}>
             {formatDigitalId(state.id.code)}
           </Text>
-        </>
+        </Reveal>
       )}
       {state.status === "loading" && <ActivityIndicator color={colors.primary} size="large" testID={`${testID}-loading`} />}
       {state.status === "error" && (
@@ -73,6 +75,8 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     borderRadius: radii.ticket,
   },
+  // The barcode and its printed code: centred, with the ticket's gap between them.
+  current: { alignItems: "center", gap: 10 },
   code: { fontFamily: fontFamily.mono, fontSize: fontSize.note, letterSpacing: 2.7, lineHeight: 20, color: colors.black },
   countdown: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   countdownText: { fontFamily: fontFamily.regular, fontSize: fontSize.small, lineHeight: 17, color: colors.textBody },

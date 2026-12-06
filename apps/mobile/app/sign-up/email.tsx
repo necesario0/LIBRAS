@@ -19,7 +19,7 @@ import { FieldError, TextField } from "../../src/components/TextField";
 import { useSignUp } from "../../src/sign-up/SignUpContext";
 import { DETAILS_ROUTE, buildSignUpRequest } from "../../src/sign-up/request";
 import { check } from "../../src/sign-up/validate";
-import { colors, fontFamily, fontSize, lineHeightFor, radii, spacing } from "../../src/theme/tokens";
+import { colors, fontFamily, fontSize, lineHeightFor, minTouchTarget, radii, spacing } from "../../src/theme/tokens";
 
 /** The server errors that belong to a field on an earlier step, and the step to go back to. */
 const EARLIER_STEP = {
@@ -157,7 +157,8 @@ function TermsCheckbox({ checked, onToggle, error }: { checked: boolean; onToggl
           accessibilityState={{ checked }}
           accessibilityLabel="Accept the terms"
           onPress={onToggle}
-          hitSlop={8}
+          // 24 + 2 x 12: the 48 dp tap.
+          hitSlop={(minTouchTarget - TERMS_BOX) / 2}
           testID="email-accept-terms"
           style={[styles.box, error !== undefined && !checked && styles.boxError, checked && styles.boxChecked]}
         >
@@ -180,6 +181,9 @@ function TermsCheckbox({ checked, onToggle, error }: { checked: boolean; onToggl
   );
 }
 
+/** The drawn terms checkbox; its tap reaches `minTouchTarget`. */
+const TERMS_BOX = 24;
+
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.white },
   content: { flexGrow: 1, alignItems: "center", paddingBottom: spacing.lg },
@@ -198,12 +202,13 @@ const styles = StyleSheet.create({
   form: { alignSelf: "stretch", paddingHorizontal: spacing.screen, marginTop: spacing.xl, gap: spacing.lg },
   termsGroup: { gap: spacing.xs + 1 },
   terms: { flexDirection: "row", alignItems: "center", gap: spacing.md },
+  // The outline is textMuted (5.3:1 on white), so the empty box can be found (non-text contrast of at least 3:1).
   box: {
-    width: 24,
-    height: 24,
+    width: TERMS_BOX,
+    height: TERMS_BOX,
     borderRadius: radii.checkbox,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.textMuted,
     backgroundColor: colors.white,
     alignItems: "center",
     justifyContent: "center",

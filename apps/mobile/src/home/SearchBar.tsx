@@ -1,6 +1,7 @@
-import { Pressable, StyleSheet, Text } from "react-native";
+import { StyleSheet, Text } from "react-native";
 import { SearchIcon } from "../components/icons";
 import { cardShadow, colors, fontFamily, fontSize, minTouchTarget, radii, spacing } from "../theme/tokens";
+import { DimPressable } from "../components/DimPressable";
 
 /**
  * The Home search bar: a pill with a neutral border and soft navy elevation,
@@ -8,7 +9,7 @@ import { cardShadow, colors, fontFamily, fontSize, minTouchTarget, radii, spacin
  */
 export function SearchBar({ onPress }: { onPress: () => void }) {
   return (
-    <Pressable
+    <DimPressable
       accessibilityRole="search"
       accessibilityLabel="Search the catalog by title, author, ISBN or call number"
       onPress={onPress}
@@ -19,7 +20,7 @@ export function SearchBar({ onPress }: { onPress: () => void }) {
         Title, author, ISBN or call number
       </Text>
       <SearchIcon />
-    </Pressable>
+    </DimPressable>
   );
 }
 

@@ -25,7 +25,7 @@ function compactLcClasses(covers: string): string {
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
 /**
- * One Subject to filter by, a chip like `Chip`: a press grows it to 1.05 (a
+ * One Subject to filter by, a chip like `Chip`: a press grows it to 1.045 (a
  * transform, so the wrapped rows keep their layout), or darkens it with
  * reduced motion.
  */

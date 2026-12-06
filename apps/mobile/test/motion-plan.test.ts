@@ -1,6 +1,22 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { chipPressMotion, dialogMotion, pressMotion, segmentMotion, sheetMotion, sheetTravel, switchMotion, tabBarMotion, tabFocusMotion, toastMotion } from "../src/theme/motionPlan";
+import {
+  chipPressMotion,
+  dialogMotion,
+  fillMotion,
+  menuMotion,
+  pressMotion,
+  revealMotion,
+  saveMotion,
+  segmentMotion,
+  sheetMotion,
+  sheetTravel,
+  skeletonPulse,
+  switchMotion,
+  tabBarMotion,
+  tabFocusMotion,
+  toastMotion,
+} from "../src/theme/motionPlan";
 
 describe("the Motion Thesis, with full motion", () => {
   it("brings a bottom sheet up over 280 ms, slowing as it lands, and sends it down faster (180 ms, speeding up)", () => {
@@ -23,8 +39,43 @@ describe("the Motion Thesis, with full motion", () => {
     assert.deepEqual(switchMotion(false), { duration: 180, curve: "decelerate" });
   });
 
-  it("fades a toast in as it rises 12 over 180 ms", () => {
-    assert.deepEqual(toastMotion(false), { move: { duration: 180, curve: "decelerate" }, rise: 12 });
+  it("fades a toast in as it rises 12 over 180 ms, and takes it away faster the same way back (150 ms, speeding up)", () => {
+    assert.deepEqual(toastMotion(false), {
+      enter: { duration: 180, curve: "decelerate" },
+      exit: { duration: 150, curve: "accelerate" },
+      rise: 12,
+    });
+  });
+
+  it("fills a Book's Save in yellow over 240 ms as its bookmark pops to 1.2 and settles, and empties it faster (150 ms), changing from its first frame", () => {
+    // The pill stays where it is: emptying must show at once, so it slows into place rather than speeding away.
+    assert.deepEqual(saveMotion(false), {
+      save: { duration: 240, curve: "decelerate" },
+      unsave: { duration: 150, curve: "decelerate" },
+      popScale: 1.2,
+    });
+  });
+
+  it("fades a chip's yellow or an account type's blue in over 180 ms as it is chosen, and out the same way", () => {
+    // The chip stays where it is: its yellow going must show from the first frame, as its check does.
+    assert.deepEqual(fillMotion(false), { on: { duration: 180, curve: "decelerate" }, off: { duration: 180, curve: "decelerate" } });
+  });
+
+  it("pulses the grey Home shelves down to 0.55 and back, 700 ms each way, easing in and out, while they wait", () => {
+    assert.deepEqual(skeletonPulse(false), { half: { duration: 700, curve: "standard" }, dimTo: 0.55 });
+  });
+
+  it("fades content in over 200 ms where it arrives (shelves, results, a My Books segment), without moving it", () => {
+    assert.deepEqual(revealMotion(false), { duration: 200, curve: "decelerate" });
+  });
+
+  it("drops the Sort menu 8 into place over 180 ms as it fades in, and fades it out faster (150 ms, speeding up)", () => {
+    // 150, not 120: at 120 the exit drew a single frame on the emulator, too short to read.
+    assert.deepEqual(menuMotion(false), {
+      enter: { duration: 180, curve: "decelerate" },
+      exit: { duration: 150, curve: "accelerate" },
+      drop: 8,
+    });
   });
 
   it("grows a confirm dialog in from 0.9 over 220 ms as it and its scrim fade in, and takes it away faster (150 ms, speeding up)", () => {
@@ -40,8 +91,8 @@ describe("the Motion Thesis, with full motion", () => {
     assert.deepEqual(pressMotion({ shrink: false, reduced: false }), { move: { duration: 120, curve: "decelerate" }, opacity: 0.85, scale: 1 });
   });
 
-  it("grows a held chip to 1.05 within 120 ms, so the press shows on a white chip too, without darkening it", () => {
-    assert.deepEqual(chipPressMotion(false), { move: { duration: 120, curve: "decelerate" }, scale: 1.05, overlay: 0 });
+  it("grows a held chip to 1.045 within 120 ms (the owner asked for 10% less than 1.05), so the press shows on a white chip too, without darkening it", () => {
+    assert.deepEqual(chipPressMotion(false), { move: { duration: 120, curve: "decelerate" }, scale: 1.045, overlay: 0 });
   });
 
   it("glides the My Books segment highlight to the chosen segment over 200 ms, slowing as it lands", () => {
@@ -73,10 +124,39 @@ describe("the Motion Thesis, when the Member asked to reduce motion", () => {
     assert.equal(switchMotion(true).duration, 0);
   });
 
-  it("fades a toast in over 150 ms without rising", () => {
+  it("fades a toast in and out over 150 ms without moving it", () => {
     const toast = toastMotion(true);
-    assert.equal(toast.move.duration, 150);
+    assert.equal(toast.enter.duration, 150);
+    assert.equal(toast.exit.duration, 150);
     assert.equal(toast.rise, 0);
+  });
+
+  it("crossfades a Book's Save to and from yellow over 150 ms without the bookmark popping", () => {
+    const save = saveMotion(true);
+    assert.equal(save.save.duration, 150);
+    assert.equal(save.unsave.duration, 150);
+    assert.equal(save.popScale, 1);
+  });
+
+  it("crossfades a chosen chip or account type over 150 ms", () => {
+    const fill = fillMotion(true);
+    assert.equal(fill.on.duration, 150);
+    assert.equal(fill.off.duration, 150);
+  });
+
+  it("keeps the grey Home shelves still", () => {
+    assert.equal(skeletonPulse(true).dimTo, 1);
+  });
+
+  it("fades arriving content in over 150 ms", () => {
+    assert.equal(revealMotion(true).duration, 150);
+  });
+
+  it("fades the Sort menu in and out over 150 ms without dropping it", () => {
+    const menu = menuMotion(true);
+    assert.equal(menu.enter.duration, 150);
+    assert.equal(menu.exit.duration, 150);
+    assert.equal(menu.drop, 0);
   });
 
   it("fades a confirm dialog and its scrim in and out over 150 ms without growing", () => {

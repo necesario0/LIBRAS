@@ -111,6 +111,9 @@ export const segmentShadow = "0px 1px 2px rgba(17, 28, 78, 0.08)";
 /** Soft navy-tinted card elevation for the Home search bar and receipt card. */
 export const cardShadow = "0px 2px 10px rgba(17, 28, 78, 0.08)";
 
+/** The focus ring around the search field in search mode: UMak Cobalt at 12%, 4 wide, outside the field's outline. */
+export const searchFocusRing = "0px 0px 0px 4px rgba(0, 93, 195, 0.12)";
+
 /** The knob of an on and off switch (approved Tier 3 preview: x 0, y 1, blur 3, black 30%). */
 export const switchKnobShadow = "0px 1px 3px rgba(0, 0, 0, 0.3)";
 

@@ -41,6 +41,8 @@ export interface ToastControls {
 interface Shown {
   id: number;
   options: ToastOptions;
+  /** Taken down: it is going away and is removed once it has gone. */
+  leaving: boolean;
 }
 
 interface ToastContextValue {
@@ -81,11 +83,16 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const [outlets, setOutlets] = useState<number[]>([]);
   const nextOutlet = useRef(0);
 
+  // A toast taken down stays drawn while it goes away (Toast's exit), then `gone` removes it.
   const hide = useCallback((id: number) => {
     if (shownId.current !== id) return;
     shownId.current = undefined;
     clearTimeout(timer.current);
-    setShown(undefined);
+    setShown((current) => (current?.id === id ? { ...current, leaving: true } : current));
+  }, []);
+
+  const gone = useCallback((id: number) => {
+    setShown((current) => (current?.id === id && current.leaving ? undefined : current));
   }, []);
 
   const show = useCallback(
@@ -94,7 +101,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       const id = nextId.current;
       shownId.current = id;
       clearTimeout(timer.current);
-      setShown({ id, options });
+      // In place of any other, at once: the new one arriving is the change to see.
+      setShown({ id, options, leaving: false });
       timer.current = setTimeout(() => hide(id), options.durationMs ?? (options.action === undefined ? TOAST_MS : TOAST_WITH_ACTION_MS));
       return id;
     },
@@ -133,10 +141,12 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               }
         }
         bottom={options.bottom ?? bottomDefault}
+        leaving={shown.leaving}
+        onGone={() => gone(shown.id)}
         testID={options.testID}
       />
     );
-  }, [shown, hide, bottomDefault]);
+  }, [shown, hide, gone, bottomDefault]);
   const topOutlet = outlets[outlets.length - 1];
   const layer = useMemo<ToastLayer>(() => ({ toast, topOutlet, register }), [toast, topOutlet, register]);
 

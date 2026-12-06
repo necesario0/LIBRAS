@@ -5,10 +5,15 @@ export {
   chipPressMotion,
   dialogMotion,
   durations,
+  fillMotion,
+  menuMotion,
   pressMotion,
+  revealMotion,
+  saveMotion,
   segmentMotion,
   sheetMotion,
   sheetTravel,
+  skeletonPulse,
   switchMotion,
   tabBarMotion,
   tabFocusMotion,
@@ -20,6 +25,7 @@ export type { Curve, Move } from "./motionPlan";
 export const easings: Record<Curve, (value: number) => number> = {
   decelerate: Easing.out(Easing.cubic),
   accelerate: Easing.in(Easing.cubic),
+  standard: Easing.inOut(Easing.ease),
 };
 
 /** An `Animated.timing` of `value` to `toValue` with a move of the Motion Thesis, on the native driver. */

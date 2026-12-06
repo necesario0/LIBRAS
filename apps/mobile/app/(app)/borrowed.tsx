@@ -16,6 +16,7 @@ import badge from "../../assets/images/borrowed-badge.png";
 import { useAuth } from "../../src/auth/AuthContext";
 import { useAddToCalendar } from "../../src/calendar/addToCalendar";
 import { BookCover } from "../../src/components/BookCover";
+import { Reveal } from "../../src/components/Reveal";
 import { RowAction } from "../../src/components/RowConfirmation";
 import { usePressFeedback } from "../../src/hooks/usePressFeedback";
 import { useScreenTop } from "../../src/hooks/useScreenTop";
@@ -121,11 +122,14 @@ export default function BorrowedScreen() {
       <Text style={styles.subtitle}>{`The librarian scanned your code. Enjoy your ${session.length > 1 ? "books" : "book"}!`}</Text>
 
       {state.status === "loading" ? <ActivityIndicator color={colors.primary} style={styles.spinner} testID="borrowed-loading" /> : null}
-      {state.status === "loaded"
-        ? session.map((row) => (
+      {state.status === "loaded" ? (
+        // The cards fade in where the spinner was (Motion: reveal); stretched like the cards themselves.
+        <Reveal style={styles.cards}>
+          {session.map((row) => (
             <LoanCard key={row.loan.id} loan={row.loan} out={row.borrowedCount} limit={state.loanLimit} onAddToCalendar={calendar.loan} />
-          ))
-        : null}
+          ))}
+        </Reveal>
+      ) : null}
 
       <View style={styles.footer}>
         {reminder !== null ? (
@@ -204,6 +208,7 @@ const styles = StyleSheet.create({
     marginTop: spacing.sm,
   },
   spinner: { marginTop: 22, height: 120 },
+  cards: { alignSelf: "stretch" },
   card: {
     alignSelf: "stretch",
     marginTop: spacing.lg + spacing.xs,

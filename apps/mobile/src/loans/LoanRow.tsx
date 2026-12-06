@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { RENEWAL_REASONS, counted, formatLibraryDate, formatLoanDueAt, formatPesos } from "@libras/shared";
 import type { Loan } from "@libras/shared";
 import { BookCover } from "../components/BookCover";
@@ -7,6 +7,7 @@ import { RowAction, RowActions, RowConfirmation, RowConfirmationEmphasis } from 
 import { StatusPill } from "../components/StatusPill";
 import type { PillTone } from "../components/StatusPill";
 import { colors, fontFamily, fontSize, lineHeightFor, radii, spacing } from "../theme/tokens";
+import { DimPressable } from "../components/DimPressable";
 
 /** The status pill of a Loan: overdue stands out, a renewed Loan says so, a Loan in time is calm, a returned one is muted. */
 function pillOf(loan: Loan): { label: string; tone: PillTone } {
@@ -65,7 +66,7 @@ export function LoanRow({ loan, onRenew, onOpenBook, onAddToCalendar }: LoanRowP
 
   return (
     <View style={styles.row} testID={`loan-${loan.id}`}>
-      <Pressable accessibilityRole="button" onPress={() => onOpenBook(loan.bookId)} style={styles.main} testID="loan-open">
+      <DimPressable accessibilityRole="button" onPress={() => onOpenBook(loan.bookId)} style={styles.main} testID="loan-open">
         <BookCover id={loan.bookId} width={36} height={52} radius={radii.coverSmall} />
         <View style={styles.text}>
           <Text style={styles.title} numberOfLines={2} testID="loan-title">
@@ -91,7 +92,7 @@ export function LoanRow({ loan, onRenew, onOpenBook, onAddToCalendar }: LoanRowP
           )}
         </View>
         <StatusPill label={pill.label} tone={pill.tone} testID="loan-status" />
-      </Pressable>
+      </DimPressable>
 
       {failure === undefined ? null : (
         <Text style={styles.failure} accessibilityRole="alert" testID="loan-renew-error">

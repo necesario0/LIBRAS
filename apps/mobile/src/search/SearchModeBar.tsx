@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { CATALOG_SEARCH_MAX_QUERY_LENGTH } from "@libras/shared";
 import { ClearFieldIcon, MagnifierIcon } from "../components/OutlineIcons";
-import { colors, fontFamily, fontSize, minTouchTarget, radii, searchBarHeight } from "../theme/tokens";
+import { colors, fontFamily, fontSize, minTouchTarget, radii, searchBarHeight, searchFocusRing } from "../theme/tokens";
 
 interface SearchModeBarProps {
   value: string;
@@ -64,7 +64,7 @@ const styles = StyleSheet.create({
     borderColor: colors.primary,
     borderRadius: radii.search,
     backgroundColor: colors.white,
-    boxShadow: "0px 0px 0px 4px rgba(0, 93, 195, 0.12)",
+    boxShadow: searchFocusRing,
   },
   input: { flex: 1, minWidth: 0, height: "100%", paddingVertical: 0, fontFamily: fontFamily.regular, fontSize: fontSize.note, color: colors.black },
   // Runs to the field's right border: the cross stays where the padding put it.

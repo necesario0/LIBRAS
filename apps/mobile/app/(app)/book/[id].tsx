@@ -13,6 +13,8 @@ import { useCopy } from "../../../src/book/useCopy";
 import { useBook } from "../../../src/catalog/useBook";
 import { useClearance } from "../../../src/clearance/useClearance";
 import { Button } from "../../../src/components/Button";
+import { Reveal } from "../../../src/components/Reveal";
+import { useReducedMotion } from "../../../src/hooks/useReducedMotion";
 import { OfflineStrip } from "../../../src/components/OfflineStrip";
 import { useToast } from "../../../src/components/ToastProvider";
 import { CloseIcon } from "../../../src/components/icons";
@@ -82,6 +84,10 @@ export default function BookScreen() {
   closeRef.current = close;
   // Where the sheet goes once it has slid away, when a link leads elsewhere: undefined goes back.
   const leaveToRef = useRef<(() => void) | undefined>(undefined);
+  // With reduced motion the sheet jumps between its heights and leaves at once (DESIGN.md, the Reduced Motion Rule).
+  const reduced = useReducedMotion();
+  const reducedRef = useRef(reduced);
+  reducedRef.current = reduced;
 
   useEffect(() => {
     const sub = sheetTop.addListener(({ value }) => {
@@ -103,6 +109,10 @@ export default function BookScreen() {
       if (next === "closed") {
         if (closingRef.current) return;
         closingRef.current = true;
+        if (reducedRef.current) {
+          (leaveToRef.current ?? closeRef.current)();
+          return;
+        }
         Animated.timing(sheetTop, { toValue: b.closedTop, duration: 180, useNativeDriver: false }).start(() => {
           (leaveToRef.current ?? closeRef.current)();
         });
@@ -111,7 +121,8 @@ export default function BookScreen() {
       setPosition(next);
       positionRef.current = next;
       const toValue = next === "expanded" ? b.fullTop : b.defaultTop;
-      Animated.spring(sheetTop, { toValue, useNativeDriver: false, bounciness: 3, speed: 16 }).start();
+      if (reducedRef.current) sheetTop.setValue(toValue);
+      else Animated.spring(sheetTop, { toValue, useNativeDriver: false, bounciness: 3, speed: 16 }).start();
     },
     [sheetTop],
   );
@@ -229,16 +240,19 @@ export default function BookScreen() {
             {state.status === "summary" ? <OfflineBookSummary summary={state.summary} onRetry={retry} /> : null}
             {state.status === "loaded" ? (
               <>
-                <BookInfo
-                  book={state.book}
-                  accountType={member.accountType}
-                  onAuthor={(author) => leaveToSearch({ author })}
-                  onSubject={(subject) => leaveToSearch({ subject })}
-                  onCopyCitation={() => setCiting(true)}
-                />
-                <BorrowAction book={state.book} accountType={member.accountType} goodStanding={goodStanding} loans={loans} />
-                <HoldAction book={state.book} accountType={member.accountType} goodStanding={goodStanding} loans={loans} onPlaced={() => void refresh()} />
-                <OtherEditions editions={state.book.otherEditions} onOpen={(other) => router.replace({ pathname: "/book/[id]", params: { id: other } })} />
+                {/* Fades in where the spinner was (Motion: reveal), with the page's own gap between its parts. */}
+                <Reveal style={styles.parts}>
+                  <BookInfo
+                    book={state.book}
+                    accountType={member.accountType}
+                    onAuthor={(author) => leaveToSearch({ author })}
+                    onSubject={(subject) => leaveToSearch({ subject })}
+                    onCopyCitation={() => setCiting(true)}
+                  />
+                  <BorrowAction book={state.book} accountType={member.accountType} goodStanding={goodStanding} loans={loans} />
+                  <HoldAction book={state.book} accountType={member.accountType} goodStanding={goodStanding} loans={loans} onPlaced={() => void refresh()} />
+                  <OtherEditions editions={state.book.otherEditions} onOpen={(other) => router.replace({ pathname: "/book/[id]", params: { id: other } })} />
+                </Reveal>
                 <CitationSheet
                   book={state.book}
                   visible={citing}
@@ -297,6 +311,7 @@ const styles = StyleSheet.create({
   top: { flexDirection: "row", justifyContent: "flex-end", alignItems: "center", gap: spacing.md, paddingHorizontal: 20, paddingTop: 2, paddingBottom: 4 },
   body: { flex: 1 },
   content: { paddingTop: spacing.md, paddingHorizontal: spacing.xl, gap: spacing.xl },
+  parts: { gap: spacing.xl },
   spinner: { marginTop: spacing.xxl },
   message: { borderWidth: 1, borderColor: colors.panelBorder, borderRadius: radii.panel, padding: spacing.lg, gap: spacing.sm, marginTop: spacing.xl },
   failed: { borderColor: colors.error },

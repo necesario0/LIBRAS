@@ -135,6 +135,7 @@ export default function MyBooksScreen() {
               <SegmentControl segments={segments} selected={selected} onSelect={setChosen} />
             </View>
             {selected === undefined ? <ActivityIndicator color={colors.primary} style={styles.spinner} testID="my-books-loading" /> : null}
+            {/* Each segment fades its content in as it is chosen (Motion: reveal). */}
             {selected === "loans" ? <LoansSegment state={loans} reload={reload} /> : null}
             {selected === "holds" ? <HoldsSegment state={holds} reload={reload} goodStanding={goodStanding} /> : null}
             {selected === "saved" ? <SavedSegment ref={savedSegment} /> : null}

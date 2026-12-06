@@ -43,7 +43,7 @@ export function usePressFeedback({ shrink, enabled }: { shrink: boolean; enabled
 
 /**
  * The press of a chip (Chip, the Filters sheet's Subject options): while held
- * it grows to 1.05, which shows on a white chip as well as a yellow one. With
+ * it grows to 1.045, which shows on a white chip as well as a yellow one. With
  * reduced motion it keeps its size and darkens instead: put `overlay` (null
  * with full motion) on a `PressOverlay` inside the chip. Spread `handlers` on
  * the Pressable and put `style` on the view that should grow.

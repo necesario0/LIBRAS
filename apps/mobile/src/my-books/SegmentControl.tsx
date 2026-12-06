@@ -36,6 +36,8 @@ export function SegmentControl<Key extends string>({ segments, selected, onSelec
   const offset = useRef(new Animated.Value(0)).current;
   // The step the highlight was last placed with; undefined while it is not placed.
   const placedStep = useRef<number | undefined>(undefined);
+  // Where a press already sent the highlight, so the commit that follows does not start the glide again.
+  const heading = useRef<number | undefined>(undefined);
 
   const count = segments.length;
   const index = segments.findIndex((segment) => segment.key === selected);
@@ -58,6 +60,10 @@ export function SegmentControl<Key extends string>({ segments, selected, onSelec
       offset.setValue(target);
       return;
     }
+    if (heading.current === target) {
+      heading.current = undefined;
+      return;
+    }
     animate(offset, target, move).start();
   }, [highlighted, index, step, reduced, offset]);
 
@@ -66,7 +72,7 @@ export function SegmentControl<Key extends string>({ segments, selected, onSelec
       {highlighted ? (
         <Animated.View pointerEvents="none" style={[styles.highlight, { width: segmentWidth, transform: [{ translateX: offset }] }]} />
       ) : null}
-      {segments.map((segment) => {
+      {segments.map((segment, i) => {
         const on = segment.key === selected;
         return (
           <Pressable
@@ -75,7 +81,15 @@ export function SegmentControl<Key extends string>({ segments, selected, onSelec
             accessibilityState={{ selected: on }}
             accessibilityLabel={segment.dot ? `${segment.label}, needs your attention` : segment.label}
             hitSlop={4}
-            onPress={() => onSelect(segment.key)}
+            onPress={() => {
+              // The highlight sets off on the press, before the new segment's content is rendered, so it leads the change.
+              const move = segmentMotion(reduced);
+              if (highlighted && placedStep.current === step && move.duration > 0 && i !== index) {
+                heading.current = i * step;
+                animate(offset, i * step, move).start();
+              }
+              onSelect(segment.key);
+            }}
             // Until the control is measured the segment draws its own yellow, so the first frame shows the choice.
             style={[styles.segment, on && segmentWidth === 0 && styles.on]}
             testID={segment.testID}

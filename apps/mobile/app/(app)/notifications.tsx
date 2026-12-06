@@ -8,6 +8,7 @@ import { api } from "../../src/api";
 import { ApiError } from "../../src/api/client";
 import { useAuth } from "../../src/auth/AuthContext";
 import { BellIcon } from "../../src/components/OutlineIcons";
+import { Reveal } from "../../src/components/Reveal";
 import { useToast } from "../../src/components/ToastProvider";
 import { useRefreshControl } from "../../src/hooks/useRefreshControl";
 import { useScreenTop } from "../../src/hooks/useScreenTop";
@@ -178,27 +179,30 @@ export default function NotificationsScreen() {
       ) : null}
 
       {state.status === "loaded" ? (
-        <FlatList
-          style={styles.list}
-          contentContainerStyle={{ paddingBottom: insets.bottom + spacing.xxl }}
-          data={state.notifications}
-          keyExtractor={(entry) => entry.id}
-          renderItem={({ item }) => <NotificationRow notification={item} now={now} onOpen={(entry) => void open(entry)} />}
-          onEndReached={() => void loadMore()}
-          onEndReachedThreshold={0.5}
-          ListFooterComponent={state.loadingMore ? <ActivityIndicator color={colors.primary} style={styles.more} /> : undefined}
-          ListEmptyComponent={
-            <View style={styles.empty} testID="notifications-empty">
-              <View style={styles.ring}>
-                <BellIcon color={colors.textMuted} size={28} />
+        // Fades in where the spinner was (Motion: reveal).
+        <Reveal style={styles.list}>
+          <FlatList
+            style={styles.fill}
+            contentContainerStyle={{ paddingBottom: insets.bottom + spacing.xxl }}
+            data={state.notifications}
+            keyExtractor={(entry) => entry.id}
+            renderItem={({ item }) => <NotificationRow notification={item} now={now} onOpen={(entry) => void open(entry)} />}
+            onEndReached={() => void loadMore()}
+            onEndReachedThreshold={0.5}
+            ListFooterComponent={state.loadingMore ? <ActivityIndicator color={colors.primary} style={styles.more} /> : undefined}
+            ListEmptyComponent={
+              <View style={styles.empty} testID="notifications-empty">
+                <View style={styles.ring}>
+                  <BellIcon color={colors.textMuted} size={28} />
+                </View>
+                <Text style={styles.emptyLine}>{NOTIFICATION_MESSAGES.empty}</Text>
               </View>
-              <Text style={styles.emptyLine}>{NOTIFICATION_MESSAGES.empty}</Text>
-            </View>
-          }
-          showsVerticalScrollIndicator={false}
-          refreshControl={refreshControl}
-          testID="notifications-list"
-        />
+            }
+            showsVerticalScrollIndicator={false}
+            refreshControl={refreshControl}
+            testID="notifications-list"
+          />
+        </Reveal>
       ) : null}
     </View>
   );
@@ -210,6 +214,7 @@ const styles = StyleSheet.create({
   markAllOff: { color: colors.textMuted },
   spinner: { marginTop: spacing.xxl },
   list: { flex: 1, marginTop: spacing.md },
+  fill: { flex: 1 },
   more: { marginVertical: spacing.lg },
   failed: { alignItems: "center", gap: spacing.sm, marginTop: spacing.xxl, paddingHorizontal: spacing.home },
   failedText: { fontFamily: fontFamily.regular, fontSize: fontSize.small, lineHeight: lineHeightFor(fontSize.small), color: colors.textMuted, textAlign: "center" },

@@ -5,6 +5,7 @@ import { StatusPill } from "../components/StatusPill";
 import type { PillTone } from "../components/StatusPill";
 import { colors, fontFamily, fontSize, lineHeightFor, menuRowShadow, radii, spacing } from "../theme/tokens";
 import type { ClearanceState } from "./useClearance";
+import { Reveal } from "../components/Reveal";
 
 interface ClearancePanelProps {
   state: ClearanceState;
@@ -143,14 +144,19 @@ export function ClearancePanel({ state, onRetry, onOpenBook }: ClearancePanelPro
         </View>
       ) : null}
 
-      {loaded === undefined ? null : loaded.clearance.cleared ? (
-        <View style={styles.details}>
-          <Text style={styles.note} testID="profile-clearance-note">
-            You have no loans out and no unsettled fines.
-          </Text>
-        </View>
-      ) : (
-        <Blockers clearance={loaded.clearance} goodStanding={loaded.goodStanding} onOpenBook={onOpenBook} />
+      {loaded === undefined ? null : (
+        // Fades in where the spinner was (Motion: reveal).
+        <Reveal>
+          {loaded.clearance.cleared ? (
+            <View style={styles.details}>
+              <Text style={styles.note} testID="profile-clearance-note">
+                You have no loans out and no unsettled fines.
+              </Text>
+            </View>
+          ) : (
+            <Blockers clearance={loaded.clearance} goodStanding={loaded.goodStanding} onOpenBook={onOpenBook} />
+          )}
+        </Reveal>
       )}
     </View>
   );

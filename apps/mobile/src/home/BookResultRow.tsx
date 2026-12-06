@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import type { BookSearchResult, CatalogSearchRow } from "@libras/shared";
 import { BookCover } from "../components/BookCover";
 import { colors, fontFamily, fontSize, lineHeightFor, radii, spacing } from "../theme/tokens";
+import { DimPressable } from "../components/DimPressable";
 
 /** "Cruz, Isagani" and "Santos, Maria" become "Cruz, Isagani; Santos, Maria". */
 function authorLine(authors: readonly string[]): string {
@@ -26,7 +27,7 @@ export function BookResultRow({ book, onPress }: { book: BookSearchResult; onPre
   const available = book.availableCopies > 0;
   const edition = book.edition === null ? "" : `, ${book.edition}`;
   return (
-    <Pressable accessibilityRole="button" onPress={onPress} style={styles.row} testID={`book-${book.id}`}>
+    <DimPressable accessibilityRole="button" onPress={onPress} style={styles.row} testID={`book-${book.id}`}>
       <BookCover id={book.id} width={36} height={52} radius={radii.coverSmall} />
       <View style={styles.text}>
         <Text style={styles.title} numberOfLines={2} testID="book-title">
@@ -44,7 +45,7 @@ export function BookResultRow({ book, onPress }: { book: BookSearchResult; onPre
       <View style={[styles.pill, available ? styles.pillAvailable : styles.pillNone]} testID="book-availability">
         <Text style={[styles.pillText, available && styles.pillTextAvailable]}>{availabilityLabel(book)}</Text>
       </View>
-    </Pressable>
+    </DimPressable>
   );
 }
 

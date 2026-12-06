@@ -14,8 +14,24 @@ export const durations = {
   press: 120,
   /** A tab's icon settling as the tab becomes active. */
   tabFocus: 140,
-  /** A change of state in place: the switch knob, a toast. */
+  /** A change of state in place: the switch knob, a toast coming in. */
   state: 180,
+  /** A toast going away: faster than it came. */
+  toastExit: 150,
+  /** A Book's Save filling yellow as its bookmark pops: the "it worked" of saving. */
+  saveOn: 240,
+  /** A Book's Save emptying: faster, and without the pop. */
+  saveOff: 150,
+  /** A chip's yellow or an account type's blue fading in or out as it is chosen. */
+  fill: 180,
+  /** Half a pulse of the grey Home shelves while they wait: dimming, or coming back. */
+  skeletonHalf: 700,
+  /** Content fading in where it arrives: shelves and results after loading, a My Books segment. */
+  reveal: 200,
+  /** The Sort menu dropping in under its chip. */
+  menuEnter: 180,
+  /** The Sort menu going away: faster than it came, the choice is made. */
+  menuExit: 150,
   /** A confirm dialog and its scrim coming in. */
   dialogEnter: 220,
   /** A confirm dialog going away: faster than it came, the answer is given. */
@@ -34,8 +50,12 @@ export const durations = {
   reduced: 150,
 } as const;
 
-/** `decelerate` slows into place (things arriving); `accelerate` speeds away (things leaving). */
-export type Curve = "decelerate" | "accelerate";
+/**
+ * `decelerate` slows into place (things arriving); `accelerate` speeds away
+ * (things leaving); `standard` eases in and out, for a loop that neither
+ * arrives nor leaves (the waiting shelves' pulse).
+ */
+export type Curve = "decelerate" | "accelerate" | "standard";
 
 export interface Move {
   duration: number;
@@ -46,6 +66,12 @@ export interface Move {
 const TOAST_RISE = 12;
 /** How far the floating tab bar drops as it steps aside. */
 const TAB_BAR_TRAVEL = 24;
+/** How far the waiting Home shelves dim at the low point of their pulse. */
+const SKELETON_DIM = 0.55;
+/** How far the Sort menu drops into place as it fades in. */
+const MENU_DROP = 8;
+/** How large a Book's bookmark pops as it is saved, before it settles back. */
+const SAVE_POP_SCALE = 1.2;
 /** The scale a tab's icon settles from when the tab becomes active. */
 const TAB_FOCUS_FROM_SCALE = 0.92;
 /** The scale a confirm dialog grows from: low enough that the growth reads through the fade. */
@@ -57,7 +83,7 @@ const PRESS_SCALE = 0.98;
  * How a held chip grows. Dimming does not show on a white chip over a white
  * screen; growing shows on every chip.
  */
-const CHIP_PRESS_SCALE = 1.05;
+const CHIP_PRESS_SCALE = 1.045;
 /** With reduced motion a held chip darkens instead: a black layer at this opacity. */
 const CHIP_PRESS_OVERLAY = 0.08;
 
@@ -93,10 +119,31 @@ export function switchMotion(reduced: boolean): Move {
   return arrive(reduced ? 0 : durations.state);
 }
 
-/** A toast appearing: it fades in and rises `rise` dp. */
-export function toastMotion(reduced: boolean): { move: Move; rise: number } {
-  if (reduced) return { move: arrive(durations.reduced), rise: 0 };
-  return { move: arrive(durations.state), rise: TOAST_RISE };
+/** A toast coming in as it fades in and rises `rise` dp, and going away the same way back, faster. */
+export function toastMotion(reduced: boolean): { enter: Move; exit: Move; rise: number } {
+  if (reduced) return { enter: arrive(durations.reduced), exit: leave(durations.reduced), rise: 0 };
+  return { enter: arrive(durations.state), exit: leave(durations.toastExit), rise: TOAST_RISE };
+}
+
+/**
+ * A Book's Save: saving fills it yellow as its bookmark pops to `popScale` and
+ * settles; removing empties it, faster, with no pop (1: no pop).
+ */
+export function saveMotion(reduced: boolean): { save: Move; unsave: Move; popScale: number } {
+  // Emptying decelerates too: the pill stays put, so the change must show from its first frame.
+  if (reduced) return { save: arrive(durations.reduced), unsave: arrive(durations.reduced), popScale: 1 };
+  return { save: arrive(durations.saveOn), unsave: arrive(durations.saveOff), popScale: SAVE_POP_SCALE };
+}
+
+/** Content fading in, in place, where it arrives: after loading, or a My Books segment just chosen. */
+export function revealMotion(reduced: boolean): Move {
+  return arrive(reduced ? durations.reduced : durations.reveal);
+}
+
+/** The Sort menu: it fades in as it drops `drop` dp into place, and fades out faster. */
+export function menuMotion(reduced: boolean): { enter: Move; exit: Move; drop: number } {
+  if (reduced) return { enter: arrive(durations.reduced), exit: leave(durations.reduced), drop: 0 };
+  return { enter: arrive(durations.menuEnter), exit: leave(durations.menuExit), drop: MENU_DROP };
 }
 
 /**
@@ -136,4 +183,16 @@ export function pressMotion({ shrink, reduced }: { shrink: boolean; reduced: boo
 export function chipPressMotion(reduced: boolean): { move: Move; scale: number; overlay: number } {
   if (reduced) return { move: arrive(durations.press), scale: 1, overlay: CHIP_PRESS_OVERLAY };
   return { move: arrive(durations.press), scale: CHIP_PRESS_SCALE, overlay: 0 };
+}
+
+/** A chip or an account type being chosen: its colour fades in, and fades out when it is no longer chosen. */
+export function fillMotion(reduced: boolean): { on: Move; off: Move } {
+  // Both ways decelerate: the control stays put, so its colour must start to change on the first frame.
+  if (reduced) return { on: arrive(durations.reduced), off: arrive(durations.reduced) };
+  return { on: arrive(durations.fill), off: arrive(durations.fill) };
+}
+
+/** The grey Home shelves while they wait: they dim to `dimTo` and come back, `half` each way (1: they stay still). */
+export function skeletonPulse(reduced: boolean): { half: Move; dimTo: number } {
+  return { half: { duration: durations.skeletonHalf, curve: "standard" }, dimTo: reduced ? 1 : SKELETON_DIM };
 }

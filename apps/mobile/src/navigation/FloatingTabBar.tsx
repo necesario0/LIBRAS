@@ -1,12 +1,13 @@
 import type { BottomTabBarProps } from "expo-router/js-tabs";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { Animated, Keyboard, Pressable, StyleSheet, Text, View } from "react-native";
+import { Animated, Keyboard, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useReducedMotion } from "../hooks/useReducedMotion";
 import { animate, tabBarMotion, tabFocusMotion } from "../theme/motion";
 import { colors, fontFamily, fontSize, radii, spacing, tabBar, tabBarShadow } from "../theme/tokens";
 import { useTabBarHidden } from "./TabBarVisibility";
+import { DimPressable } from "../components/DimPressable";
 
 /** How far the bar floats above the bottom edge: the preview's 18 pt, or clear of Android's navigation bar. */
 function useBarBottom(): number {
@@ -123,7 +124,7 @@ export function FloatingTabBar({ state, descriptors, emitter, navigateToTab }: B
           };
 
           return (
-            <Pressable
+            <DimPressable
               key={route.key}
               accessibilityRole="tab"
               accessibilityState={{ selected: focused }}
@@ -139,7 +140,7 @@ export function FloatingTabBar({ state, descriptors, emitter, navigateToTab }: B
               <Text style={[styles.label, { color }]} numberOfLines={1} maxFontSizeMultiplier={1.15}>
                 {label}
               </Text>
-            </Pressable>
+            </DimPressable>
           );
         })}
       </Animated.View>

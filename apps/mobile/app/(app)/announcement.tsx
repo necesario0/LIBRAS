@@ -7,6 +7,7 @@ import { linkLabel, openInBrowser } from "../../src/announcement/openLink";
 import { ZoomableImage } from "../../src/announcement/ZoomableImage";
 import { useAuth } from "../../src/auth/AuthContext";
 import { Button } from "../../src/components/Button";
+import { Reveal } from "../../src/components/Reveal";
 import { useFetch } from "../../src/hooks/useFocusedFetch";
 import { useScreenBottom, useScreenTop } from "../../src/hooks/useScreenTop";
 import { PushedHeader } from "../../src/navigation/PushedHeader";
@@ -64,7 +65,8 @@ export default function AnnouncementScreen() {
             </Text>
           ) : null}
           {announcement === null ? null : (
-            <>
+            // Fades in where the spinner was (Motion: reveal).
+            <Reveal>
               <ZoomableImage
                 uri={announcement.image.posterUrl}
                 width={posterWidth}
@@ -100,7 +102,7 @@ export default function AnnouncementScreen() {
                   />
                 </View>
               )}
-            </>
+            </Reveal>
           )}
         </View>
       </ScrollView>
