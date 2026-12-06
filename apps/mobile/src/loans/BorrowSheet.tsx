@@ -73,7 +73,7 @@ function BorrowSteps({ book, due, onClose }: { book: BookDetail; due: string; on
       </View>
 
       <Button
-        label="Open my Digital ID"
+        label="Show only the code"
         tone="muted"
         radius={radii.formButton}
         onPress={() => {
