@@ -79,3 +79,32 @@ export function Reveal({ children, style, under, instant = false }: RevealProps)
 const styles = StyleSheet.create({
   under: { position: "absolute", top: 0, left: 0, right: 0 },
 });
+
+/**
+ * The Reveal fade for content a list draws a row at a time (search results in
+ * a FlatList, where one `Reveal` cannot wrap the rows): put the value on each
+ * row's opacity. While `active` is false nothing is shown and the value waits
+ * at 0; when it turns true the rows fade in together, a frame after they are
+ * committed, as `Reveal` does. Rows added while it stays true (the next page)
+ * arrive at full strength.
+ */
+export function useRevealWhen(active: boolean): Animated.Value {
+  const reduced = useReducedMotion();
+  const [shown] = useState(() => new Animated.Value(0));
+
+  useEffect(() => {
+    if (!active) {
+      shown.stopAnimation();
+      shown.setValue(0);
+      return undefined;
+    }
+    const reveal = animate(shown, 1, revealMotion(reduced));
+    const frame = requestAnimationFrame(() => reveal.start());
+    return () => {
+      cancelAnimationFrame(frame);
+      reveal.stop();
+    };
+  }, [active, shown, reduced]);
+
+  return shown;
+}

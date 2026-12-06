@@ -123,7 +123,6 @@ export const fontFamily = {
   medium: "Montserrat_500Medium",
   semiBold: "Montserrat_600SemiBold",
   bold: "Montserrat_700Bold",
-  extraLight: "Montserrat_200ExtraLight",
   /** The Book page's call number and its label (Figma: IBM Plex Mono and Roboto Mono). */
   monoLabel: "IBMPlexMono_400Regular",
   mono: "RobotoMono_400Regular",

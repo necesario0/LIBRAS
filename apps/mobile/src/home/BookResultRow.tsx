@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { memo, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import type { BookSearchResult, CatalogSearchRow } from "@libras/shared";
 import { BookCover } from "../components/BookCover";
@@ -60,7 +60,7 @@ export function olderEditionsLabel(count: number, open: boolean): string {
  * "Also in N older editions", which opens the older editions inline (each opens
  * its own Book page).
  */
-export function SearchResultRow({ row, onOpenBook }: { row: CatalogSearchRow; onOpenBook: (id: string) => void }) {
+export const SearchResultRow = memo(function SearchResultRow({ row, onOpenBook }: { row: CatalogSearchRow; onOpenBook: (id: string) => void }) {
   const [open, setOpen] = useState(false);
   const older = row.olderEditions;
   return (
@@ -86,7 +86,7 @@ export function SearchResultRow({ row, onOpenBook }: { row: CatalogSearchRow; on
       ) : null}
     </View>
   );
-}
+});
 
 const styles = StyleSheet.create({
   result: { borderBottomWidth: 1, borderBottomColor: colors.pill, paddingBottom: spacing.sm },

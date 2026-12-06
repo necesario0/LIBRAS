@@ -1,6 +1,5 @@
 import { IBMPlexMono_400Regular } from "@expo-google-fonts/ibm-plex-mono";
 import {
-  Montserrat_200ExtraLight,
   Montserrat_400Regular,
   Montserrat_500Medium,
   Montserrat_600SemiBold,
@@ -22,7 +21,6 @@ void SplashScreen.preventAutoHideAsync();
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
     IBMPlexMono_400Regular,
-    Montserrat_200ExtraLight,
     RobotoMono_400Regular,
     Montserrat_400Regular,
     Montserrat_500Medium,
