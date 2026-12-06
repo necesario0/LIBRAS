@@ -31,6 +31,22 @@ on:
         description: The version tag to build and publish (vMAJOR.MINOR.PATCH), created by the Release PR workflow.
         required: true
         type: string
+    # Only the secrets this workflow reads; the caller passes them by name (no `secrets: inherit`).
+    secrets:
+      EXPO_PUBLIC_API_URL:
+        required: false
+      EXPO_PROJECT_ID:
+        required: false
+      ANDROID_KEYSTORE_BASE64:
+        required: false
+      ANDROID_KEYSTORE_PASSWORD:
+        required: false
+      ANDROID_KEY_ALIAS:
+        required: false
+      ANDROID_KEY_PASSWORD:
+        required: false
+      GOOGLE_SERVICES_JSON_BASE64:
+        required: false
 
 permissions:
   contents: read
