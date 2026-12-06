@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.3.0](https://github.com/necesario0/LIBRAS/compare/v1.2.1...v1.3.0) (2026-12-06)
+
+
+### Features
+
+* **mobile:** tell Members when a new version of the app is out ([e8de861](https://github.com/necesario0/LIBRAS/commit/e8de86165a9159fa49784decdc369c3559077664))
+* **mobile:** tell Members when a new version of the app is out ([cc33bcc](https://github.com/necesario0/LIBRAS/commit/cc33bcc245e3d2f18bd7e70132d1c8f5f50d9c83))
+
 ## [1.2.1](https://github.com/necesario0/LIBRAS/compare/v1.2.0...v1.2.1) (2026-12-06)
 
 
