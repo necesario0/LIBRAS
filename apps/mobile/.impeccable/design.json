@@ -244,6 +244,7 @@
     "rules": [
       { "name": "The Token-Only Rule", "body": "Every screen and component imports colors, radii, spacing, and typography from apps/mobile/src/theme/tokens.ts; raw hex values never appear in component files.", "section": "colors" },
       { "name": "The Contrast Floor Rule", "body": "Secondary and muted text tokens (#6B6B6B, #565656, #14772D) are darkened to clear 4.5:1 contrast on their target surfaces, even when Figma frames used lighter greys.", "section": "colors" },
+      { "name": "The 11 sp Floor", "body": "No text is smaller than 11 sp (fontSize.micro, fontSize.listLabel), also where the approved preview drew 10 or 10.5.", "section": "typography" },
       { "name": "The 1.25x Descender Rule", "body": "Every text style that sets a line height computes Math.ceil(size * 1.25) via lineHeightFor(size) so Montserrat descenders (\"g\", \"y\") are never clipped on Android, including under system font_scale.", "section": "typography" },
       { "name": "The Navy-Tinted Lift Rule", "body": "Resting content stays flat; only floating navigation, search, and overlay surfaces lift with a Midnight Navy-tinted shadow.", "section": "elevation" }
     ],

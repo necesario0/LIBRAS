@@ -195,7 +195,8 @@ const styles = StyleSheet.create({
     letterSpacing: -0.8,
     color: colors.black,
     textAlign: "center",
-    width: 292,
+    maxWidth: 292,
+    alignSelf: "center",
   },
   highlight: { color: colors.availableText },
   subtitle: {
@@ -204,7 +205,9 @@ const styles = StyleSheet.create({
     lineHeight: lineHeightFor(fontSize.note),
     color: colors.textMuted,
     textAlign: "center",
-    width: 337,
+    // At most the Figma's width, narrower on a smaller phone (a fixed width ran off a 360 dp screen).
+    maxWidth: 337,
+    alignSelf: "center",
     marginTop: spacing.sm,
   },
   spinner: { marginTop: 22, height: 120 },

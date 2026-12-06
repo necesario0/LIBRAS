@@ -11,7 +11,7 @@ import { useNewLoan } from "../../../src/loans/useLoans";
 import { useMyBooks } from "../../../src/my-books/MyBooksContext";
 import { useTabBarSpace } from "../../../src/navigation/FloatingTabBar";
 import { StandingNotice } from "../../../src/standing/StandingNotice";
-import { colors, fontFamily, fontSize, radii, spacing } from "../../../src/theme/tokens";
+import { colors, contentColumn, fontFamily, fontSize, radii, spacing } from "../../../src/theme/tokens";
 
 /** The widest the barcode may be, quiet zones included. */
 const BARCODE_MAX_WIDTH = 294;
@@ -104,7 +104,8 @@ function DigitalId() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.white },
+  // A phone's column, centred, on a wider window (`contentColumn`).
+  screen: { flex: 1, backgroundColor: colors.white, ...contentColumn },
   content: { paddingHorizontal: spacing.home },
   title: { marginTop: 14, fontFamily: fontFamily.regular, fontSize: fontSize.idHeading, letterSpacing: -1.6, lineHeight: 38, color: colors.black },
   highlight: { color: colors.highlight },

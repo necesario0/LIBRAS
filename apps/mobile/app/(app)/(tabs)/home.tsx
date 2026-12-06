@@ -35,7 +35,7 @@ import { useSuggestions } from "../../../src/search/useSuggestions";
 import { Reveal, useRevealWhen } from "../../../src/components/Reveal";
 import { useUnreadNotifications } from "../../../src/notifications/UnreadNotifications";
 import { StandingNotice } from "../../../src/standing/StandingNotice";
-import { colors, fontFamily, fontSize, spacing } from "../../../src/theme/tokens";
+import { colors, contentColumn, fontFamily, fontSize, spacing } from "../../../src/theme/tokens";
 import {
   DEFAULT_CATALOG_SEARCH_FILTERS,
   anyFilterOn,
@@ -367,7 +367,8 @@ export default function HomeScreen() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.white },
+  // A phone's column, centred, on a wider window (`contentColumn`).
+  screen: { flex: 1, backgroundColor: colors.white, ...contentColumn },
   header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.sm, paddingHorizontal: spacing.home },
   profile: { flexShrink: 1 },
   search: { paddingHorizontal: spacing.home, marginTop: 10 },

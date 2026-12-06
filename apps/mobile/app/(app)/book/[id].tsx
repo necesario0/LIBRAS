@@ -23,7 +23,7 @@ import { HoldAction } from "../../../src/holds/HoldAction";
 import { BorrowAction } from "../../../src/loans/BorrowAction";
 import { useLoans } from "../../../src/loans/useLoans";
 import { SaveAction } from "../../../src/saved-books/SaveAction";
-import { colors, fontFamily, fontSize, radii, spacing } from "../../../src/theme/tokens";
+import { colors, contentMaxWidth, fontFamily, fontSize, radii, spacing } from "../../../src/theme/tokens";
 import { DimPressable } from "../../../src/components/DimPressable";
 
 /**
@@ -298,14 +298,15 @@ export default function BookScreen() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1 },
+  // Centres the sheet in a window wider than its column.
+  screen: { flex: 1, alignItems: "center" },
   scrim: { backgroundColor: colors.sheetScrim },
   sheet: {
     position: "absolute",
     top: 0,
-    left: 0,
-    right: 0,
     bottom: 0,
+    width: "100%",
+    maxWidth: contentMaxWidth,
     backgroundColor: colors.white,
     elevation: 24,
     shadowColor: colors.shadow,
