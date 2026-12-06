@@ -141,7 +141,7 @@ Every pull request runs `.github/workflows/ci.yml`: **Fast checks** (typecheck, 
 
 LIBRAS deploys on Supabase (PostgreSQL, Auth, Storage), Render (API web service and desk static site via `render.yaml`), and Brevo (HTTPS transactional email). See the full operational guide in [`docs/deployment.md`](docs/deployment.md) and the verification playbook in [`docs/hosted-verification.md`](docs/hosted-verification.md).
 
-The Android APK is published on GitHub Releases: pushing a version tag (`git tag v1.2.0 && git push origin v1.2.0`) builds it in GitHub Actions and attaches it to that release. The newest one is always at https://github.com/necesario0/LIBRAS/releases/latest/download/libras.apk. See [Releases](apps/mobile/README.md#releases-github-releases) in the mobile README and ADR 0014.
+The Android APK is published on GitHub Releases. A release PR on `main` (opened and kept up to date by release-please) carries the next version and its changelog; merging it tags the release, builds the APK in GitHub Actions and attaches it. Pushing a version tag by hand (`git tag v1.2.0 && git push origin v1.2.0`) still works. The newest one is always at https://github.com/necesario0/LIBRAS/releases/latest/download/libras.apk. See [Releases](apps/mobile/README.md#releases-github-releases) in the mobile README, ADR 0014 and ADR 0015.
 
 ## Documentation
 

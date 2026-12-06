@@ -6,6 +6,8 @@ name: Release APK
 #   as libras.apk with libras.apk.sha256, to that tag's GitHub Release, marked latest. The stable link
 #   https://github.com/necesario0/LIBRAS/releases/latest/download/libras.apk then serves it.
 # - Run workflow (workflow_dispatch) builds the same APK as a workflow artifact only, with no release.
+# - The Release PR workflow (release-please.yml) calls it with the tag it just created (workflow_call),
+#   because a tag pushed with the workflow token does not start other workflows (ADR 0015).
 # It never runs on pull requests and is not one of the required checks of main.
 #
 # Repository variables (or secrets of the same name):
@@ -23,12 +25,18 @@ on:
     tags:
       - "v*"
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      tag:
+        description: The version tag to build and publish (vMAJOR.MINOR.PATCH), created by the Release PR workflow.
+        required: true
+        type: string
 
 permissions:
   contents: read
 
 concurrency:
-  group: release-apk-${{ github.ref }}
+  group: release-apk-${{ inputs.tag || github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -58,10 +66,14 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          # Called with a tag: build exactly that tag. Otherwise the ref that started the run.
+          ref: ${{ inputs.tag }}
           persist-credentials: false
 
       - name: Check the inputs (https API, no end-to-end link, version tag, signing)
         id: inputs
+        env:
+          CALLED_TAG: ${{ inputs.tag }}
         run: |
           if [ "$EXPO_PUBLIC_E2E" != "0" ]; then
             echo "::error::EXPO_PUBLIC_E2E is \"$EXPO_PUBLIC_E2E\". A published APK never has the end-to-end test sign-in link: it must be 0."
@@ -75,14 +87,22 @@ jobs:
           api_host="${api_host%%/*}"
           echo "api_host=$api_host" >> "$GITHUB_OUTPUT"
 
-          if [ "$GITHUB_EVENT_NAME" = "push" ] && [ "$GITHUB_REF_TYPE" = "tag" ]; then
-            node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON apps/mobile/scripts/release-version.mjs "$GITHUB_REF_NAME" > version.txt
-            version="$(sed -n 's/^name=//p' version.txt)"
-            code="$(sed -n 's/^code=//p' version.txt)"
-            rm version.txt
+          # The tag to publish: the one the Release PR workflow passed, or the pushed tag.
+          tag=""
+          if [ -n "${CALLED_TAG:-}" ]; then
+            tag="$CALLED_TAG"
+          elif [ "$GITHUB_EVENT_NAME" = "push" ] && [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            tag="$GITHUB_REF_NAME"
+          fi
+          if [ -n "$tag" ]; then
+            # Not version.txt: that file at the root is release-please's record of the version.
+            node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON apps/mobile/scripts/release-version.mjs "$tag" > release-version.out
+            version="$(sed -n 's/^name=//p' release-version.out)"
+            code="$(sed -n 's/^code=//p' release-version.out)"
+            rm release-version.out
             echo "LIBRAS_VERSION_NAME=$version" >> "$GITHUB_ENV"
             echo "LIBRAS_VERSION_CODE=$code" >> "$GITHUB_ENV"
-            echo "tag=$GITHUB_REF_NAME" >> "$GITHUB_OUTPUT"
+            echo "tag=$tag" >> "$GITHUB_OUTPUT"
           else
             # A test build keeps the app's own version (0.1.0, versionCode 1).
             version="0.1.0 (test build of ${GITHUB_SHA::7})"
@@ -242,8 +262,8 @@ jobs:
   release:
     name: Publish the GitHub Release
     needs: build
-    # Only a pushed tag publishes. Run workflow, even on a tag, stops at the artifact.
-    if: github.event_name == 'push' && github.ref_type == 'tag'
+    # Only a pushed tag or a tag from the Release PR workflow publishes. Run workflow, even on a tag, stops at the artifact.
+    if: inputs.tag != '' || (github.event_name == 'push' && github.ref_type == 'tag')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -263,8 +283,18 @@ jobs:
         working-directory: release
         run: |
           if gh release view "$TAG" > /dev/null 2>&1; then
+            # Keep what the release already says (release-please's changelog) under the APK details,
+            # and drop the APK details of an earlier run of this workflow so a re-run does not repeat them.
+            gh release view "$TAG" --json body --jq .body > existing.md
+            marker="<!-- libras-apk-notes-end -->"
+            if grep -qF "$marker" existing.md; then
+              sed -e "1,/$marker/d" existing.md > changelog.md
+            else
+              cp existing.md changelog.md
+            fi
+            { cat release-notes.md; echo; echo "$marker"; echo; cat changelog.md; } > notes.md
             gh release upload "$TAG" libras.apk libras.apk.sha256 --clobber
-            gh release edit "$TAG" --title "LIBRAS $VERSION" --notes-file release-notes.md --draft=false --latest
+            gh release edit "$TAG" --title "LIBRAS $VERSION" --notes-file notes.md --draft=false --latest
           else
             gh release create "$TAG" libras.apk libras.apk.sha256 --verify-tag --title "LIBRAS $VERSION" --notes-file release-notes.md --latest
           fi
