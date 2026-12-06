@@ -1,13 +1,12 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { StyleSheet, View } from "react-native";
+import { AccessibilityInfo, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { spacing } from "../theme/tokens";
 import { Toast } from "./Toast";
+import { toastTimeout } from "./toastTimeout";
 
-/** How long a message stays, and how long one with an action (such as Undo) stays. */
-export const TOAST_MS = 2500;
-export const TOAST_WITH_ACTION_MS = 5000;
+export { TOAST_MS, TOAST_WITH_ACTION_MS } from "./toastTimeout";
 
 /** A text button in the toast, such as Undo. Pressing it takes the toast down, then runs `onPress`. */
 export interface ToastAction {
@@ -27,7 +26,11 @@ export interface ToastOptions {
    * the floating tab bar.
    */
   bottom?: number;
-  /** How long it stays. Defaults to `TOAST_MS`, or `TOAST_WITH_ACTION_MS` with an action. */
+  /**
+   * How long it stays. Defaults to `TOAST_MS`, or `TOAST_WITH_ACTION_MS` with an action. Android lengthens
+   * it to the "Time to take action" accessibility setting, and one with an action stays while a screen
+   * reader is on (`toastTimeout`).
+   */
   durationMs?: number;
 }
 
@@ -82,6 +85,22 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const [outlets, setOutlets] = useState<number[]>([]);
   const nextOutlet = useRef(0);
+  // Whether TalkBack (or another screen reader) is on, kept current for `show`.
+  const screenReader = useRef(false);
+
+  useEffect(() => {
+    let live = true;
+    void AccessibilityInfo.isScreenReaderEnabled().then((on) => {
+      if (live) screenReader.current = on;
+    });
+    const subscription = AccessibilityInfo.addEventListener("screenReaderChanged", (on: boolean) => {
+      screenReader.current = on;
+    });
+    return () => {
+      live = false;
+      subscription.remove();
+    };
+  }, []);
 
   // A toast taken down stays drawn while it goes away (Toast's exit), then `gone` removes it.
   const hide = useCallback((id: number) => {
@@ -103,7 +122,15 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       clearTimeout(timer.current);
       // In place of any other, at once: the new one arriving is the change to see.
       setShown({ id, options, leaving: false });
-      timer.current = setTimeout(() => hide(id), options.durationMs ?? (options.action === undefined ? TOAST_MS : TOAST_WITH_ACTION_MS));
+      const timeout = toastTimeout({ hasAction: options.action !== undefined, screenReader: screenReader.current, durationMs: options.durationMs });
+      if (timeout !== undefined) {
+        // At least as long as the Member asked Android to give them to act (Accessibility, "Time to take action").
+        void AccessibilityInfo.getRecommendedTimeoutMillis(timeout)
+          .catch(() => timeout)
+          .then((ms) => {
+            if (shownId.current === id) timer.current = setTimeout(() => hide(id), ms);
+          });
+      }
       return id;
     },
     [hide],
