@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { ClockIcon, CrossIcon } from "../components/OutlineIcons";
 import { colors, fontFamily, fontSize, minTouchTarget, radii, spacing } from "../theme/tokens";
 import { DimPressable } from "../components/DimPressable";
@@ -31,9 +31,9 @@ export function RecentSearches({ searches, onPick, onRemove, onClear }: RecentSe
     <View testID="recent-searches">
       <View style={styles.head}>
         <Text style={styles.label}>RECENT SEARCHES</Text>
-        <Pressable accessibilityRole="button" onPress={onClear} style={styles.clearTarget} testID="recent-clear">
+        <DimPressable accessibilityRole="button" onPress={onClear} style={styles.clearTarget} testID="recent-clear">
           <Text style={styles.link}>Clear all</Text>
-        </Pressable>
+        </DimPressable>
       </View>
       {searches.map((search, index) => (
         <View key={search} style={styles.row}>
@@ -43,7 +43,7 @@ export function RecentSearches({ searches, onPick, onRemove, onClear }: RecentSe
               {search}
             </Text>
           </DimPressable>
-          <Pressable
+          <DimPressable
             accessibilityRole="button"
             accessibilityLabel={`Remove ${search}`}
             onPress={() => onRemove(search)}
@@ -51,7 +51,7 @@ export function RecentSearches({ searches, onPick, onRemove, onClear }: RecentSe
             testID={`recent-remove-${index}`}
           >
             <CrossIcon color={colors.textMuted} size={16} />
-          </Pressable>
+          </DimPressable>
         </View>
       ))}
     </View>
@@ -65,7 +65,7 @@ const styles = StyleSheet.create({
   clearTarget: { minHeight: minTouchTarget, justifyContent: "center", marginVertical: -(minTouchTarget - LINK_HEIGHT) / 2 },
   link: { fontFamily: fontFamily.medium, fontSize: fontSize.action, lineHeight: LINK_LINE, color: colors.primary, paddingVertical: spacing.xs },
   row: { flexDirection: "row", alignItems: "center", gap: spacing.md, borderBottomWidth: 1, borderBottomColor: colors.pill },
-  go: { flex: 1, flexDirection: "row", alignItems: "center", gap: spacing.md, minWidth: 0, paddingVertical: 11 },
+  go: { flex: 1, flexDirection: "row", alignItems: "center", gap: spacing.md, minWidth: 0, minHeight: minTouchTarget, paddingVertical: 11 },
   text: { flex: 1, fontFamily: fontFamily.regular, fontSize: fontSize.listRow, lineHeight: 20, color: colors.black },
   // The row's full height and 48 pt wide; the cross stays at the row's right end.
   remove: { alignSelf: "stretch", width: minTouchTarget, alignItems: "flex-end", justifyContent: "center", paddingRight: spacing.xs },

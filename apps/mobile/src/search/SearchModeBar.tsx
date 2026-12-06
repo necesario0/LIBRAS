@@ -1,7 +1,8 @@
-import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { StyleSheet, Text, TextInput, View } from "react-native";
 import { CATALOG_SEARCH_MAX_QUERY_LENGTH } from "@libras/shared";
 import { ClearFieldIcon, MagnifierIcon } from "../components/OutlineIcons";
 import { colors, fontFamily, fontSize, minTouchTarget, radii, searchBarHeight, searchFocusRing } from "../theme/tokens";
+import { DimPressable } from "../components/DimPressable";
 
 interface SearchModeBarProps {
   value: string;
@@ -38,14 +39,14 @@ export function SearchModeBar({ value, onChangeText, onSubmit, onCancel, autoFoc
           testID="search-input"
         />
         {value !== "" ? (
-          <Pressable accessibilityRole="button" accessibilityLabel="Clear" onPress={() => onChangeText("")} style={styles.clear} testID="search-clear">
+          <DimPressable accessibilityRole="button" accessibilityLabel="Clear" onPress={() => onChangeText("")} style={styles.clear} testID="search-clear">
             <ClearFieldIcon color={colors.clearField} size={20} />
-          </Pressable>
+          </DimPressable>
         ) : null}
       </View>
-      <Pressable accessibilityRole="button" onPress={onCancel} style={styles.cancelTarget} testID="search-cancel">
+      <DimPressable accessibilityRole="button" onPress={onCancel} style={styles.cancelTarget} testID="search-cancel">
         <Text style={styles.cancel}>Cancel</Text>
-      </Pressable>
+      </DimPressable>
     </View>
   );
 }
@@ -67,8 +68,9 @@ const styles = StyleSheet.create({
     boxShadow: searchFocusRing,
   },
   input: { flex: 1, minWidth: 0, height: "100%", paddingVertical: 0, fontFamily: fontFamily.regular, fontSize: fontSize.note, color: colors.black },
-  // Runs to the field's right border: the cross stays where the padding put it.
-  clear: { alignSelf: "stretch", width: 44, marginRight: -8, paddingRight: 8, alignItems: "flex-end", justifyContent: "center" },
+  // Runs to the field's right border: the cross stays where the padding put it. 48 dp square, centred on the
+  // field, so the tap spills a little above and below its border.
+  clear: { width: minTouchTarget, height: minTouchTarget, marginRight: -8, paddingRight: 8, alignItems: "flex-end", justifyContent: "center" },
   cancelTarget: { minHeight: minTouchTarget, minWidth: minTouchTarget, justifyContent: "center", alignItems: "center" },
   cancel: { fontFamily: fontFamily.medium, fontSize: fontSize.label, lineHeight: 20, color: colors.black },
 });

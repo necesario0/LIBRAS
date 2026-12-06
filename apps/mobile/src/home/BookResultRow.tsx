@@ -1,9 +1,10 @@
 import { useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import type { BookSearchResult, CatalogSearchRow } from "@libras/shared";
 import { BookCover } from "../components/BookCover";
 import { colors, fontFamily, fontSize, lineHeightFor, radii, spacing } from "../theme/tokens";
 import { DimPressable } from "../components/DimPressable";
+import { TextLink } from "../components/TextLink";
 
 /** "Cruz, Isagani" and "Santos, Maria" become "Cruz, Isagani; Santos, Maria". */
 function authorLine(authors: readonly string[]): string {
@@ -66,16 +67,15 @@ export function SearchResultRow({ row, onOpenBook }: { row: CatalogSearchRow; on
     <View style={styles.result}>
       <BookResultRow book={row} onPress={() => onOpenBook(row.id)} />
       {older.length === 0 ? null : (
-        <Pressable
+        <TextLink
           accessibilityRole="button"
           accessibilityState={{ expanded: open }}
+          label={`${olderEditionsLabel(older.length, open)}${open ? "" : " ›"}`}
           onPress={() => setOpen(!open)}
+          textStyle={styles.olderText}
           style={styles.olderToggle}
-          hitSlop={{ top: 6, bottom: 6 }}
           testID={`book-${row.id}-older`}
-        >
-          <Text style={styles.olderText}>{`${olderEditionsLabel(older.length, open)}${open ? "" : " ›"}`}</Text>
-        </Pressable>
+        />
       )}
       {open ? (
         <View style={styles.olderList} testID={`book-${row.id}-older-list`}>
@@ -95,7 +95,8 @@ const styles = StyleSheet.create({
   title: { fontFamily: fontFamily.medium, fontSize: fontSize.label, lineHeight: 18, color: colors.black },
   authors: { fontFamily: fontFamily.regular, fontSize: fontSize.caption, lineHeight: 16, color: colors.textMuted },
   meta: { fontFamily: fontFamily.regular, fontSize: fontSize.resultMeta, lineHeight: 14, color: colors.textBody },
-  olderToggle: { alignSelf: "flex-start", paddingTop: spacing.xs },
+  // The bottom margin keeps the 48 dp tap above the row's divider; the line sits 8 dp further from it.
+  olderToggle: { alignSelf: "flex-start", marginTop: spacing.xs, marginBottom: spacing.sm },
   olderText: { fontFamily: fontFamily.medium, fontSize: fontSize.resultNote, lineHeight: 15, color: colors.primary },
   olderList: { marginLeft: 48 },
   pill: { borderRadius: radii.pill, paddingHorizontal: spacing.sm + 1, paddingVertical: 3 },

@@ -1,9 +1,10 @@
 import { useRef, useState } from "react";
 import type { ComponentRef, ReactNode } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
 import type { TextInput } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { SIGN_UP_MESSAGES, passwordSchema } from "@libras/shared";
+import { DimPressable } from "../components/DimPressable";
 import { KeyboardAvoiding } from "../components/KeyboardAvoiding";
 import { FieldError } from "../components/TextField";
 import { RequirementMetIcon, RequirementUnmetIcon } from "../components/icons";
@@ -154,18 +155,19 @@ export function NewPasswordForm({
           </View>
 
           <View style={styles.actions}>
-            <Pressable accessibilityRole="button" onPress={onCancel} style={[styles.action, styles.cancel]} testID="password-cancel">
+            <DimPressable accessibilityRole="button" onPress={onCancel} style={[styles.action, styles.cancel]} testID="password-cancel">
               <Text style={[styles.actionLabel, styles.cancelLabel]}>Cancel</Text>
-            </Pressable>
-            <Pressable
+            </DimPressable>
+            <DimPressable
               accessibilityRole="button"
               accessibilityState={{ disabled: !savable, busy: saving }}
               onPress={savable ? () => void save() : undefined}
+              shrink
               style={[styles.action, styles.save, !savable && styles.saveDisabled]}
               testID="password-save"
             >
               <Text style={[styles.actionLabel, !savable && styles.saveLabelDisabled]}>{saving ? "Saving..." : submitLabel}</Text>
-            </Pressable>
+            </DimPressable>
           </View>
         </View>
       </ScrollView>

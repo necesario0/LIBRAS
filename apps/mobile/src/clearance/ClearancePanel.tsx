@@ -1,11 +1,15 @@
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import { counted, formatLibraryDate, formatLoanDueAt, formatPesos, goodStandingNotice, plural } from "@libras/shared";
 import type { Clearance, GoodStanding } from "@libras/shared";
+import { DimPressable } from "../components/DimPressable";
 import { StatusPill } from "../components/StatusPill";
 import type { PillTone } from "../components/StatusPill";
-import { colors, fontFamily, fontSize, lineHeightFor, menuRowShadow, radii, spacing } from "../theme/tokens";
+import { colors, fontFamily, fontSize, lineHeightFor, menuRowShadow, minTouchTarget, radii, spacing } from "../theme/tokens";
 import type { ClearanceState } from "./useClearance";
 import { Reveal } from "../components/Reveal";
+
+/** The drawn height of the Try again button. */
+const RETRY_HEIGHT = 36;
 
 interface ClearancePanelProps {
   state: ClearanceState;
@@ -138,9 +142,11 @@ export function ClearancePanel({ state, onRetry, onOpenBook }: ClearancePanelPro
           <Text style={styles.note} accessibilityRole="alert">
             {state.message}
           </Text>
-          <Pressable accessibilityRole="button" onPress={onRetry} hitSlop={6} style={styles.retry} testID="profile-clearance-retry">
-            <Text style={styles.retryLabel}>Try again</Text>
-          </Pressable>
+          <DimPressable accessibilityRole="button" onPress={onRetry} style={styles.retryTarget} testID="profile-clearance-retry">
+            <View style={styles.retry}>
+              <Text style={styles.retryLabel}>Try again</Text>
+            </View>
+          </DimPressable>
         </View>
       ) : null}
 
@@ -202,9 +208,10 @@ const styles = StyleSheet.create({
   lineNote: { fontFamily: fontFamily.regular, fontSize: fontSize.caption, lineHeight: lineHeightFor(fontSize.caption), color: colors.textMuted },
   overdue: { fontFamily: fontFamily.semiBold, color: colors.danger },
   amount: { fontFamily: fontFamily.semiBold, fontSize: fontSize.label, lineHeight: lineHeightFor(fontSize.label), color: colors.danger },
+  // 48 dp to tap around the 36 dp button, spilling over the space around it.
+  retryTarget: { alignSelf: "flex-start", minHeight: minTouchTarget, justifyContent: "center", marginVertical: -(minTouchTarget - RETRY_HEIGHT) / 2 },
   retry: {
-    alignSelf: "flex-start",
-    height: 36,
+    height: RETRY_HEIGHT,
     borderRadius: radii.button,
     paddingHorizontal: spacing.lg,
     alignItems: "center",

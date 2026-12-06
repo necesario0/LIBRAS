@@ -1,5 +1,5 @@
 import { Redirect, useRouter } from "expo-router";
-import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "../src/auth/AuthContext";
 import { useScreenTop } from "../src/hooks/useScreenTop";
@@ -8,6 +8,7 @@ import { Button } from "../src/components/Button";
 import { ConsentText } from "../src/components/ConsentText";
 import { Wordmark } from "../src/components/Wordmark";
 import { colors, fontSize, fontFamily, minTouchTarget, radii, spacing } from "../src/theme/tokens";
+import { DimPressable } from "../src/components/DimPressable";
 
 /**
  * The root route. A signed-in Member who lands here (a fresh launch with a
@@ -54,14 +55,14 @@ function WelcomeScreen() {
             onPress={() => router.push("/sign-up/account-type")}
             testID="welcome-sign-up"
           />
-          <Pressable
+          <DimPressable
             onPress={() => router.push("/sign-in")}
             accessibilityRole="link"
             style={styles.signInTarget}
             testID="welcome-sign-in"
           >
             <Text style={styles.signIn}>Already have an account?</Text>
-          </Pressable>
+          </DimPressable>
         </View>
       </ScrollView>
       <View style={[styles.footer, { paddingBottom: insets.bottom + 25 }]}>

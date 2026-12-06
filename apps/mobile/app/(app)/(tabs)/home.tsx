@@ -1,7 +1,7 @@
 import { useFocusEffect, useIsFocused, useLocalSearchParams, useNavigation, useRouter } from "expo-router";
 import type { NavigationProp } from "expo-router/react-navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ActivityIndicator, BackHandler, Keyboard, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, BackHandler, Keyboard, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useAuth, useMember } from "../../../src/auth/AuthContext";
 import { api } from "../../../src/api";
 import { useCatalogSearch } from "../../../src/catalog/useCatalogSearch";
@@ -46,6 +46,7 @@ import {
   subjectFilterOptions,
   subjectSchema,
 } from "@libras/shared";
+import { DimPressable } from "../../../src/components/DimPressable";
 
 /**
  * Home for a signed-in Member: the Figma "Home dashboard" layout (node
@@ -219,7 +220,7 @@ export default function HomeScreen() {
     return (
       <View style={[styles.screen, { paddingTop: screenTop + 2 }]}>
         <View style={styles.header}>
-          <Pressable
+          <DimPressable
             accessibilityRole="button"
             accessibilityLabel="Open Profile"
             onPress={() => router.navigate("/profile")}
@@ -227,7 +228,7 @@ export default function HomeScreen() {
             testID="home-profile"
           >
             <HomeHeader name={member} />
-          </Pressable>
+          </DimPressable>
           <NotificationBell unread={unread} onPress={() => router.push("/notifications")} />
         </View>
         <View style={styles.search}>

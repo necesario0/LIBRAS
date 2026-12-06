@@ -8,6 +8,7 @@ import { CalendarIcon, CheckIcon, ChevronDownIcon, CrossIcon, SlidersIcon, SortI
 import { useReducedMotion } from "../hooks/useReducedMotion";
 import { animate, menuMotion } from "../theme/motion";
 import { colors, fontFamily, fontSize, minTouchTarget, popupMenuShadow, radii, spacing } from "../theme/tokens";
+import { DimPressable } from "../components/DimPressable";
 
 export { CHIP_TOUCH_INSET } from "../components/Chip";
 
@@ -19,12 +20,12 @@ const FILTER_CHIP_HEIGHT = 28;
 /** One filter that is on, under the controls: tapping it turns that filter off. */
 function FilterChip({ label, onRemove, testID }: { label: string; onRemove: () => void; testID: string }) {
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={`Remove ${label}`} onPress={onRemove} style={styles.filterChipTarget} testID={testID}>
+    <DimPressable accessibilityRole="button" accessibilityLabel={`Remove ${label}`} onPress={onRemove} style={styles.filterChipTarget} testID={testID}>
       <View style={styles.filterChip}>
         <Text style={styles.filterChipText}>{label}</Text>
         <CrossIcon color={colors.primary} size={14} />
       </View>
-    </Pressable>
+    </DimPressable>
   );
 }
 

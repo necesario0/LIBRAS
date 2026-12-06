@@ -1,6 +1,6 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { emailSchema } from "@libras/shared";
 import { api } from "../../src/api";
 import { BookIllustration } from "../../src/components/BookIllustration";
@@ -11,6 +11,7 @@ import { useScreenBottom, useScreenTop } from "../../src/hooks/useScreenTop";
 import { useForgotPassword } from "../../src/password/ForgotPasswordContext";
 import { check } from "../../src/sign-up/validate";
 import { colors, fontFamily, fontSize, lineHeightFor, minTouchTarget, radii, spacing } from "../../src/theme/tokens";
+import { DimPressable } from "../../src/components/DimPressable";
 
 /**
  * The first step of Forgot password, opened from "Forgot password?" on
@@ -87,9 +88,9 @@ export default function ForgotPasswordEmailScreen() {
             loading={sending}
             testID="forgot-password-continue"
           />
-          <Pressable onPress={() => router.back()} accessibilityRole="link" style={styles.backTarget} testID="forgot-password-back">
+          <DimPressable onPress={() => router.back()} accessibilityRole="link" style={styles.backTarget} testID="forgot-password-back">
             <Text style={styles.back}>Back to sign in</Text>
-          </Pressable>
+          </DimPressable>
         </View>
       </ScrollView>
     </KeyboardAvoiding>

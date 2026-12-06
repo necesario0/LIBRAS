@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { Animated, Easing, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Animated, Easing, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { VERIFICATION_CODE_LENGTH as CODE_LENGTH } from "@libras/shared";
 import { useScreenTop } from "../hooks/useScreenTop";
@@ -8,6 +8,7 @@ import { colors, controlHeight, fontFamily, fontSize, lineHeightFor, radii, spac
 import { ConsentText } from "./ConsentText";
 import { KeyboardAvoiding } from "./KeyboardAvoiding";
 import { LoaderIcon } from "./icons";
+import { TextLink } from "./TextLink";
 
 /** Spins its child, like the loader in Figma frames 228 to 230. */
 function Spinner({ children }: { children: ReactNode }) {
@@ -150,12 +151,11 @@ export function CodeEntryScreen({ title, email, onSubmit, onResend, resendLabel,
               {notice}
             </Text>
           )}
-          <Pressable onPress={() => void resend()} accessibilityRole="button" testID="verify-resend" hitSlop={8}>
-            <Text style={styles.resend}>{resendLabel}</Text>
-          </Pressable>
-          <Pressable onPress={onChangeEmail} accessibilityRole="link" testID="verify-change-email" hitSlop={8}>
-            <Text style={styles.change}>Change email address</Text>
-          </Pressable>
+          {/* Each link takes its full 48 dp: they sit close together and under the field, so spilled taps would overlap. */}
+          <View style={styles.links}>
+            <TextLink accessibilityRole="button" label={resendLabel} onPress={() => void resend()} spill={false} textStyle={styles.resend} testID="verify-resend" />
+            <TextLink accessibilityRole="link" label="Change email address" onPress={onChangeEmail} spill={false} textStyle={styles.change} testID="verify-change-email" />
+          </View>
         </View>
       </ScrollView>
       <View style={[styles.footer, { paddingBottom: insets.bottom + spacing.lg }]}>
@@ -216,12 +216,15 @@ const styles = StyleSheet.create({
   codeSpinner: { position: "absolute", right: 5, top: 0, bottom: 0, justifyContent: "center" },
   error: { fontFamily: fontFamily.regular, fontSize: fontSize.small, color: colors.error, textAlign: "center" },
   notice: { fontFamily: fontFamily.regular, fontSize: fontSize.small, color: colors.textSecondary, textAlign: "center" },
+  links: { alignItems: "center" },
   resend: {
     fontFamily: fontFamily.semiBold,
     fontSize: fontSize.caption,
+    lineHeight: lineHeightFor(fontSize.caption),
+    textAlign: "center",
     color: colors.black,
     textDecorationLine: "underline",
   },
-  change: { fontFamily: fontFamily.regular, fontSize: fontSize.body, color: colors.textMuted, textAlign: "center" },
+  change: { fontFamily: fontFamily.regular, fontSize: fontSize.body, lineHeight: lineHeightFor(fontSize.body), color: colors.textMuted, textAlign: "center" },
   footer: { paddingHorizontal: spacing.screen, paddingTop: spacing.md },
 });

@@ -5,6 +5,7 @@ import { ActivityIndicator, Animated, Pressable, StyleSheet, Text, View } from "
 import { BottomSheet } from "../components/BottomSheet";
 import { ChevronDownIcon } from "../components/OutlineIcons";
 import { PressOverlay } from "../components/PressOverlay";
+import { TextLink } from "../components/TextLink";
 import { Toggle } from "../components/Toggle";
 import { useChipPressFeedback } from "../hooks/usePressFeedback";
 import { ShowResultsButton } from "./ShowResultsButton";
@@ -117,9 +118,7 @@ export function FiltersSheet({
       closeLabel="Close filters"
       testID="filters-sheet"
       headAction={
-        <Pressable accessibilityRole="button" onPress={onReset} hitSlop={12} testID="filters-reset">
-          <Text style={styles.link}>Reset</Text>
-        </Pressable>
+        <TextLink accessibilityRole="button" label="Reset" onPress={onReset} textStyle={styles.link} testID="filters-reset" />
       }
       footer={<ShowResultsButton results={results} onPress={onClose} testID="filters-show" />}
     >
@@ -179,7 +178,6 @@ const styles = StyleSheet.create({
     fontSize: fontSize.label,
     lineHeight: lineHeightFor(fontSize.label),
     color: colors.primary,
-    paddingVertical: spacing.xs,
   },
   toggleRow: {
     flexDirection: "row",

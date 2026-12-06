@@ -1,11 +1,12 @@
 import { useEffect, useRef } from "react";
-import { Animated, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import { Animated, ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import type { BookSearchResult, HomeShelf } from "@libras/shared";
 import { BookCover, coverColor } from "../components/BookCover";
 import { useReducedMotion } from "../hooks/useReducedMotion";
 import { animate, skeletonPulse } from "../theme/motion";
 import { colors, coverInk, fontFamily, fontSize, lineHeightFor, radii, shelfCover, spacing } from "../theme/tokens";
 import { DimPressable } from "../components/DimPressable";
+import { TextLink } from "../components/TextLink";
 
 /** "Cruz, Isagani" becomes "Cruz"; with more authors, "Cruz et al."; no author, "Unknown author". */
 export function shelfAuthor(authors: readonly string[]): string {
@@ -154,9 +155,7 @@ export function ShelvesFailed({ message, onRetry }: { message: string; onRetry: 
   return (
     <View style={styles.failed} testID="home-shelves-error">
       <Text style={styles.failedText}>{message}</Text>
-      <Pressable accessibilityRole="button" onPress={onRetry} hitSlop={8} testID="home-shelves-retry">
-        <Text style={styles.retry}>Try again</Text>
-      </Pressable>
+      <TextLink accessibilityRole="button" label="Try again" onPress={onRetry} textStyle={styles.retry} style={styles.retryTarget} testID="home-shelves-retry" />
     </View>
   );
 }
@@ -190,5 +189,6 @@ const styles = StyleSheet.create({
   blockAuthor: { width: shelfCover.width / 2, height: lineHeightFor(fontSize.micro) - 3 },
   failed: { marginTop: spacing.xl, gap: spacing.xs, paddingHorizontal: spacing.xs },
   failedText: { fontFamily: fontFamily.regular, fontSize: fontSize.label, lineHeight: lineHeightFor(fontSize.label), color: colors.textMuted },
+  retryTarget: { alignSelf: "flex-start" },
   retry: { fontFamily: fontFamily.medium, fontSize: fontSize.label, lineHeight: lineHeightFor(fontSize.label), color: colors.primary },
 });

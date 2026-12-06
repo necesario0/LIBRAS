@@ -1,8 +1,9 @@
 import { PUSH_MESSAGES } from "@libras/shared";
 import type { PushKind, PushSettings } from "@libras/shared";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ActivityIndicator, AppState, Linking, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, AppState, Linking, StyleSheet, Text, View } from "react-native";
 import { api } from "../api";
+import { TextLink } from "../components/TextLink";
 import { useAuth } from "../auth/AuthContext";
 import { pushPermission } from "../push/push-device";
 import { colors, fontFamily, fontSize, lineHeightFor, radii, spacing } from "../theme/tokens";
@@ -98,9 +99,7 @@ export function PushNotificationsSection({ onMessage }: { onMessage: (message: s
           ) : (
             <>
               <Text style={styles.placeholderText}>{PUSH_MESSAGES.loadFailed}</Text>
-              <Pressable accessibilityRole="button" onPress={() => void load()} hitSlop={8} testID="settings-push-retry">
-                <Text style={styles.retry}>Try again</Text>
-              </Pressable>
+              <TextLink accessibilityRole="button" label="Try again" onPress={() => void load()} textStyle={styles.retry} testID="settings-push-retry" />
             </>
           )}
         </View>

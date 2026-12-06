@@ -3,6 +3,7 @@ import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { loanPolicyHelp } from "@libras/shared";
 import { useAuth } from "../../src/auth/AuthContext";
 import { DocumentIcon, ShieldIcon } from "../../src/components/OutlineIcons";
+import { TextLink } from "../../src/components/TextLink";
 import { useScreenBottom, useScreenTop } from "../../src/hooks/useScreenTop";
 import { PushedHeader } from "../../src/navigation/PushedHeader";
 import { FactTable, SectionLabel, SettingsGroup, SettingsRow } from "../../src/settings/SettingsParts";
@@ -37,9 +38,14 @@ export default function HelpScreen() {
           {state.status === "error" ? (
             <View testID="help-error">
               <Text style={styles.paragraph}>{state.message}</Text>
-              <Text style={styles.retry} accessibilityRole="button" onPress={() => void reload()} testID="help-retry">
-                Try again
-              </Text>
+              <TextLink
+                accessibilityRole="button"
+                label="Try again"
+                onPress={() => void reload()}
+                textStyle={styles.retry}
+                style={styles.retryTarget}
+                testID="help-retry"
+              />
             </View>
           ) : null}
           {help === undefined ? null : (
@@ -82,5 +88,6 @@ const styles = StyleSheet.create({
   content: { paddingBottom: spacing.xxl },
   body: { paddingHorizontal: spacing.home, marginTop: 6 },
   paragraph: { marginTop: 12, marginHorizontal: spacing.xs, fontFamily: fontFamily.regular, fontSize: fontSize.small, lineHeight: 20, color: colors.textBody },
-  retry: { marginTop: spacing.sm, marginHorizontal: spacing.xs, fontFamily: fontFamily.semiBold, fontSize: fontSize.action, lineHeight: 18, color: colors.primary },
+  retryTarget: { alignSelf: "flex-start", marginTop: spacing.sm, marginHorizontal: spacing.xs },
+  retry: { fontFamily: fontFamily.semiBold, fontSize: fontSize.action, lineHeight: 18, color: colors.primary },
 });

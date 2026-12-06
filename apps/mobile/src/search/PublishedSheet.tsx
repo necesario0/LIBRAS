@@ -1,11 +1,12 @@
 import { PUBLISHED_YEAR_MAX, PUBLISHED_YEAR_MIN, libraryYear } from "@libras/shared";
 import type { PublishedFilter } from "@libras/shared";
 import { useEffect, useState } from "react";
-import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { StyleSheet, Text, TextInput, View } from "react-native";
 import { BottomSheet } from "../components/BottomSheet";
 import { ShowResultsButton } from "./ShowResultsButton";
 import type { ResultsCount } from "./ShowResultsButton";
 import { colors, controlHeight, fontFamily, fontSize, lineHeightFor, radii, segmentShadow, spacing } from "../theme/tokens";
+import { DimPressable } from "../components/DimPressable";
 
 /** The four Published choices, in order. */
 const PUBLISHED_CHOICES = [
@@ -105,7 +106,7 @@ export function PublishedSheet({
           {PUBLISHED_CHOICES.map(({ key, label }) => {
             const on = choiceOf(published) === key;
             return (
-              <Pressable
+              <DimPressable
                 key={key}
                 accessibilityRole="button"
                 accessibilityState={{ selected: on }}
@@ -115,7 +116,7 @@ export function PublishedSheet({
                 testID={`filter-published-${key}`}
               >
                 <Text style={[styles.segmentText, on && styles.segmentTextOn]}>{label}</Text>
-              </Pressable>
+              </DimPressable>
             );
           })}
         </View>

@@ -5,7 +5,11 @@ import { usePressFeedback } from "../hooks/usePressFeedback";
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
-type DimPressableProps = Omit<PressableProps, "style"> & { style?: StyleProp<ViewStyle> };
+type DimPressableProps = Omit<PressableProps, "style"> & {
+  style?: StyleProp<ViewStyle>;
+  /** A filled button: it also shrinks to 0.98 while held, as `Button` does (not with reduced motion). */
+  shrink?: boolean;
+};
 
 /**
  * A Pressable that acknowledges a press the way buttons do (DESIGN.md, Motion:
@@ -15,9 +19,9 @@ type DimPressableProps = Omit<PressableProps, "style"> & { style?: StyleProp<Vie
  * accessibility props stay exactly as a plain Pressable's. A disabled one, or
  * one without `onPress`, does not dim.
  */
-export function DimPressable({ style, disabled, onPressIn, onPressOut, ...rest }: DimPressableProps) {
+export function DimPressable({ style, disabled, shrink = false, onPressIn, onPressOut, ...rest }: DimPressableProps) {
   const enabled = disabled !== true && rest.onPress != null;
-  const press = usePressFeedback({ shrink: false, enabled });
+  const press = usePressFeedback({ shrink, enabled });
   const { onPressIn: dimIn, onPressOut: dimOut } = press.handlers;
 
   const handlePressIn = useCallback(

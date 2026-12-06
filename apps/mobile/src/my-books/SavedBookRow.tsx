@@ -1,11 +1,14 @@
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { bookAvailabilityLabel } from "@libras/shared";
 import type { SavedBook } from "@libras/shared";
 import { BookCover } from "../components/BookCover";
 import { SavedFilledIcon } from "../components/OutlineIcons";
 import { StatusPill } from "../components/StatusPill";
-import { colors, fontFamily, fontSize, lineHeightFor, radii, spacing } from "../theme/tokens";
+import { colors, fontFamily, fontSize, lineHeightFor, minTouchTarget, radii, spacing } from "../theme/tokens";
 import { DimPressable } from "../components/DimPressable";
+
+/** The Saved icon of the remove button. */
+const REMOVE_ICON = 22;
 
 interface SavedBookRowProps {
   book: SavedBook;
@@ -44,16 +47,15 @@ export function SavedBookRow({ book, onOpen, onRemove }: SavedBookRowProps) {
           </View>
         </View>
       </DimPressable>
-      <Pressable
+      <DimPressable
         accessibilityRole="button"
         accessibilityLabel={`Remove ${book.title} from Saved`}
-        hitSlop={8}
         onPress={() => onRemove(book)}
         style={styles.remove}
         testID="saved-remove"
       >
-        <SavedFilledIcon color={colors.black} size={22} />
-      </Pressable>
+        <SavedFilledIcon color={colors.black} size={REMOVE_ICON} />
+      </DimPressable>
     </View>
   );
 }
@@ -67,5 +69,6 @@ const styles = StyleSheet.create({
   callNumber: { fontFamily: fontFamily.mono, fontSize: fontSize.caption, lineHeight: lineHeightFor(fontSize.caption), color: colors.black },
   callNumberLabel: { fontFamily: fontFamily.monoLabel, color: colors.textMuted },
   pill: { alignSelf: "flex-start", marginTop: spacing.xs },
-  remove: { padding: spacing.xs },
+  // 48 dp to tap; the margin keeps the icon where 4 dp of padding put it, at the row's top right.
+  remove: { width: minTouchTarget, height: minTouchTarget, alignItems: "center", justifyContent: "center", margin: spacing.xs - (minTouchTarget - REMOVE_ICON) / 2 },
 });
