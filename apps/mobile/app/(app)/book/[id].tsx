@@ -192,9 +192,8 @@ export default function BookScreen() {
   const bodyPan = useRef(makeDragResponder((dx, dy) => scrollY.current <= 1 && dy > 10 && Math.abs(dy) > Math.abs(dx))).current;
 
   // The sheet is the window's full height and slides on the native thread (translateY): nothing is laid out again while it
-  // moves. Near the top it squares its corners and moves its contents below the status bar.
+  // moves. When expanded it squares its corners and moves its contents below the status bar.
   const span = Math.max(1, bounds.defaultTop);
-  const topRadius = sheetTop.interpolate({ inputRange: [0, span], outputRange: [0, radii.sheet], extrapolate: "clamp" });
   const statusBarShift = sheetTop.interpolate({ inputRange: [0, span], outputRange: [insets.top, 0], extrapolate: "clamp" });
   // How much of the sheet is below the window where it rests (its lower part at the default height, the status bar's shift
   // when expanded): the page scrolls that much further, so its end can still be read. It changes only when the sheet snaps.
@@ -210,7 +209,8 @@ export default function BookScreen() {
       <Animated.View
         style={[
           styles.sheet,
-          { transform: [{ translateY: sheetTop }], borderTopLeftRadius: topRadius, borderTopRightRadius: topRadius },
+          position === "expanded" && styles.sheetExpanded,
+          { transform: [{ translateY: sheetTop }] },
         ]}
         testID="book-sheet"
       >
@@ -314,7 +314,10 @@ const styles = StyleSheet.create({
     shadowRadius: 27,
     shadowOffset: { width: 9, height: 4 },
     overflow: "hidden",
+    borderTopLeftRadius: radii.sheet,
+    borderTopRightRadius: radii.sheet,
   },
+  sheetExpanded: { borderTopLeftRadius: 0, borderTopRightRadius: 0 },
   contents: { flex: 1 },
   handleArea: { backgroundColor: colors.white },
   grabber: { alignSelf: "center", marginTop: 10, width: 56, height: 10, borderRadius: radii.grabber, backgroundColor: colors.grabber },

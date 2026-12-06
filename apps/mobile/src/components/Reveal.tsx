@@ -40,16 +40,9 @@ export function Reveal({ children, style, under, instant = false }: RevealProps)
 
   useEffect(() => {
     if (instant) return undefined;
-    const reveal = animate(shown, 1, motion);
-    const frame = requestAnimationFrame(() => {
-      reveal.start(({ finished }) => {
-        if (finished) setRevealed(true);
-      });
+    return scheduleReveal(shown, motion, (finished) => {
+      if (finished) setRevealed(true);
     });
-    return () => {
-      cancelAnimationFrame(frame);
-      reveal.stop();
-    };
   }, [instant, shown, motion]);
 
   const content = (
@@ -98,13 +91,23 @@ export function useRevealWhen(active: boolean): Animated.Value {
       shown.setValue(0);
       return undefined;
     }
-    const reveal = animate(shown, 1, revealMotion(reduced));
-    const frame = requestAnimationFrame(() => reveal.start());
-    return () => {
-      cancelAnimationFrame(frame);
-      reveal.stop();
-    };
+    return scheduleReveal(shown, revealMotion(reduced));
   }, [active, shown, reduced]);
 
   return shown;
+}
+
+function scheduleReveal(
+  shown: Animated.Value,
+  motion: ReturnType<typeof revealMotion>,
+  onFinished?: (finished: boolean) => void,
+): () => void {
+  const reveal = animate(shown, 1, motion);
+  const frame = requestAnimationFrame(() => {
+    reveal.start(({ finished }) => onFinished?.(finished));
+  });
+  return () => {
+    cancelAnimationFrame(frame);
+    reveal.stop();
+  };
 }

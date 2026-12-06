@@ -92,7 +92,7 @@ export function BottomSheet({
     >
       <KeyboardAvoidingView behavior="padding" style={styles.root} pointerEvents={visible ? "auto" : "none"}>
         <Animated.View style={[styles.scrim, { opacity: progress }]}>
-          <Pressable accessibilityLabel={closeLabel} onPress={onClose} style={styles.scrimTarget} testID={`${testID}-scrim`} />
+          <Pressable accessibilityRole="button" accessibilityLabel={closeLabel} onPress={onClose} style={styles.scrimTarget} testID={`${testID}-scrim`} />
         </Animated.View>
         <Animated.View
           style={[styles.sheet, { opacity: sheetOpacity, transform: [{ translateY }] }]}

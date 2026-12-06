@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from "react";
-import { Animated, Pressable, StyleSheet, Text, View } from "react-native";
+import { Animated, StyleSheet, Text, View } from "react-native";
+import { DimPressable } from "../components/DimPressable";
 import { useReducedMotion } from "../hooks/useReducedMotion";
 import { animate, segmentMotion } from "../theme/motion";
 import { colors, fontFamily, fontSize, radii, spacing } from "../theme/tokens";
@@ -75,7 +76,7 @@ export function SegmentControl<Key extends string>({ segments, selected, onSelec
       {segments.map((segment, i) => {
         const on = segment.key === selected;
         return (
-          <Pressable
+          <DimPressable
             key={segment.key}
             accessibilityRole="tab"
             accessibilityState={{ selected: on }}
@@ -96,7 +97,7 @@ export function SegmentControl<Key extends string>({ segments, selected, onSelec
           >
             <Text style={styles.label}>{segment.label}</Text>
             {segment.dot ? <View style={styles.dot} testID={`${segment.testID}-dot`} /> : null}
-          </Pressable>
+          </DimPressable>
         );
       })}
     </View>

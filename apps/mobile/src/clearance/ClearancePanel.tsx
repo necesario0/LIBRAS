@@ -1,4 +1,4 @@
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 import { counted, formatLibraryDate, formatLoanDueAt, formatPesos, goodStandingNotice, plural } from "@libras/shared";
 import type { Clearance, GoodStanding } from "@libras/shared";
 import { DimPressable } from "../components/DimPressable";
@@ -33,7 +33,7 @@ interface LineProps {
 /** One Loan still out or one unsettled Fine: the Book, then the Copy and the dates, with the amount for a Fine. Tapping it opens the Book. */
 function Line({ testID, onPress, title, note, alert = false, amountCentavos }: LineProps) {
   return (
-    <Pressable
+    <DimPressable
       accessibilityRole={onPress === undefined ? undefined : "button"}
       disabled={onPress === undefined}
       onPress={onPress}
@@ -47,7 +47,7 @@ function Line({ testID, onPress, title, note, alert = false, amountCentavos }: L
         <Text style={[styles.lineNote, alert && styles.overdue]}>{note}</Text>
       </View>
       {amountCentavos === undefined ? null : <Text style={styles.amount}>{formatPesos(amountCentavos)}</Text>}
-    </Pressable>
+    </DimPressable>
   );
 }
 

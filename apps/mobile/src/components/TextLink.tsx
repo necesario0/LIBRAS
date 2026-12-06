@@ -29,8 +29,8 @@ export function TextLink({ label, textStyle, style, spill: spills = true, ...res
   const spill = spills ? Math.max(0, (minTouchTarget - line) / 2) : 0;
   // A margin the caller sets above or below the link stays; the spill comes off it.
   const own = StyleSheet.flatten(style) ?? {};
-  const marginTop = numberOr(own.marginTop ?? own.marginVertical ?? own.margin) - spill;
-  const marginBottom = numberOr(own.marginBottom ?? own.marginVertical ?? own.margin) - spill;
+  const marginTop = numberOrZero(own.marginTop ?? own.marginVertical ?? own.margin) - spill;
+  const marginBottom = numberOrZero(own.marginBottom ?? own.marginVertical ?? own.margin) - spill;
   return (
     <DimPressable {...rest} style={[styles.target, style, { marginTop, marginBottom }]}>
       <Text style={textStyle}>{label}</Text>
@@ -38,7 +38,7 @@ export function TextLink({ label, textStyle, style, spill: spills = true, ...res
   );
 }
 
-function numberOr(value: unknown): number {
+function numberOrZero(value: unknown): number {
   return typeof value === "number" ? value : 0;
 }
 

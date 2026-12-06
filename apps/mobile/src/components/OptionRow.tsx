@@ -1,6 +1,7 @@
-import { Animated, Pressable, StyleSheet, Text, View } from "react-native";
+import { Animated, StyleSheet, Text, View } from "react-native";
 import { useFill } from "../hooks/useFill";
 import { colors, controlHeight, fontFamily, fontSize, radii, spacing } from "../theme/tokens";
+import { DimPressable } from "./DimPressable";
 import { CheckIcon } from "./icons";
 
 interface OptionRowProps {
@@ -21,9 +22,10 @@ export function OptionRow({ label, selected, onPress, testID, unavailableNote }:
   const unavailable = unavailableNote !== undefined;
   const fill = useFill(selected);
   return (
-    <Pressable
+    <DimPressable
       accessibilityRole="radio"
       accessibilityState={{ checked: selected, disabled: unavailable }}
+      disabled={unavailable}
       onPress={unavailable ? undefined : onPress}
       testID={testID}
       style={[styles.row, unavailable && styles.rowUnavailable]}
@@ -36,7 +38,7 @@ export function OptionRow({ label, selected, onPress, testID, unavailableNote }:
       </View>
       <Text style={styles.label}>{label}</Text>
       {unavailable ? <Text style={styles.note}>{unavailableNote}</Text> : null}
-    </Pressable>
+    </DimPressable>
   );
 }
 

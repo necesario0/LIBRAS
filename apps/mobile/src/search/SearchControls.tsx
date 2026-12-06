@@ -2,7 +2,7 @@ import { CATALOG_SORTS, CATALOG_SORT_LABELS, activeFilterCount, publishedFilterL
 import type { CatalogSearchFilters, CatalogSort } from "@libras/shared";
 import { useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Animated, BackHandler, Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { Animated, BackHandler, Platform, StyleSheet, Text, View } from "react-native";
 import { CHIP_HEIGHT, Chip } from "../components/Chip";
 import { CalendarIcon, CheckIcon, ChevronDownIcon, CrossIcon, SlidersIcon, SortIcon } from "../components/OutlineIcons";
 import { useReducedMotion } from "../hooks/useReducedMotion";
@@ -209,7 +209,7 @@ export function SearchControls({
           {sorts.map((sort) => {
             const chosen = sort === filters.sort;
             return (
-              <Pressable
+              <DimPressable
                 key={sort}
                 accessibilityRole="menuitem"
                 accessibilityState={{ checked: chosen }}
@@ -219,7 +219,7 @@ export function SearchControls({
               >
                 <Text style={styles.optionText}>{CATALOG_SORT_LABELS[sort]}</Text>
                 {chosen ? <CheckIcon color={colors.black} size={18} /> : null}
-              </Pressable>
+              </DimPressable>
             );
           })}
         </Animated.View>
