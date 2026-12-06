@@ -1,3 +1,6 @@
+import { DEFAULT_APP_DOWNLOAD_URL, compareAppVersions, isAppVersion, isHttpsUrl } from "@libras/shared";
+import type { AppVersionResponse } from "@libras/shared";
+
 export interface Config {
   port: number;
   databaseUrl: string;
@@ -30,6 +33,12 @@ export interface Config {
    * service needs it only when the Expo project turns on enhanced security for push notifications.
    */
   expoAccessToken: string | undefined;
+  /**
+   * What `GET /app/version` answers: the newest Member app (`APP_LATEST_VERSION`), the oldest
+   * one that may still be used (`APP_MIN_SUPPORTED_VERSION`) and where the newest is downloaded
+   * (`APP_DOWNLOAD_URL`). Both versions are optional; unset, no app is told to update for that reason.
+   */
+  appVersion: AppVersionResponse;
 }
 
 /** Brevo: transactional email over HTTPS (the README says why). */
@@ -134,6 +143,26 @@ function emailConfig(env: NodeJS.ProcessEnv): EmailConfig | undefined {
   return { apiKey, fromAddress, fromName: env.EMAIL_FROM_NAME || "LIBRAS" };
 }
 
+/** Reads an optional MAJOR.MINOR.PATCH version, such as 1.2.1 (a release tag without its "v"). */
+function optionalAppVersion(env: NodeJS.ProcessEnv, name: string): string | null {
+  const raw = env[name]?.trim();
+  if (!raw) return null;
+  if (!isAppVersion(raw)) throw new Error(`${name} must be a MAJOR.MINOR.PATCH version such as 1.2.1, not "${raw}"`);
+  return raw;
+}
+
+/** The versions of the Member app the library supports, and where the newest is downloaded. */
+function appVersionConfig(env: NodeJS.ProcessEnv): AppVersionResponse {
+  const latestVersion = optionalAppVersion(env, "APP_LATEST_VERSION");
+  const minSupportedVersion = optionalAppVersion(env, "APP_MIN_SUPPORTED_VERSION");
+  if (latestVersion !== null && minSupportedVersion !== null && compareAppVersions(minSupportedVersion, latestVersion) > 0) {
+    throw new Error(`APP_MIN_SUPPORTED_VERSION (${minSupportedVersion}) must not be newer than APP_LATEST_VERSION (${latestVersion})`);
+  }
+  const downloadUrl = env.APP_DOWNLOAD_URL?.trim() || DEFAULT_APP_DOWNLOAD_URL;
+  if (!isHttpsUrl(downloadUrl)) throw new Error(`APP_DOWNLOAD_URL must be an https address, not "${downloadUrl}"`);
+  return { latestVersion, minSupportedVersion, downloadUrl };
+}
+
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const port = Number(env.PORT ?? 3000);
   if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error(`PORT is not a valid port: ${env.PORT}`);
@@ -151,6 +180,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     sweepSecret: sweepSecret(env),
     email: emailConfig(env),
     expoAccessToken: env.EXPO_ACCESS_TOKEN || undefined,
+    appVersion: appVersionConfig(env),
   };
 }
 

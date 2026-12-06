@@ -1,4 +1,4 @@
-import { bookDetailResponseSchema, catalogSearchQueryString, myHoldsResponseSchema, myLoansResponseSchema, mySavedBooksResponseSchema } from "@libras/shared";
+import { appVersionResponseSchema, bookDetailResponseSchema, catalogSearchQueryString, myHoldsResponseSchema, myLoansResponseSchema, mySavedBooksResponseSchema } from "@libras/shared";
 import type {
   AnswerSchema,
   ApiErrorBody,
@@ -124,6 +124,8 @@ export function createApiClient({ baseUrl, fetch: fetchImpl = fetch, timeoutMs =
 
   return {
     getHealth: () => request<HealthResponse>("/health"),
+    /** Which versions of the app the library supports and where the newest is downloaded. Public: no access token. */
+    getAppVersion: () => requestParsed(appVersionResponseSchema, "/app/version"),
     /**
      * Searches the catalog by title or author (typos are tolerated) or by ISBN,
      * accession number or call number. Needs a signed-in Member's access token.

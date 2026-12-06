@@ -69,6 +69,10 @@ paths:
     get:
       security: []
       responses: { "200": { $ref: "#/components/responses/Json" } }
+  /app/version:
+    get:
+      security: []
+      responses: { "200": { $ref: "#/components/responses/Json" } }
   /members/sign-in:
     post:
       security: []

@@ -25,6 +25,9 @@ const pushEnabled = process.env.LIBRAS_PUSH !== "off" && googleServicesFile !== 
 // tag and, when the owner has added a keystore, is signed with it (config/release.ts).
 // A local build keeps 0.1.0 and the Expo template's debug keystore.
 const version = appVersion(process.env);
+// Only a build with a version of its own (a release tag) asks the API whether it is out of date
+// (src/update). A local or end-to-end test build is 0.1.0, older than any release, and never asks.
+const checkForUpdates = Boolean(process.env.LIBRAS_VERSION_NAME);
 const releaseSigning = releaseSigningEnabled(process.env);
 
 const config: ExpoConfig = {
@@ -55,6 +58,7 @@ const config: ExpoConfig = {
   ],
   extra: {
     pushEnabled,
+    checkForUpdates,
     ...(expoProjectId === undefined ? {} : { eas: { projectId: expoProjectId } }),
   },
   experiments: { typedRoutes: true },

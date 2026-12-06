@@ -375,3 +375,13 @@ export { LIBRARY_LOCATION, holdCalendarEvent, loanCalendarEvent } from "./calend
 export type { CalendarEvent, CalendarEventTime } from "./calendar.ts";
 export { borrowedHeading, borrowedReminder, deskSessionLoans } from "./desk-session-loans.ts";
 export type { DeskSessionLoan } from "./desk-session-loans.ts";
+export {
+  DEFAULT_APP_DOWNLOAD_URL,
+  appVersionResponseSchema,
+  compareAppVersions,
+  isAppVersion,
+  isHttpsUrl,
+  parseAppVersion,
+  updateNotice,
+} from "./app-version.ts";
+export type { AppVersionResponse, UpdateNotice } from "./app-version.ts";
