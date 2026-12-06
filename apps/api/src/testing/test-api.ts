@@ -85,7 +85,10 @@ export async function startTestApi(options: TestApiOptions = {}): Promise<TestAp
   const realAccounts = new SupabaseAuthAdmin({ url: config.supabaseUrl, secretKey: config.supabaseSecretKey });
   const accounts = options.wrapAccounts ? options.wrapAccounts(realAccounts) : realAccounts;
   const deps = { db, auth, accounts, clock, email: emails, logger, files: announcementFiles(config), push: pushes };
-  const { app, stop } = createApp(deps, options);
+  const { app, stop } = createApp(deps, {
+    ...options,
+    latestReleaseFetch: options.latestReleaseFetch ?? (() => Promise.reject(new Error("Tests must not call GitHub"))),
+  });
 
   const sweeper = options.sweepIntervalMs === undefined ? undefined : startSweeper(deps, options.sweepIntervalMs);
 

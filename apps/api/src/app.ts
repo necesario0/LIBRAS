@@ -12,6 +12,8 @@ import type { FileStore } from "./announcements/storage.ts";
 import type { PushSender } from "./push/sender.ts";
 import { DEFAULT_APP_DOWNLOAD_URL } from "@libras/shared";
 import type { AppVersionResponse } from "@libras/shared";
+import { LatestReleaseLookup } from "./app-version/latest-release.ts";
+import type { AppVersionConfig } from "./config.ts";
 import { appVersionRouter } from "./routes/app-version.ts";
 import { pushRouter } from "./routes/push.ts";
 import { notificationsRouter } from "./routes/notifications.ts";
@@ -74,9 +76,12 @@ export interface AppOptions {
   sweepSecret?: string;
   /**
    * What `GET /app/version` answers: the Member app versions the library supports. Default: no
-   * version set (no app is told to update) and the latest GitHub Release's APK as the download.
+   * version set (no app is told to update), GitHub Release lookup off, and the latest GitHub
+   * Release's APK as the download.
    */
-  appVersion?: AppVersionResponse;
+  appVersion?: AppVersionResponse & { latestVersionFromGithub?: boolean };
+  /** Fetch implementation for the GitHub latest-release lookup. Tests swap this so they never call GitHub. */
+  latestReleaseFetch?: typeof fetch;
   /** Sign-in rate limit. Default: 5 failures per 15 minutes per client address. */
   signInLimit?: AttemptLimitOptions;
   /** Forgot password code requests, per client address and per email. Default: `DEFAULT_PASSWORD_RESET_LIMIT`. */
@@ -96,7 +101,12 @@ export interface AppOptions {
 const DEFAULT_PAIRING_LIMIT: AttemptLimitOptions = { maxFailures: 5, windowMinutes: 5 };
 
 /** No Member app is told to update until the deployment sets the versions (`APP_LATEST_VERSION`, `APP_MIN_SUPPORTED_VERSION`). */
-const NO_APP_VERSION: AppVersionResponse = { latestVersion: null, minSupportedVersion: null, downloadUrl: DEFAULT_APP_DOWNLOAD_URL };
+const NO_APP_VERSION: AppVersionConfig = {
+  latestVersion: null,
+  minSupportedVersion: null,
+  downloadUrl: DEFAULT_APP_DOWNLOAD_URL,
+  latestVersionFromGithub: false,
+};
 
 /** The API's Express app, and what to call when the server shuts down. */
 export interface LibrasApp {
@@ -117,9 +127,19 @@ export function createApp(deps: AppDeps, options: AppOptions = {}): LibrasApp {
   app.use(cors(options.corsAllowedOrigins ?? []));
   app.use(express.json({ limit: "100kb" }));
 
+  const appVersion: AppVersionConfig = {
+    ...(options.appVersion ?? NO_APP_VERSION),
+    latestVersionFromGithub: options.appVersion?.latestVersionFromGithub ?? false,
+  };
+  const latestRelease = new LatestReleaseLookup({
+    clock: deps.clock,
+    logger: deps.logger,
+    fetch: options.latestReleaseFetch,
+  });
+
   // Each feature adds its router here.
   app.use(healthRouter(deps));
-  app.use(appVersionRouter(options.appVersion ?? NO_APP_VERSION));
+  app.use(appVersionRouter(appVersion, latestRelease));
   app.use(authRouter(deps));
   app.use(staffRouter(deps, signInLimiter));
   app.use(membersRouter(deps, signInLimiter));
