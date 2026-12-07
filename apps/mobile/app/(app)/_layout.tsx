@@ -1,6 +1,7 @@
 import { Stack } from "expo-router";
 import { ToastProvider } from "../../src/components/ToastProvider";
 import { UnreadNotificationsProvider } from "../../src/notifications/UnreadNotifications";
+import { OnboardingTourProvider } from "../../src/onboarding/OnboardingTourContext";
 import { usePushNotifications } from "../../src/push/usePushNotifications";
 import { useReducedMotion } from "../../src/hooks/useReducedMotion";
 import { colors } from "../../src/theme/tokens";
@@ -32,18 +33,20 @@ export default function AppLayout() {
   return (
     <UnreadNotificationsProvider>
       <ToastProvider>
-        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.white } }}>
-          <Stack.Screen name="(tabs)" />
-          {/* A Book opens as a sheet over the screen that opened it, as in the Figma "Book detail" frame. */}
-          <Stack.Screen
-            name="book/[id]"
-            options={{
-              presentation: "transparentModal",
-              animation: reduced ? "none" : "slide_from_bottom",
-              contentStyle: { backgroundColor: "transparent" },
-            }}
-          />
-        </Stack>
+        <OnboardingTourProvider>
+          <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.white } }}>
+            <Stack.Screen name="(tabs)" />
+            {/* A Book opens as a sheet over the screen that opened it, as in the Figma "Book detail" frame. */}
+            <Stack.Screen
+              name="book/[id]"
+              options={{
+                presentation: "transparentModal",
+                animation: reduced ? "none" : "slide_from_bottom",
+                contentStyle: { backgroundColor: "transparent" },
+              }}
+            />
+          </Stack>
+        </OnboardingTourProvider>
       </ToastProvider>
     </UnreadNotificationsProvider>
   );

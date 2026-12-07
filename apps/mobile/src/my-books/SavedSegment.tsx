@@ -154,6 +154,7 @@ export function SavedSegment({ ref }: SavedSegmentProps) {
               icon={<SavedTabIcon color={colors.textMuted} size={28} />}
               title="No saved books yet"
               line="Tap Save on any book to keep it here for later."
+              hint="Tip: Saving a Book keeps it on your private list without placing a Hold or setting a Copy aside."
               testID="saved-empty"
             />
           ) : null}

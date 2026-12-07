@@ -86,6 +86,7 @@ export function HoldsSegment({
                 icon={<ClockIcon color={colors.textMuted} size={28} />}
                 title="No holds yet"
                 line="When a book has no available copy, open it and place a hold to join the queue."
+                hint="Tip: Once a Copy is returned, your Hold becomes ready and you get a Pickup Window to collect it at the desk."
                 testID="holds-empty"
               />
             )

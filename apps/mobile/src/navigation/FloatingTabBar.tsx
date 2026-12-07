@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { Animated, Keyboard, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useReducedMotion } from "../hooks/useReducedMotion";
+import { useOnboardingTourTarget } from "../onboarding/OnboardingTourContext";
 import { animate, tabBarMotion, tabFocusMotion } from "../theme/motion";
 import { colors, contentMaxWidth, fontFamily, fontSize, radii, spacing, tabBar, tabBarShadow } from "../theme/tokens";
 import { useTabBarHidden } from "./TabBarVisibility";
@@ -75,6 +76,8 @@ export function FloatingTabBar({ state, descriptors, emitter, navigateToTab }: B
   const bottom = useBarBottom();
   const keyboardShown = useKeyboardShown();
   const hidden = useTabBarHidden();
+  const myBooksTargetRef = useOnboardingTourTarget("tab-my-books");
+  const digitalIdTargetRef = useOnboardingTourTarget("tab-digital-id");
   const isHidden = hidden || keyboardShown;
   const reduced = useReducedMotion();
   const motion = tabBarMotion(reduced);
@@ -127,23 +130,29 @@ export function FloatingTabBar({ state, descriptors, emitter, navigateToTab }: B
           };
 
           return (
-            <DimPressable
+            <View
               key={route.key}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: focused }}
-              accessibilityLabel={dot ? `${label}, needs your attention` : label}
-              onPress={onPress}
-              style={[styles.tab, options.tabBarItemStyle]}
-              testID={options.tabBarButtonTestID}
+              ref={route.name === "my-books" ? myBooksTargetRef : route.name === "digital-id" ? digitalIdTargetRef : undefined}
+              collapsable={false}
+              style={styles.tabWrap}
             >
-              <TabIcon focused={focused}>
-                {options.tabBarIcon?.({ focused, color, size: tabBar.icon })}
-                {dot ? <View style={styles.dot} testID={`${options.tabBarButtonTestID ?? route.name}-dot`} /> : null}
-              </TabIcon>
-              <Text style={[styles.label, { color }]} numberOfLines={1} maxFontSizeMultiplier={1.15}>
-                {label}
-              </Text>
-            </DimPressable>
+              <DimPressable
+                accessibilityRole="tab"
+                accessibilityState={{ selected: focused }}
+                accessibilityLabel={dot ? `${label}, needs your attention` : label}
+                onPress={onPress}
+                style={[styles.tab, options.tabBarItemStyle]}
+                testID={options.tabBarButtonTestID}
+              >
+                <TabIcon focused={focused}>
+                  {options.tabBarIcon?.({ focused, color, size: tabBar.icon })}
+                  {dot ? <View style={styles.dot} testID={`${options.tabBarButtonTestID ?? route.name}-dot`} /> : null}
+                </TabIcon>
+                <Text style={[styles.label, { color }]} numberOfLines={1} maxFontSizeMultiplier={1.15}>
+                  {label}
+                </Text>
+              </DimPressable>
+            </View>
           );
         })}
       </Animated.View>
@@ -175,6 +184,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.white,
     boxShadow: tabBarShadow,
   },
+  tabWrap: { flex: 1 },
   tab: { flex: 1, alignItems: "center", justifyContent: "center", gap: 3 },
   iconWrap: { width: 26, height: 26, alignItems: "center", justifyContent: "center" },
   label: { fontFamily: fontFamily.medium, fontSize: fontSize.caption, lineHeight: 15 },

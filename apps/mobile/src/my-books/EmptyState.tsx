@@ -11,6 +11,8 @@ interface EmptyStateProps {
   title: string;
   /** The one line under the title. */
   line?: string;
+  /** Optional 4th part: a how-it-works hint card between the line and the primary CTA. */
+  hint?: string;
   /** Replaces the default "Search the catalog" button (for example StandingNotice when not in Good standing). */
   footer?: ReactNode;
   testID: string;
@@ -18,10 +20,11 @@ interface EmptyStateProps {
 
 /**
  * What a segment of My Books says when it has nothing (approved Tier 3
- * preview): a ring with an icon, a title, one line, and Search the catalog,
- * which opens search mode on Home (or a custom footer such as StandingNotice).
+ * preview): a ring with an icon, a title, one line, an optional how-it-works
+ * hint, and Search the catalog, which opens search mode on Home (or a custom
+ * footer such as StandingNotice).
  */
-export function EmptyState({ icon, title, line, footer, testID }: EmptyStateProps) {
+export function EmptyState({ icon, title, line, hint, footer, testID }: EmptyStateProps) {
   const router = useRouter();
   return (
     <View style={styles.empty} testID={testID}>
@@ -30,6 +33,11 @@ export function EmptyState({ icon, title, line, footer, testID }: EmptyStateProp
         {title}
       </Text>
       {line === undefined ? null : <Text style={styles.line}>{line}</Text>}
+      {hint === undefined ? null : (
+        <View style={styles.hintCard} testID={`${testID}-hint`}>
+          <Text style={styles.hintText}>{hint}</Text>
+        </View>
+      )}
       {footer === undefined ? (
         <View style={styles.action}>
           <Button
@@ -56,6 +64,22 @@ const styles = StyleSheet.create({
     fontSize: fontSize.small,
     lineHeight: lineHeightFor(fontSize.small),
     color: colors.textMuted,
+    textAlign: "center",
+  },
+  hintCard: {
+    alignSelf: "stretch",
+    marginHorizontal: spacing.md,
+    marginTop: spacing.xs,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    borderRadius: radii.panel,
+    backgroundColor: colors.surface,
+  },
+  hintText: {
+    fontFamily: fontFamily.regular,
+    fontSize: fontSize.small,
+    lineHeight: lineHeightFor(fontSize.small),
+    color: colors.textSecondary,
     textAlign: "center",
   },
   action: { alignSelf: "stretch", paddingHorizontal: spacing.xl, marginTop: 6 },

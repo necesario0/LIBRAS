@@ -81,6 +81,7 @@ export function LoansSegment({ state, reload }: { state: LoansState; reload: () 
               icon={<BookOutlineIcon color={colors.textMuted} size={28} />}
               title="Nothing borrowed yet"
               line="Open a book with an available copy and borrow it at the desk. It will be listed here."
+              hint="Tip: Show your Digital ID at the circulation desk so a Librarian can scan your Copy and start a Loan."
               testID="loans-empty"
             />
           ) : null}
