@@ -22,6 +22,7 @@ UI designs live in Figma: file `LIBRAS-STICKER-SHEET`, key `EOIAoD0EVDSadk1fPbJl
 - Do not use frames `iPhone 17 - 392` to `396` (non-phone sizes, excluded by the project owner). The inventory lists their IDs.
 - Account types used across the design: UMAK Student, Faculty, NTP / Employee, Visitor, Alumni.
 - For JS/TS UI debugging in `apps/mobile`, use Metro Fast Refresh against the debug build (`apps/mobile/README.md`) instead of rebuilding the release APK on every edit. Reserve `build:apk` for native changes or final release/Maestro verification.
+- In Maestro flows, `libras://e2e-sign-in` (`subflows/fast-sign-in.yaml`) skips the onboarding tour; add `&tour=1` to the link to show it (`onboarding-tour.yaml`). A flow that signs a new Member in through the form must run `subflows/skip-tour.yaml` right after, or the tour covers Home and the flow fails.
 
 ## Writing
 
