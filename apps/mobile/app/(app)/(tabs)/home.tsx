@@ -34,6 +34,7 @@ import { useRecentSearches } from "../../../src/search/useRecentSearches";
 import { useSuggestions } from "../../../src/search/useSuggestions";
 import { Reveal, useRevealWhen } from "../../../src/components/Reveal";
 import { useUnreadNotifications } from "../../../src/notifications/UnreadNotifications";
+import { useOnboardingTourTarget } from "../../../src/onboarding/OnboardingTourContext";
 import { StandingNotice } from "../../../src/standing/StandingNotice";
 import { colors, contentColumn, fontFamily, fontSize, spacing } from "../../../src/theme/tokens";
 import {
@@ -209,6 +210,8 @@ export default function HomeScreen() {
   };
 
   const openBookPage = useOpenBook();
+  const searchBarTargetRef = useOnboardingTourTarget("search-bar");
+  const bookResultsTargetRef = useOnboardingTourTarget("book-results");
   const openBook = useCallback(
     (id: string) => {
       // The Book page is a sheet over Home: put the keyboard away so it does not cover the page's actions.
@@ -246,7 +249,7 @@ export default function HomeScreen() {
           </DimPressable>
           <NotificationBell unread={unread} onPress={() => router.push("/notifications")} />
         </View>
-        <View style={styles.search}>
+        <View ref={searchBarTargetRef} collapsable={false} style={styles.search}>
           <SearchBar onPress={openSearch} />
         </View>
         <ScrollView
@@ -272,13 +275,15 @@ export default function HomeScreen() {
             </Reveal>
           ) : null}
           {home.state.status === "loading" ? <ShelvesLoading /> : null}
-          {home.state.status === "loaded" ? (
-            // Fades in over the grey shelves, which stay drawn under it until the fade ends, so the Books arrive without a cut.
-            <Reveal under={<ShelvesLoading />}>
-              <HomeShelves shelves={home.state.shelves} onOpenBook={openBook} />
-            </Reveal>
-          ) : null}
-          {home.state.status === "error" ? <ShelvesFailed message={home.state.message} onRetry={() => void home.reload()} /> : null}
+          <View ref={bookResultsTargetRef} collapsable={false}>
+            {home.state.status === "loaded" ? (
+              // Fades in over the grey shelves, which stay drawn under it until the fade ends, so the Books arrive without a cut.
+              <Reveal under={<ShelvesLoading />}>
+                <HomeShelves shelves={home.state.shelves} onOpenBook={openBook} />
+              </Reveal>
+            ) : null}
+            {home.state.status === "error" ? <ShelvesFailed message={home.state.message} onRetry={() => void home.reload()} /> : null}
+          </View>
         </ScrollView>
       </View>
     );

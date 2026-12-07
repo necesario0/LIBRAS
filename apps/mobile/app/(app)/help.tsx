@@ -2,10 +2,11 @@ import { useRouter } from "expo-router";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { loanPolicyHelp } from "@libras/shared";
 import { useAuth } from "../../src/auth/AuthContext";
-import { DocumentIcon, ShieldIcon } from "../../src/components/OutlineIcons";
+import { DocumentIcon, HelpIcon, ShieldIcon } from "../../src/components/OutlineIcons";
 import { TextLink } from "../../src/components/TextLink";
 import { useScreenBottom, useScreenTop } from "../../src/hooks/useScreenTop";
 import { PushedHeader } from "../../src/navigation/PushedHeader";
+import { useOnboardingTour } from "../../src/onboarding/OnboardingTourContext";
 import { FactTable, SectionLabel, SettingsGroup, SettingsRow } from "../../src/settings/SettingsParts";
 import { useLoanPolicy } from "../../src/settings/useLoanPolicy";
 import { colors, fontFamily, fontSize, spacing } from "../../src/theme/tokens";
@@ -21,6 +22,7 @@ const ICON = 20;
 export default function HelpScreen() {
   const router = useRouter();
   const { request } = useAuth();
+  const { replayTour } = useOnboardingTour();
   const { state, reload } = useLoanPolicy(request);
   const screenTop = useScreenTop();
   const screenBottom = useScreenBottom();
@@ -59,6 +61,17 @@ export default function HelpScreen() {
               ))}
             </>
           )}
+
+          <SectionLabel>Getting started</SectionLabel>
+          <SettingsGroup>
+            <SettingsRow
+              icon={<HelpIcon color={colors.black} size={ICON} />}
+              label="Replay onboarding guide"
+              opens
+              onPress={replayTour}
+              testID="help-replay-onboarding"
+            />
+          </SettingsGroup>
 
           <SectionLabel>Policies</SectionLabel>
           <SettingsGroup>

@@ -94,10 +94,15 @@ export const colors = {
   tabFade: "rgba(255, 255, 255, 0.88)",
   /** The "Past" badge over an ended Announcement in the Home carousel (white text on it is over 10:1). */
   pastBadge: "rgba(0,0,0,0.72)",
+  /** Soft Navy Dim scrim for the post-signup spotlight tour. */
+  tourScrim: "rgba(17, 28, 78, 0.44)",
 } as const;
 
 /** The floating tab bar (soft navy-tinted elevation). */
 export const tabBarShadow = "0px 6px 18px rgba(17, 28, 78, 0.10)";
+
+/** Elevated Paper White coachmark card shadow for the spotlight tour. */
+export const tourCardShadow = "0px 10px 28px rgba(17, 28, 78, 0.16)";
 
 /** Unified soft navy-tinted elevation for Profile rows and Clearance card. */
 export const menuRowShadow = "0px 2px 8px rgba(17, 28, 78, 0.06)";
@@ -288,6 +293,8 @@ export const radii = {
   progress: 1,
   /** A pagination dot under the Home Announcements carousel (6 pt high). */
   carouselDot: 3,
+  /** The spotlight tour cutout and highlight ring for cards and tab items. */
+  tourHighlight: 16,
 } as const;
 
 /** Height of text fields and buttons. */
