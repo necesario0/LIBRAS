@@ -6,7 +6,7 @@ import { DocumentIcon, HelpIcon, ShieldIcon } from "../../src/components/Outline
 import { TextLink } from "../../src/components/TextLink";
 import { useScreenBottom, useScreenTop } from "../../src/hooks/useScreenTop";
 import { PushedHeader } from "../../src/navigation/PushedHeader";
-import { useOnboardingTour } from "../../src/onboarding/OnboardingTourContext";
+import { useOnboardingTourControls } from "../../src/onboarding/OnboardingTourContext";
 import { FactTable, SectionLabel, SettingsGroup, SettingsRow } from "../../src/settings/SettingsParts";
 import { useLoanPolicy } from "../../src/settings/useLoanPolicy";
 import { colors, fontFamily, fontSize, spacing } from "../../src/theme/tokens";
@@ -22,7 +22,7 @@ const ICON = 20;
 export default function HelpScreen() {
   const router = useRouter();
   const { request } = useAuth();
-  const { replayTour } = useOnboardingTour();
+  const { replayTour } = useOnboardingTourControls();
   const { state, reload } = useLoanPolicy(request);
   const screenTop = useScreenTop();
   const screenBottom = useScreenBottom();

@@ -2,7 +2,8 @@ import { Redirect, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 import { useAuth } from "../src/auth/AuthContext";
-import { E2E_SIGN_IN_ENABLED, e2eSignInCredentials } from "../src/auth/e2eSignIn";
+import { E2E_SIGN_IN_ENABLED, e2eSignInCredentials, e2eSignInShowsTour } from "../src/auth/e2eSignIn";
+import { skipTourForNextSignIn, takeTourSkip } from "../src/onboarding/tourSkip";
 import { colors, spacing, typography } from "../src/theme/tokens";
 
 /**
@@ -19,6 +20,10 @@ import { colors, spacing, typography } from "../src/theme/tokens";
  * Once signed in, the guard drops this screen and the root route replaces it
  * with Home, so the email and password in the link leave the navigation
  * history. Nothing here logs them; a failure shows only the API's message.
+ *
+ * The Member lands on Home without the onboarding tour, which every flow would
+ * otherwise have to dismiss, unless the link carries `tour=1`
+ * (`onboarding-tour.yaml`).
  */
 export default function E2eSignInScreen() {
   const params = useLocalSearchParams();
@@ -26,14 +31,17 @@ export default function E2eSignInScreen() {
   const [failure, setFailure] = useState<string | undefined>();
   const started = useRef(false);
   const credentials = E2E_SIGN_IN_ENABLED ? e2eSignInCredentials(params) : undefined;
+  const showTour = e2eSignInShowsTour(params);
 
   useEffect(() => {
     if (credentials === undefined || started.current) return;
     started.current = true;
+    if (!showTour) skipTourForNextSignIn();
     signIn(credentials).catch((error: unknown) => {
+      takeTourSkip();
       setFailure(error instanceof Error ? error.message : "Sign-in failed.");
     });
-  }, [credentials, signIn]);
+  }, [credentials, signIn, showTour]);
 
   if (credentials === undefined) return <Redirect href="/" />;
 

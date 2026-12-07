@@ -99,7 +99,21 @@ The Holds segment of the My Books tab (`app/(app)/(tabs)/my-books.tsx`, `src/my-
 
 ## Onboarding tour
 
-`src/onboarding/OnboardingTourContext.tsx` and `src/onboarding/SpotlightTourOverlay.tsx` show a 4-stop spotlight tour (Search bar, Book results, My Books tab, Digital ID tab) after sign-up, persisted per Member (`onboarding-completed:v1:<memberId>` in `AsyncStorage`). Copy adapts for Visitor and Alumni Account Types (loan limit 0), and the SVG mask cutout leaves the highlighted target undimmed.
+`src/onboarding/OnboardingTourContext.tsx` and `src/onboarding/SpotlightTourOverlay.tsx` show a 4-stop spotlight tour after sign-up, persisted per Member (`onboarding-completed:v1:<memberId>` in `AsyncStorage`). Copy adapts for Members whose loan limit is 0.
+
+The stops and what each one rings:
+- the Home search bar itself, not its padded row;
+- the first Home shelf: its heading and its row of covers;
+- the My Books tab, with the pill drawn inside the floating tab bar (`targetPad` in `tourSteps.ts`);
+- the Digital ID tab, drawn the same way.
+
+A screen marks a target with `useOnboardingTourTarget(id)` on the `View` the ring should follow. `spotlightGeometry.ts` turns the measured target into the hole: grown by the step's pad, then kept inside the screen. A row of covers that runs off the right edge is brought in to the same margin as its left side.
+
+The dim is not an SVG mask. It is four screen-sized slabs plus four corner pieces, moved and scaled on the native driver (`scrimPieces`), so the hole glides between targets without any work on the JS thread. The Heron Gold ring fades out while the hole moves and fades back in at the new target. With reduced motion, both jump.
+
+The overlay measures a target until two readings a frame apart agree. While the tour is up it measures again every 300 ms, so the ring follows a target that moves, for example when the shelves load or the window changes size.
+
+Screens read the tour's stable controls (`useOnboardingTourControls`), so a step change re-renders only the overlay.
 
 ## Digital ID
 
@@ -192,7 +206,7 @@ The default ABIs are `arm64-v8a`, every 64-bit Android phone, and `x86_64`, the 
 
 ## End-to-end test
 
-`npm run e2e` runs every flow directly in `.maestro/`: 34 of them. Steps several flows share are in `.maestro/subflows/` (flows that sign in on the way to their screen use `fast-sign-in.yaml`, which opens `libras://e2e-sign-in` instead of typing (1.1 to 2.6 s per sign-in, median 1.9 s over 37 sign-ins, against about 26 s through the form), so the APK must be an end-to-end test build from `npm run build:apk`; only `sign-in.yaml` and `change-password.yaml` type into the form, through `sign-in.yaml`, which checks each field after typing and erases and retypes it only when it does not read back exactly, since the emulator sometimes doubles the first character), and the scripts that make their data through the end-to-end API are in `.maestro/scripts/` (for example `create-member.js`). Each flow starts with a comment that says what it checks, and has Maestro `tags:` naming its area: `smoke`, `auth`, `home`, `search`, `book`, `loans`, `holds`, `saved`, `offline`, `profile`, `settings` or `notifications`. Flows start from `launchApp: clearState: true`, so they do not sign out at the end; `sign-in.yaml` and `settings.yaml` test signing out.
+`npm run e2e` runs every flow directly in `.maestro/`: 35 of them. Steps several flows share are in `.maestro/subflows/` (flows that sign in on the way to their screen use `fast-sign-in.yaml`, which opens `libras://e2e-sign-in` instead of typing (1.1 to 2.6 s per sign-in, median 1.9 s over 37 sign-ins, against about 26 s through the form), so the APK must be an end-to-end test build from `npm run build:apk`; only `sign-in.yaml` and `change-password.yaml` type into the form, through `sign-in.yaml`, which checks each field after typing and erases and retypes it only when it does not read back exactly, since the emulator sometimes doubles the first character), and the scripts that make their data through the end-to-end API are in `.maestro/scripts/` (for example `create-member.js`). Each flow starts with a comment that says what it checks, and has Maestro `tags:` naming its area: `smoke`, `auth`, `home`, `search`, `book`, `loans`, `holds`, `saved`, `offline`, `profile`, `settings` or `notifications`. Flows start from `launchApp: clearState: true`, so they do not sign out at the end; `sign-in.yaml` and `settings.yaml` test signing out. The sign-in link skips the onboarding tour unless it carries `tour=1` (`onboarding-tour.yaml` does). The two flows that sign a new Member in through the form skip it with `subflows/skip-tour.yaml`.
 
 - **Start, sign-up and sign-in:** `smoke.yaml` (the `libras://status` screen shows the health result); `sign-up-umak-student.yaml` (a UMAK address, the college list, the emailed code) and `sign-up-visitor.yaml` (any address, the required contact number), through the real screens, the verification code read from the emails the end-to-end API captured (see `apps/api/README.md`). The other Account Types share those screens: their request bodies are tested in `test/sign-up-request.test.ts`, their rules (A and K student numbers, the UMAK address for Faculty and NTP / Employee, the Alumni graduation year) in `@libras/shared` and `apps/api/test/member-sign-up*.test.ts`; `sign-in.yaml` (stay signed in across a restart, sign out, protected screens unreachable, wrong credentials, Forgot password, unverified account).
 - **Home:** `home-shelves.yaml`, `home-shelves-visitor.yaml`, `home-announcement.yaml` (no Announcement, a poster that fails to load, a Book link and a web link, switched through the end-to-end API and read again by pulling Home down), `home-announcement-carousel.yaml` (two running Announcements and one ended: their order, the "Past" badge, the dots following a swipe, and each slide opening its own Announcement) and `home-refresh.yaml` (pull-to-refresh: Good standing, the bell's badge and the My Books dot).

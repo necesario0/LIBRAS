@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { e2eSignInCredentials, e2eSignInEnabled } from "../src/auth/e2eSignIn";
+import { e2eSignInCredentials, e2eSignInShowsTour, e2eSignInEnabled } from "../src/auth/e2eSignIn";
+import { skipTourForNextSignIn, takeTourSkip } from "../src/onboarding/tourSkip";
 
 describe("the end-to-end test sign-in link (libras://e2e-sign-in)", () => {
   it("is on in an end-to-end test build against a local http API", () => {
@@ -40,5 +41,19 @@ describe("the end-to-end test sign-in link (libras://e2e-sign-in)", () => {
     assert.equal(e2eSignInCredentials({ password: "secret" }), undefined);
     assert.equal(e2eSignInCredentials({ email: "", password: "secret" }), undefined);
     assert.equal(e2eSignInCredentials({ email: "a@umak.edu.ph", password: [] }), undefined);
+  });
+
+  it("skips the onboarding tour unless the link asks for it with tour=1", () => {
+    assert.equal(e2eSignInShowsTour({ email: "a@umak.edu.ph", password: "secret" }), false);
+    assert.equal(e2eSignInShowsTour({ tour: "0" }), false);
+    assert.equal(e2eSignInShowsTour({ tour: "1" }), true);
+    assert.equal(e2eSignInShowsTour({ tour: ["1", "0"] }), true);
+  });
+
+  it("hands the tour skip to the next sign-in only, once", () => {
+    assert.equal(takeTourSkip(), false);
+    skipTourForNextSignIn();
+    assert.equal(takeTourSkip(), true);
+    assert.equal(takeTourSkip(), false);
   });
 });

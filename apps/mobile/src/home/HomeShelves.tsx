@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import type { ComponentRef, Ref } from "react";
 import { Animated, ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import type { BookSearchResult, HomeShelf } from "@libras/shared";
 import { BookCover, coverColor } from "../components/BookCover";
@@ -69,9 +70,9 @@ const TITLE_LINE = lineHeightFor(fontSize.resultNote);
 const COVER_TEXT_SCALE = 1.15;
 
 /** One shelf (approved Tier 3 preview): a heading, a one-line explanation and a horizontal row of covers. */
-function Shelf({ shelf, onOpenBook }: { shelf: HomeShelf; onOpenBook: (id: string) => void }) {
+function Shelf({ shelf, onOpenBook, viewRef }: { shelf: HomeShelf; onOpenBook: (id: string) => void; viewRef?: Ref<ComponentRef<typeof View>> }) {
   return (
-    <View style={styles.shelf} testID={`shelf-${shelf.kind}`}>
+    <View ref={viewRef} collapsable={viewRef === undefined} style={styles.shelf} testID={`shelf-${shelf.kind}`}>
       <View style={styles.heading}>
         <Text style={styles.headingText} accessibilityRole="header" testID={`shelf-${shelf.kind}-title`}>
           {shelf.title}
@@ -94,11 +95,20 @@ function Shelf({ shelf, onOpenBook }: { shelf: HomeShelf; onOpenBook: (id: strin
 }
 
 /** The shelves of Home, in the order the API sends them. Nothing is drawn for a shelf the API left out. */
-export function HomeShelves({ shelves, onOpenBook }: { shelves: readonly HomeShelf[]; onOpenBook: (id: string) => void }) {
+export function HomeShelves({
+  shelves,
+  onOpenBook,
+  firstShelfRef,
+}: {
+  shelves: readonly HomeShelf[];
+  onOpenBook: (id: string) => void;
+  /** Attached to the first shelf, the onboarding tour's Book step target. */
+  firstShelfRef?: Ref<ComponentRef<typeof View>>;
+}) {
   return (
     <View testID="home-shelves">
-      {shelves.map((shelf) => (
-        <Shelf key={shelf.kind} shelf={shelf} onOpenBook={onOpenBook} />
+      {shelves.map((shelf, index) => (
+        <Shelf key={shelf.kind} shelf={shelf} onOpenBook={onOpenBook} viewRef={index === 0 ? firstShelfRef : undefined} />
       ))}
     </View>
   );

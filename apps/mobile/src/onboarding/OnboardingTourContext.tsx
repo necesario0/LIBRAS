@@ -4,24 +4,37 @@ import type { ComponentRef, ReactNode, RefObject } from "react";
 import type { View } from "react-native";
 import { useMember } from "../auth/AuthContext";
 import { SpotlightTourOverlay } from "./SpotlightTourOverlay";
+import { takeTourSkip } from "./tourSkip";
 import { getTourSteps } from "./tourSteps";
 import type { TourStep, TourTargetId } from "./tourSteps";
 import { tourStore } from "./tourStorage";
 
-interface OnboardingTourValue {
-  active: boolean;
-  stepIndex: number;
-  steps: readonly TourStep[];
-  registerTarget: (id: TourTargetId, ref: RefObject<ComponentRef<typeof View> | null>) => () => void;
-  getTargetRef: (id: TourTargetId) => RefObject<ComponentRef<typeof View> | null> | undefined;
+type TargetRef = RefObject<ComponentRef<typeof View> | null>;
+
+/**
+ * What the screens under the tour need: register their targets, tell the tour
+ * whether the Member can borrow, replay it. None of it changes from one step to
+ * the next, so a step change never re-renders Home, the tab bar or the tabs.
+ */
+interface OnboardingTourControls {
+  registerTarget: (id: TourTargetId, ref: TargetRef) => () => void;
+  getTargetRef: (id: TourTargetId) => TargetRef | undefined;
   setCanBorrow: (value: boolean) => void;
-  nextStep: () => void;
-  prevStep: () => void;
-  skipTour: () => void;
   replayTour: () => void;
 }
 
-const OnboardingTourContext = createContext<OnboardingTourValue | undefined>(undefined);
+/** The tour itself, read only by the overlay. */
+interface OnboardingTourState {
+  active: boolean;
+  stepIndex: number;
+  steps: readonly TourStep[];
+  nextStep: () => void;
+  prevStep: () => void;
+  skipTour: () => void;
+}
+
+const ControlsContext = createContext<OnboardingTourControls | undefined>(undefined);
+const StateContext = createContext<OnboardingTourState | undefined>(undefined);
 
 /**
  * Manages the 4-stop post-signup spotlight tour per Member (`onboarding-completed:v1:<memberId>`),
@@ -35,7 +48,7 @@ export function OnboardingTourProvider({ children }: { children: ReactNode }) {
   const [canBorrow, setCanBorrow] = useState<boolean>(defaultCanBorrow);
   const [active, setActive] = useState(false);
   const [stepIndex, setStepIndex] = useState(0);
-  const targetsRef = useRef(new Map<TourTargetId, RefObject<ComponentRef<typeof View> | null>>());
+  const targetsRef = useRef(new Map<TourTargetId, TargetRef>());
 
   useEffect(() => {
     setCanBorrow(member.accountType !== "visitor" && member.accountType !== "alumni");
@@ -45,6 +58,11 @@ export function OnboardingTourProvider({ children }: { children: ReactNode }) {
     let mounted = true;
     setActive(false);
     setStepIndex(0);
+    if (takeTourSkip()) {
+      // An end-to-end test signed in without asking for the tour (see tourSkip.ts).
+      void tourStore.markCompleted(member.id);
+      return undefined;
+    }
     void tourStore.isCompleted(member.id).then((completed) => {
       if (mounted && !completed) {
         setStepIndex(0);
@@ -58,7 +76,7 @@ export function OnboardingTourProvider({ children }: { children: ReactNode }) {
 
   const steps = useMemo(() => getTourSteps(canBorrow), [canBorrow]);
 
-  const registerTarget = useCallback((id: TourTargetId, ref: RefObject<ComponentRef<typeof View> | null>) => {
+  const registerTarget = useCallback((id: TourTargetId, ref: TargetRef) => {
     targetsRef.current.set(id, ref);
     return () => {
       if (targetsRef.current.get(id) === ref) {
@@ -86,55 +104,59 @@ export function OnboardingTourProvider({ children }: { children: ReactNode }) {
     setStepIndex((prev) => Math.max(0, prev - 1));
   }, []);
 
-  const skipTour = useCallback(() => {
-    completeTour();
-  }, [completeTour]);
-
   const replayTour = useCallback(() => {
     setStepIndex(0);
     setActive(true);
     router.navigate("/home");
   }, [router]);
 
-  const value = useMemo<OnboardingTourValue>(
-    () => ({
-      active,
-      stepIndex,
-      steps,
-      registerTarget,
-      getTargetRef,
-      setCanBorrow,
-      nextStep,
-      prevStep,
-      skipTour,
-      replayTour,
-    }),
-    [active, stepIndex, steps, registerTarget, getTargetRef, nextStep, prevStep, skipTour, replayTour],
+  const controls = useMemo<OnboardingTourControls>(
+    () => ({ registerTarget, getTargetRef, setCanBorrow, replayTour }),
+    [registerTarget, getTargetRef, replayTour],
+  );
+
+  const state = useMemo<OnboardingTourState>(
+    () => ({ active, stepIndex, steps, nextStep, prevStep, skipTour: completeTour }),
+    [active, stepIndex, steps, nextStep, prevStep, completeTour],
   );
 
   return (
-    <OnboardingTourContext.Provider value={value}>
-      {children}
-      <SpotlightTourOverlay />
-    </OnboardingTourContext.Provider>
+    <ControlsContext.Provider value={controls}>
+      <StateContext.Provider value={state}>
+        {children}
+        <SpotlightTourOverlay />
+      </StateContext.Provider>
+    </ControlsContext.Provider>
   );
 }
 
-/** Access the post-signup spotlight tour controls. */
-export function useOnboardingTour(): OnboardingTourValue {
-  const value = useContext(OnboardingTourContext);
+/** Register targets, set whether the Member can borrow, or replay the tour. Stable across steps. */
+export function useOnboardingTourControls(): OnboardingTourControls {
+  const value = useContext(ControlsContext);
   if (value === undefined) {
-    throw new Error("useOnboardingTour must be used inside OnboardingTourProvider");
+    throw new Error("useOnboardingTourControls must be used inside OnboardingTourProvider");
   }
   return value;
 }
 
+/** The current tour, its step and its Back / Next / Skip actions, with the target registry. */
+export function useOnboardingTour(): OnboardingTourState & OnboardingTourControls {
+  const controls = useOnboardingTourControls();
+  const state = useContext(StateContext);
+  if (state === undefined) {
+    throw new Error("useOnboardingTour must be used inside OnboardingTourProvider");
+  }
+  return { ...state, ...controls };
+}
+
 /**
  * Returns a `View` ref registered as a spotlight tour target for `id`.
- * Attach to a `View` with `collapsable={false}` so `measureInWindow` works on Android.
+ * Attach it to the `View` whose edges the ring should follow (the visible
+ * control, not a padded wrapper), with `collapsable={false}` so
+ * `measureInWindow` works on Android.
  */
-export function useOnboardingTourTarget(id: TourTargetId): RefObject<ComponentRef<typeof View> | null> {
-  const { registerTarget } = useOnboardingTour();
+export function useOnboardingTourTarget(id: TourTargetId): TargetRef {
+  const { registerTarget } = useOnboardingTourControls();
   const ref = useRef<ComponentRef<typeof View> | null>(null);
   useEffect(() => registerTarget(id, ref), [id, registerTarget]);
   return ref;
