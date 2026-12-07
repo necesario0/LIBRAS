@@ -66,7 +66,7 @@ describe("post-signup onboarding spotlight tour", () => {
     assert.match(visitorSteps[1]?.title ?? "", /Check Copies and save Books/);
     assert.match(visitorSteps[2]?.body ?? "", /loan limit of 0/);
 
-    const forbidden = /\b(patron|borrower|reservation|qr|bookmark|wishlist|category|genre)\b/i;
+    const forbidden = /\b(patron|borrower|reservation|qr|bookmark|wishlist|category|genre)\b/i; // glossary-ok
     for (const step of [...borrowingSteps, ...visitorSteps]) {
       assert.equal(forbidden.test(step.title), false, `Forbidden term in title: ${step.title}`);
       assert.equal(forbidden.test(step.body), false, `Forbidden term in body: ${step.body}`);

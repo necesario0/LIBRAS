@@ -225,6 +225,8 @@ const styles = StyleSheet.create({
     right: spacing.home,
     backgroundColor: colors.white,
     borderRadius: radii.card,
+    borderWidth: 1,
+    borderColor: colors.border,
     padding: spacing.lg,
     boxShadow: tourCardShadow,
   },

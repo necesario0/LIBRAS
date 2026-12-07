@@ -130,25 +130,29 @@ export function FloatingTabBar({ state, descriptors, emitter, navigateToTab }: B
           };
 
           return (
-            <DimPressable
+            <View
               key={route.key}
               ref={route.name === "my-books" ? myBooksTargetRef : route.name === "digital-id" ? digitalIdTargetRef : undefined}
               collapsable={false}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: focused }}
-              accessibilityLabel={dot ? `${label}, needs your attention` : label}
-              onPress={onPress}
-              style={[styles.tab, options.tabBarItemStyle]}
-              testID={options.tabBarButtonTestID}
+              style={styles.tabWrap}
             >
-              <TabIcon focused={focused}>
-                {options.tabBarIcon?.({ focused, color, size: tabBar.icon })}
-                {dot ? <View style={styles.dot} testID={`${options.tabBarButtonTestID ?? route.name}-dot`} /> : null}
-              </TabIcon>
-              <Text style={[styles.label, { color }]} numberOfLines={1} maxFontSizeMultiplier={1.15}>
-                {label}
-              </Text>
-            </DimPressable>
+              <DimPressable
+                accessibilityRole="tab"
+                accessibilityState={{ selected: focused }}
+                accessibilityLabel={dot ? `${label}, needs your attention` : label}
+                onPress={onPress}
+                style={[styles.tab, options.tabBarItemStyle]}
+                testID={options.tabBarButtonTestID}
+              >
+                <TabIcon focused={focused}>
+                  {options.tabBarIcon?.({ focused, color, size: tabBar.icon })}
+                  {dot ? <View style={styles.dot} testID={`${options.tabBarButtonTestID ?? route.name}-dot`} /> : null}
+                </TabIcon>
+                <Text style={[styles.label, { color }]} numberOfLines={1} maxFontSizeMultiplier={1.15}>
+                  {label}
+                </Text>
+              </DimPressable>
+            </View>
           );
         })}
       </Animated.View>
@@ -180,6 +184,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.white,
     boxShadow: tabBarShadow,
   },
+  tabWrap: { flex: 1 },
   tab: { flex: 1, alignItems: "center", justifyContent: "center", gap: 3 },
   iconWrap: { width: 26, height: 26, alignItems: "center", justifyContent: "center" },
   label: { fontFamily: fontFamily.medium, fontSize: fontSize.caption, lineHeight: 15 },
