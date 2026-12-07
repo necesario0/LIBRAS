@@ -58,6 +58,8 @@ tags:
     element:
       id: shelf-available_now-book-${output.statutesId}
     direction: DOWN
+    # Home scrolls under the floating tab bar, where a cover counts as visible but a tap lands on the bar.
+    centerElement: true
 - assertVisible: "Available now in Law"
 - assertVisible:
     id: shelf-available_now-book-${output.statutesId}

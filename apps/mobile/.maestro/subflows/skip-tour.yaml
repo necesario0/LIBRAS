@@ -1,0 +1,15 @@
+# A Member signing in for the first time through the form lands on Home under the onboarding tour
+# (onboarding-tour.yaml tests it). This waits for the tour and skips it, so the flow can go on with Home.
+# Call it right after that first sign-in; the sign-in link (fast-sign-in.yaml) skips the tour by itself.
+appId: ph.edu.umak.libras
+---
+- extendedWaitUntil:
+    visible:
+      id: tour-skip
+    timeout: 20000
+- tapOn:
+    id: tour-skip
+- extendedWaitUntil:
+    notVisible:
+      id: spotlight-tour-overlay
+    timeout: 5000

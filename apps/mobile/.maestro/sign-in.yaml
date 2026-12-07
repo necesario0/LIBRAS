@@ -63,6 +63,7 @@ tags:
 - hideKeyboard
 - tapOn:
     id: sign-in-continue
+- runFlow: subflows/skip-tour.yaml
 - extendedWaitUntil:
     visible: "Hi, Cobby"
     timeout: 20000
