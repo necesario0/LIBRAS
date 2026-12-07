@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.4.0](https://github.com/necesario0/LIBRAS/compare/v1.3.0...v1.4.0) (2026-12-07)
+
+
+### Features
+
+* **api:** resolve latest app version from GitHub Releases ([8896066](https://github.com/necesario0/LIBRAS/commit/88960668c0ff544927ec0416d7e0cdba2bf916bc))
+* **api:** resolve latest app version from GitHub Releases ([14cabf3](https://github.com/necesario0/LIBRAS/commit/14cabf3f49153f26465a17572e1663aba44a4e4b))
+* **mobile:** add post-signup spotlight onboarding tour and smart empty states ([67eee59](https://github.com/necesario0/LIBRAS/commit/67eee59777bd3eef261dcb82040658b3d5dc29c8))
+* **mobile:** add post-signup spotlight onboarding tour and smart empty states ([bffe228](https://github.com/necesario0/LIBRAS/commit/bffe228538a5aaf5a6c754bdb778b4fbd1dce55a))
+
 ## [1.3.0](https://github.com/necesario0/LIBRAS/compare/v1.2.1...v1.3.0) (2026-12-06)
 
 
