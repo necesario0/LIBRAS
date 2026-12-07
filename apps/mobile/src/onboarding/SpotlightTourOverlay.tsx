@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ComponentRef } from "react";
-import { BackHandler, Modal, Pressable, StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import { AccessibilityInfo, Animated, BackHandler, Easing, Modal, Pressable, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Defs, Mask, Rect } from "react-native-svg";
 import { colors, fontFamily, fontSize, lineHeightFor, minTouchTarget, radii, spacing, tourCardShadow } from "../theme/tokens";
@@ -11,6 +11,18 @@ import type { SpotlightRect } from "./tourSteps";
 const TARGET_PAD = 6;
 const RING_STROKE = 3;
 const DEFAULT_CARD_HEIGHT = 210;
+
+const EASE_STANDARD = Easing.bezier(0.2, 0, 0, 1);
+const SPOTLIGHT_DURATION_MS = 280;
+const CARD_MOVE_DURATION_MS = 260;
+const ENTRANCE_DURATION_MS = 220;
+const EXIT_DURATION_MS = 140;
+const COPY_OUT_DURATION_MS = 120;
+const COPY_IN_DURATION_MS = 160;
+const REDUCED_FADE_DURATION_MS = 120;
+const COPY_SLIDE_PX = 6;
+
+const AnimatedRect = Animated.createAnimatedComponent(Rect);
 
 /**
  * Full-screen Soft Navy Dim (`rgba(17, 28, 78, 0.44)`) spotlight overlay with
@@ -25,8 +37,49 @@ export function SpotlightTourOverlay() {
   const rootRef = useRef<ComponentRef<typeof View> | null>(null);
   const [targetRect, setTargetRect] = useState<SpotlightRect | null>(null);
   const [cardHeight, setCardHeight] = useState(DEFAULT_CARD_HEIGHT);
+  const [reduceMotion, setReduceMotion] = useState(false);
+  const [mounted, setMounted] = useState(active);
+  const [displayedStepIndex, setDisplayedStepIndex] = useState(stepIndex);
+
+  const overlayOpacity = useRef(new Animated.Value(0)).current;
+  const cardScale = useRef(new Animated.Value(0.97)).current;
+
+  const spotX = useRef(new Animated.Value(0)).current;
+  const spotY = useRef(new Animated.Value(0)).current;
+  const spotW = useRef(new Animated.Value(0)).current;
+  const spotH = useRef(new Animated.Value(0)).current;
+  const spotR = useRef(new Animated.Value(0)).current;
+  const hasSpotlightRef = useRef(false);
+
+  const cardTranslateY = useRef(new Animated.Value(0)).current;
+  const hasCardPosRef = useRef(false);
+
+  const copyOpacity = useRef(new Animated.Value(1)).current;
+  const copyTranslateX = useRef(new Animated.Value(0)).current;
+  const prevStepIndexRef = useRef(stepIndex);
+  const copyTransitionIdRef = useRef(0);
+
+  const overlayAnimRef = useRef<Animated.CompositeAnimation | null>(null);
+  const spotlightAnimRef = useRef<Animated.CompositeAnimation | null>(null);
+  const cardPosAnimRef = useRef<Animated.CompositeAnimation | null>(null);
+  const copyAnimRef = useRef<Animated.CompositeAnimation | null>(null);
+  const measureIdRef = useRef(0);
 
   const step = steps[stepIndex];
+
+  useEffect(() => {
+    let isMounted = true;
+    AccessibilityInfo.isReduceMotionEnabled()
+      .then((enabled) => {
+        if (isMounted) setReduceMotion(enabled);
+      })
+      .catch(() => {});
+    const sub = AccessibilityInfo.addEventListener("reduceMotionChanged", setReduceMotion);
+    return () => {
+      isMounted = false;
+      sub.remove();
+    };
+  }, []);
 
   const measureTarget = useCallback(() => {
     if (!active || step === undefined) return;
@@ -37,8 +90,12 @@ export function SpotlightTourOverlay() {
       return;
     }
 
+    const measureId = ++measureIdRef.current;
+
     const runMeasure = (retriesLeft: number) => {
+      if (measureId !== measureIdRef.current) return;
       targetNode.measureInWindow((tx, ty, tw, th) => {
+        if (measureId !== measureIdRef.current) return;
         if ((tw === 0 || th === 0) && retriesLeft > 0) {
           requestAnimationFrame(() => runMeasure(retriesLeft - 1));
           return;
@@ -53,6 +110,7 @@ export function SpotlightTourOverlay() {
           return;
         }
         rootNode.measureInWindow((rx, ry) => {
+          if (measureId !== measureIdRef.current) return;
           setTargetRect({
             x: tx - rx,
             y: ty - ry,
@@ -91,10 +149,132 @@ export function SpotlightTourOverlay() {
     return () => subscription.remove();
   }, [active, handleBack]);
 
-  if (!active || step === undefined) return null;
+  useEffect(() => {
+    if (active) {
+      overlayAnimRef.current?.stop();
+      setMounted(true);
+      setDisplayedStepIndex(stepIndex);
+      prevStepIndexRef.current = stepIndex;
+      copyOpacity.setValue(1);
+      copyTranslateX.setValue(0);
+      hasSpotlightRef.current = false;
+      hasCardPosRef.current = false;
+
+      if (reduceMotion) {
+        cardScale.setValue(1);
+        const anim = Animated.timing(overlayOpacity, {
+          toValue: 1,
+          duration: REDUCED_FADE_DURATION_MS,
+          easing: EASE_STANDARD,
+          useNativeDriver: true,
+        });
+        overlayAnimRef.current = anim;
+        anim.start();
+      } else {
+        cardScale.setValue(0.97);
+        const anim = Animated.parallel([
+          Animated.timing(overlayOpacity, {
+            toValue: 1,
+            duration: ENTRANCE_DURATION_MS,
+            easing: EASE_STANDARD,
+            useNativeDriver: true,
+          }),
+          Animated.timing(cardScale, {
+            toValue: 1,
+            duration: ENTRANCE_DURATION_MS,
+            easing: EASE_STANDARD,
+            useNativeDriver: true,
+          }),
+        ]);
+        overlayAnimRef.current = anim;
+        anim.start();
+      }
+      return;
+    }
+
+    if (mounted) {
+      overlayAnimRef.current?.stop();
+      spotlightAnimRef.current?.stop();
+      cardPosAnimRef.current?.stop();
+      copyAnimRef.current?.stop();
+
+      const anim = Animated.timing(overlayOpacity, {
+        toValue: 0,
+        duration: reduceMotion ? REDUCED_FADE_DURATION_MS : EXIT_DURATION_MS,
+        easing: EASE_STANDARD,
+        useNativeDriver: true,
+      });
+      overlayAnimRef.current = anim;
+      anim.start(({ finished }) => {
+        if (finished) {
+          setMounted(false);
+        }
+      });
+    }
+  }, [active, mounted, reduceMotion, stepIndex, overlayOpacity, cardScale, copyOpacity, copyTranslateX]);
+
+  useEffect(() => {
+    if (!active || stepIndex === prevStepIndexRef.current) return;
+    const direction = stepIndex > prevStepIndexRef.current ? 1 : -1;
+    prevStepIndexRef.current = stepIndex;
+    const transitionId = ++copyTransitionIdRef.current;
+    copyAnimRef.current?.stop();
+
+    if (reduceMotion) {
+      copyTranslateX.setValue(0);
+      setDisplayedStepIndex(stepIndex);
+      copyOpacity.setValue(0);
+      const anim = Animated.timing(copyOpacity, {
+        toValue: 1,
+        duration: REDUCED_FADE_DURATION_MS,
+        easing: EASE_STANDARD,
+        useNativeDriver: true,
+      });
+      copyAnimRef.current = anim;
+      anim.start();
+      return;
+    }
+
+    const outAnim = Animated.parallel([
+      Animated.timing(copyOpacity, {
+        toValue: 0,
+        duration: COPY_OUT_DURATION_MS,
+        easing: EASE_STANDARD,
+        useNativeDriver: true,
+      }),
+      Animated.timing(copyTranslateX, {
+        toValue: -COPY_SLIDE_PX * direction,
+        duration: COPY_OUT_DURATION_MS,
+        easing: EASE_STANDARD,
+        useNativeDriver: true,
+      }),
+    ]);
+    copyAnimRef.current = outAnim;
+    outAnim.start(({ finished }) => {
+      if (!finished || transitionId !== copyTransitionIdRef.current) return;
+      setDisplayedStepIndex(stepIndex);
+      copyTranslateX.setValue(COPY_SLIDE_PX * direction);
+      const inAnim = Animated.parallel([
+        Animated.timing(copyOpacity, {
+          toValue: 1,
+          duration: COPY_IN_DURATION_MS,
+          easing: EASE_STANDARD,
+          useNativeDriver: true,
+        }),
+        Animated.timing(copyTranslateX, {
+          toValue: 0,
+          duration: COPY_IN_DURATION_MS,
+          easing: EASE_STANDARD,
+          useNativeDriver: true,
+        }),
+      ]);
+      copyAnimRef.current = inAnim;
+      inAnim.start();
+    });
+  }, [active, stepIndex, reduceMotion, copyOpacity, copyTranslateX]);
 
   const cutout =
-    targetRect === null
+    targetRect === null || step === undefined
       ? null
       : {
           x: Math.max(0, targetRect.x - TARGET_PAD),
@@ -111,23 +291,103 @@ export function SpotlightTourOverlay() {
     { top: insets.top, bottom: insets.bottom },
   );
 
+  useEffect(() => {
+    if (!active || cutout === null) return;
+    spotlightAnimRef.current?.stop();
+
+    if (!hasSpotlightRef.current || reduceMotion) {
+      spotX.setValue(cutout.x);
+      spotY.setValue(cutout.y);
+      spotW.setValue(cutout.width);
+      spotH.setValue(cutout.height);
+      spotR.setValue(cutout.radius);
+      hasSpotlightRef.current = true;
+      return;
+    }
+
+    const anim = Animated.parallel([
+      Animated.timing(spotX, {
+        toValue: cutout.x,
+        duration: SPOTLIGHT_DURATION_MS,
+        easing: EASE_STANDARD,
+        useNativeDriver: false,
+      }),
+      Animated.timing(spotY, {
+        toValue: cutout.y,
+        duration: SPOTLIGHT_DURATION_MS,
+        easing: EASE_STANDARD,
+        useNativeDriver: false,
+      }),
+      Animated.timing(spotW, {
+        toValue: cutout.width,
+        duration: SPOTLIGHT_DURATION_MS,
+        easing: EASE_STANDARD,
+        useNativeDriver: false,
+      }),
+      Animated.timing(spotH, {
+        toValue: cutout.height,
+        duration: SPOTLIGHT_DURATION_MS,
+        easing: EASE_STANDARD,
+        useNativeDriver: false,
+      }),
+      Animated.timing(spotR, {
+        toValue: cutout.radius,
+        duration: SPOTLIGHT_DURATION_MS,
+        easing: EASE_STANDARD,
+        useNativeDriver: false,
+      }),
+    ]);
+    spotlightAnimRef.current = anim;
+    anim.start();
+  }, [active, cutout?.x, cutout?.y, cutout?.width, cutout?.height, cutout?.radius, reduceMotion, spotX, spotY, spotW, spotH, spotR]);
+
+  useEffect(() => {
+    if (!active) return;
+    cardPosAnimRef.current?.stop();
+
+    if (!hasCardPosRef.current || reduceMotion) {
+      cardTranslateY.setValue(layout.top);
+      hasCardPosRef.current = true;
+      return;
+    }
+
+    const anim = Animated.timing(cardTranslateY, {
+      toValue: layout.top,
+      duration: CARD_MOVE_DURATION_MS,
+      easing: EASE_STANDARD,
+      useNativeDriver: true,
+    });
+    cardPosAnimRef.current = anim;
+    anim.start();
+  }, [active, layout.top, reduceMotion, cardTranslateY]);
+
+  const displayStep = steps[displayedStepIndex] ?? step ?? steps[0];
+
+  if (!mounted || displayStep === undefined) return null;
+
   const isLast = stepIndex === steps.length - 1;
 
   return (
-    <Modal visible={active} transparent statusBarTranslucent animationType="fade" onRequestClose={() => { handleBack(); }}>
-      <View ref={rootRef} collapsable={false} style={styles.root} onLayout={measureTarget} testID="spotlight-tour-overlay">
+    <Modal visible={mounted} transparent statusBarTranslucent animationType="none" onRequestClose={() => { handleBack(); }}>
+      <Animated.View
+        ref={rootRef}
+        collapsable={false}
+        style={[styles.root, { opacity: overlayOpacity }]}
+        onLayout={measureTarget}
+        testID="spotlight-tour-overlay"
+      >
         <Svg width={window.width} height={window.height} style={StyleSheet.absoluteFill} pointerEvents="none">
           <Defs>
             <Mask id="spotlight-cutout-mask">
               <Rect x={0} y={0} width={window.width} height={window.height} fill={colors.white} />
               {cutout !== null ? (
-                <Rect
-                  x={cutout.x}
-                  y={cutout.y}
-                  width={cutout.width}
-                  height={cutout.height}
-                  rx={cutout.radius}
-                  ry={cutout.radius}
+                <AnimatedRect
+                  x={spotX}
+                  y={spotY}
+                  width={spotW}
+                  height={spotH}
+                  rx={spotR}
+                  ry={spotR}
                   fill={colors.black}
                 />
               ) : null}
@@ -135,13 +395,13 @@ export function SpotlightTourOverlay() {
           </Defs>
           <Rect x={0} y={0} width={window.width} height={window.height} fill={colors.tourScrim} mask="url(#spotlight-cutout-mask)" />
           {cutout !== null ? (
-            <Rect
-              x={cutout.x}
-              y={cutout.y}
-              width={cutout.width}
-              height={cutout.height}
-              rx={cutout.radius}
-              ry={cutout.radius}
+            <AnimatedRect
+              x={spotX}
+              y={spotY}
+              width={spotW}
+              height={spotH}
+              rx={spotR}
+              ry={spotR}
               fill="none"
               stroke={colors.accent}
               strokeWidth={RING_STROKE}
@@ -149,8 +409,8 @@ export function SpotlightTourOverlay() {
           ) : null}
         </Svg>
 
-        <View
-          style={[styles.card, { top: layout.top }]}
+        <Animated.View
+          style={[styles.card, { transform: [{ translateY: cardTranslateY }, { scale: cardScale }] }]}
           onLayout={(event) => {
             const h = event.nativeEvent.layout.height;
             if (h > 0 && Math.abs(h - cardHeight) > 2) setCardHeight(h);
@@ -158,9 +418,11 @@ export function SpotlightTourOverlay() {
           testID="tour-card"
         >
           <View style={styles.topRow}>
-            <Text style={styles.stepLabel} testID="tour-step-label">
-              {`Step ${step.stepNumber} of ${step.totalSteps}`}
-            </Text>
+            <Animated.View style={{ opacity: copyOpacity, transform: [{ translateX: copyTranslateX }] }}>
+              <Text style={styles.stepLabel} testID="tour-step-label">
+                {`Step ${displayStep.stepNumber} of ${displayStep.totalSteps}`}
+              </Text>
+            </Animated.View>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Skip onboarding tour"
@@ -172,12 +434,14 @@ export function SpotlightTourOverlay() {
             </Pressable>
           </View>
 
-          <Text style={styles.title} accessibilityRole="header" testID="tour-title">
-            {step.title}
-          </Text>
-          <Text style={styles.body} testID="tour-body">
-            {step.body}
-          </Text>
+          <Animated.View style={{ opacity: copyOpacity, transform: [{ translateX: copyTranslateX }] }}>
+            <Text style={styles.title} accessibilityRole="header" testID="tour-title">
+              {displayStep.title}
+            </Text>
+            <Text style={styles.body} testID="tour-body">
+              {displayStep.body}
+            </Text>
+          </Animated.View>
 
           <View style={styles.footer}>
             <View style={styles.dots}>
@@ -209,8 +473,8 @@ export function SpotlightTourOverlay() {
               </Pressable>
             </View>
           </View>
-        </View>
-      </View>
+        </Animated.View>
+      </Animated.View>
     </Modal>
   );
 }
@@ -221,6 +485,7 @@ const styles = StyleSheet.create({
   },
   card: {
     position: "absolute",
+    top: 0,
     left: spacing.home,
     right: spacing.home,
     backgroundColor: colors.white,
