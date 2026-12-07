@@ -3,7 +3,7 @@ name: ship-to-apk
 description: "The LIBRAS workflow from a code change to a published APK: worktree, code and tests, local checks, a real run, PR with auto-merge, release PR, APK build, Render deploy. Use when implementing a feature or fix, opening a PR, cutting a release, or building an APK."
 ---
 
-Ship a change through every step below, in order. A step is done only when its **done when** line is true. Read `CLAUDE.md`, `CODING_STANDARDS.md` and `GLOSSARY.md` before step 2.
+Ship a change through every step below, in order. A step is done only when its **done when** line is true. Read `AGENTS.md`, `CODING_STANDARDS.md` and `GLOSSARY.md` before step 2.
 
 ## 1. Worktree
 
