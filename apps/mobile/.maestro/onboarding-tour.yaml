@@ -1,0 +1,76 @@
+# A Member's first time on Home shows the 4-stop spotlight tour: the search bar, the first shelf, My Books and
+# Digital ID, with Back and Next between them. Done ends it and it does not come back on the next sign-in.
+# The sign-in link skips the tour unless it carries tour=1 (app/e2e-sign-in.tsx), so other flows land on Home.
+# Needs the end-to-end API on port 3000 (npm run e2e starts it).
+appId: ph.edu.umak.libras
+tags:
+  - home
+---
+- launchApp:
+    clearState: true
+- runScript: scripts/create-shelves.js
+- extendedWaitUntil:
+    visible: "SIGN UP"
+    timeout: 30000
+- openLink: libras://e2e-sign-in?email=${encodeURIComponent(output.email)}&password=${encodeURIComponent(output.password)}&tour=1
+
+- extendedWaitUntil:
+    visible:
+      id: tour-step-label
+      text: "Step 1 of 4"
+    timeout: 20000
+- assertVisible: "Find Books fast"
+- assertVisible:
+    id: tour-ring
+- tapOn:
+    id: tour-next
+
+- extendedWaitUntil:
+    visible: "Borrow or place a Hold"
+    timeout: 5000
+- assertVisible:
+    id: tour-step-label
+    text: "Step 2 of 4"
+- tapOn:
+    id: tour-back
+- extendedWaitUntil:
+    visible: "Find Books fast"
+    timeout: 5000
+- tapOn:
+    id: tour-next
+- extendedWaitUntil:
+    visible: "Borrow or place a Hold"
+    timeout: 5000
+- tapOn:
+    id: tour-next
+
+- extendedWaitUntil:
+    visible: "Track Loans, Holds, and Saved"
+    timeout: 5000
+- tapOn:
+    id: tour-next
+
+- extendedWaitUntil:
+    visible: "Show your Digital ID"
+    timeout: 5000
+- assertVisible:
+    id: tour-step-label
+    text: "Step 4 of 4"
+- assertVisible:
+    id: tour-ring
+- tapOn:
+    id: tour-next
+- extendedWaitUntil:
+    notVisible:
+      id: spotlight-tour-overlay
+    timeout: 5000
+- assertVisible: "Hi, Cobby"
+
+# Completed once, the tour stays away for this Member.
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: "Hi, Cobby"
+    timeout: 20000
+- assertNotVisible:
+    id: spotlight-tour-overlay

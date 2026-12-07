@@ -14,9 +14,18 @@ export interface TourStep {
   title: string;
   body: string;
   highlightShape: "pill" | "card";
+  /**
+   * Space in dp between the target's edge and the highlight's. The search bar and
+   * the shelf are ringed from outside; a tab is ringed from inside, so its pill
+   * stays within the floating tab bar instead of spilling over its edge.
+   */
+  targetPad: number;
 }
 
 const TOTAL_STEPS = 4;
+
+/** A tab fills the 68 dp inside of the floating tab bar; 5 dp in keeps the ring's outer edge clear of the bar's. */
+const TAB_TARGET_PAD = -5;
 
 /**
  * Returns the 4 spotlight tour stops adapted for the Member's Account Type.
@@ -32,6 +41,7 @@ export function getTourSteps(canBorrow: boolean): readonly TourStep[] {
       title: "Find Books fast",
       body: "Search the catalog by title, author, or Subject, and filter by what is available now.",
       highlightShape: "pill",
+      targetPad: 6,
     },
     {
       id: "book-results",
@@ -42,6 +52,7 @@ export function getTourSteps(canBorrow: boolean): readonly TourStep[] {
         ? "Open any Book to see available Copies to borrow at the desk, or place a Hold when all Copies are out."
         : "Open any Book to check Copies for on-site reading, or tap Save to keep it on your private list.",
       highlightShape: "card",
+      targetPad: 8,
     },
     {
       id: "tab-my-books",
@@ -52,6 +63,7 @@ export function getTourSteps(canBorrow: boolean): readonly TourStep[] {
         ? "Check your active Loans, renew eligible Books, follow your Holds, and revisit Saved books here."
         : "Your Loan Policy has a loan limit of 0, so this tab keeps your Saved books ready for your next visit.",
       highlightShape: "pill",
+      targetPad: TAB_TARGET_PAD,
     },
     {
       id: "tab-digital-id",
@@ -62,6 +74,7 @@ export function getTourSteps(canBorrow: boolean): readonly TourStep[] {
         ? "Present this 1D code at the circulation desk so a Librarian can lend Copies to your account."
         : "Present this 1D code at the circulation desk when a Librarian verifies your Member account.",
       highlightShape: "pill",
+      targetPad: TAB_TARGET_PAD,
     },
   ];
 }

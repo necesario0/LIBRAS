@@ -94,12 +94,18 @@ export const colors = {
   tabFade: "rgba(255, 255, 255, 0.88)",
   /** The "Past" badge over an ended Announcement in the Home carousel (white text on it is over 10:1). */
   pastBadge: "rgba(0,0,0,0.72)",
-  /** Soft Navy Dim scrim for the post-signup spotlight tour. */
-  tourScrim: "rgba(17, 28, 78, 0.44)",
+  /**
+   * Soft Navy Dim, the post-signup spotlight tour's scrim: `rgba(17, 28, 78, 0.44)`, drawn as this
+   * solid ink under `tourScrimOpacity` so the pieces of the scrim can overlap without darkening twice.
+   */
+  tourScrimInk: "#111C4E",
 } as const;
 
 /** The floating tab bar (soft navy-tinted elevation). */
 export const tabBarShadow = "0px 6px 18px rgba(17, 28, 78, 0.10)";
+
+/** The opacity of the spotlight tour's scrim (`colors.tourScrimInk`), applied once to all its pieces. */
+export const tourScrimOpacity = 0.44;
 
 /** Elevated Paper White coachmark card shadow for the spotlight tour. */
 export const tourCardShadow = "0px 10px 28px rgba(17, 28, 78, 0.16)";

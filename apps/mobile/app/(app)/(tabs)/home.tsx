@@ -249,8 +249,11 @@ export default function HomeScreen() {
           </DimPressable>
           <NotificationBell unread={unread} onPress={() => router.push("/notifications")} />
         </View>
-        <View ref={searchBarTargetRef} collapsable={false} style={styles.search}>
-          <SearchBar onPress={openSearch} />
+        <View style={styles.search}>
+          {/* The tour rings the bar itself, not this row with its side gutters. */}
+          <View ref={searchBarTargetRef} collapsable={false}>
+            <SearchBar onPress={openSearch} />
+          </View>
         </View>
         <ScrollView
           style={styles.body}
@@ -275,15 +278,14 @@ export default function HomeScreen() {
             </Reveal>
           ) : null}
           {home.state.status === "loading" ? <ShelvesLoading /> : null}
-          <View ref={bookResultsTargetRef} collapsable={false}>
-            {home.state.status === "loaded" ? (
-              // Fades in over the grey shelves, which stay drawn under it until the fade ends, so the Books arrive without a cut.
-              <Reveal under={<ShelvesLoading />}>
-                <HomeShelves shelves={home.state.shelves} onOpenBook={openBook} />
-              </Reveal>
-            ) : null}
-            {home.state.status === "error" ? <ShelvesFailed message={home.state.message} onRetry={() => void home.reload()} /> : null}
-          </View>
+          {home.state.status === "loaded" ? (
+            // Fades in over the grey shelves, which stay drawn under it until the fade ends, so the Books arrive without a cut.
+            // The tour's Book step rings the first shelf: one heading and its row of covers, all on screen.
+            <Reveal under={<ShelvesLoading />}>
+              <HomeShelves shelves={home.state.shelves} onOpenBook={openBook} firstShelfRef={bookResultsTargetRef} />
+            </Reveal>
+          ) : null}
+          {home.state.status === "error" ? <ShelvesFailed message={home.state.message} onRetry={() => void home.reload()} /> : null}
         </ScrollView>
       </View>
     );

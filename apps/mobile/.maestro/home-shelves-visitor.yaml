@@ -43,6 +43,12 @@ tags:
 - takeScreenshot: home-shelves-visitor
 
 # The Law Book was borrowed in the window and has a Copy left, so it heads both shelves; it opens its page.
+# Home scrolls under the floating tab bar, where a cover counts as visible but a tap lands on the bar.
+- scrollUntilVisible:
+    element:
+      id: shelf-available_now-book-${output.statutesId}
+    direction: DOWN
+    centerElement: true
 - tapOn:
     id: shelf-available_now-book-${output.statutesId}
 - extendedWaitUntil:

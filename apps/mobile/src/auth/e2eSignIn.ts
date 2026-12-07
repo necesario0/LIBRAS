@@ -32,3 +32,8 @@ export function e2eSignInCredentials(params: LinkParams): SignInRequest | undefi
   if (!email || !password) return undefined;
   return { email, password };
 }
+
+/** Whether the link asks to see the onboarding tour after signing in (`tour=1`); by default it is skipped. */
+export function e2eSignInShowsTour(params: LinkParams): boolean {
+  return first(params.tour) === "1";
+}

@@ -3,7 +3,7 @@ import { useEffect } from "react";
 import { useMyBooks, MyBooksProvider } from "../../../src/my-books/MyBooksContext";
 import { FloatingTabBar } from "../../../src/navigation/FloatingTabBar";
 import { TabBarVisibilityProvider } from "../../../src/navigation/TabBarVisibility";
-import { useOnboardingTour } from "../../../src/onboarding/OnboardingTourContext";
+import { useOnboardingTourControls } from "../../../src/onboarding/OnboardingTourContext";
 import { BooksTabIcon, DigitalIdTabIcon, HomeTabIcon, ProfileTabIcon, SavedTabIcon } from "../../../src/components/OutlineIcons";
 import { colors } from "../../../src/theme/tokens";
 
@@ -34,7 +34,7 @@ export default function TabsLayout() {
 
 function AppTabs() {
   const { canBorrow, attention, reload } = useMyBooks();
-  const { setCanBorrow } = useOnboardingTour();
+  const { setCanBorrow } = useOnboardingTourControls();
   const saved = canBorrow === false;
 
   useEffect(() => {
