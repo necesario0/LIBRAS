@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.5.0](https://github.com/necesario0/LIBRAS/compare/v1.4.0...v1.5.0) (2026-12-07)
+
+
+### Features
+
+* **mobile:** animate spotlight onboarding tour overlay ([d43928b](https://github.com/necesario0/LIBRAS/commit/d43928b6805054884c3a18fe17c137372d034055))
+* **mobile:** animate spotlight onboarding tour overlay ([a322928](https://github.com/necesario0/LIBRAS/commit/a322928cc2c162367e8a7c0dd2a127f660495ad7))
+
 ## [1.4.0](https://github.com/necesario0/LIBRAS/compare/v1.3.0...v1.4.0) (2026-12-07)
 
 
