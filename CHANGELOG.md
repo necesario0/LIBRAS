@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.5.1](https://github.com/necesario0/LIBRAS/compare/v1.5.0...v1.5.1) (2026-12-07)
+
+
+### Fixes
+
+* **mobile:** align the onboarding tour's ring and move it on the native driver ([21ca6e3](https://github.com/necesario0/LIBRAS/commit/21ca6e3151303d7e37bce88a74978188dccbf592))
+* **mobile:** align the onboarding tour's ring and run its motion on the native driver ([89e6f5e](https://github.com/necesario0/LIBRAS/commit/89e6f5eb2b40a6aec8adb8690fe8bbe4702b0c1a))
+
 ## [1.5.0](https://github.com/necesario0/LIBRAS/compare/v1.4.0...v1.5.0) (2026-12-07)
 
 
