@@ -22,14 +22,14 @@ LIBRAS replaces handwritten paper circulation slips with a mobile app for Member
 - **Typo-tolerant catalog search:** Search titles and authors with edit-distance matching, live suggestions, recent searches, sorting, and filters (Available now, Subject from LC call number, publication year, and latest edition).
 - **Self-service borrowing flow:** Browse curated Home shelves, save Books, place and cancel Holds when no Copy is available, renew eligible Loans, and view live Clearance, Good standing, and Fine totals.
 - **Rotating Digital ID:** Display a 12-digit Code 128 barcode (6 fixed Member digits plus a 6-digit HMAC-SHA-256 token rotating every 60 seconds) with automatic brightness boost and a countdown timer.
-- **Notifications and account controls:** In-app Notification inbox (Hold ready, due tomorrow, overdue, Announcements), optional push notifications, sign out of all devices, and self-service account deletion once cleared.
+- **Notifications and account controls:** In-app Notification inbox (Hold ready, due tomorrow, overdue, Announcements), optional push notifications, first-run onboarding tour, in-app update notice, sign out of all devices, and self-service account deletion once cleared.
 - **Five Account Types:** UMAK Student, Faculty, NTP / Employee (7-day Loans, up to 3 Copies, 1 Renewal), and Visitor / Alumni (same-day in-library Loans).
 
 ### Librarian web desk and phone scanner
 - **One-scan circulation:** Scan a Member's Digital ID to open a 10-minute Desk session showing their Account Type, open Loans, and computed Clearance, then scan Copy barcodes to confirm Loans.
 - **Automatic returns, Fines, and Hold dispatch:** Scanning a Copy with no Member at the desk records the return, fixes any late Fine (`PHP 5/day`, capped at `PHP 300`), lets the Librarian settle Fines as `paid` or `waived`, and sets aside the Copy for the highest-priority waiting Hold.
 - **Phone camera scanner:** Pair any smartphone browser at `/scan.html` with a 6-digit desk code to stream 1D barcode scans over Server-Sent Events without a dedicated USB scanner.
-- **Announcements management:** Create, crop (2:1 banner), schedule, and end library Announcements shown on the Member Home screen.
+- **Announcements management:** Create, crop (2:1 banner), schedule, and end library Announcements shown in the Member Home carousel.
 
 ### Algorithms and security
 - **Bounded Levenshtein Trie search:** Flattened typed-array prefix tree with dynamic programming and branch-and-bound pruning (`k = 0` for 1-3 letters, `1` for 4-6, `2` for 7+). Exact up to `k` edits; measured `1.93 ms` p95, `937 queries/s`, and `4.4 MB` memory on 50,000 tokens (compared with `16.9%` recall for `pg_trgm` at threshold `0.3`).
@@ -71,7 +71,7 @@ LIBRAS is a single TypeScript monorepo managed with npm workspaces.
 | [`apps/web`](apps/web/README.md) | `@libras/web` | Vite + React Librarian desk (`/`) and phone camera scanner (`/scan.html`) |
 | [`packages/shared`](packages/shared/README.md) | `@libras/shared` | Shared domain types, Zod schemas, policy helpers, and the Bounded Levenshtein Trie implementation |
 | [`benchmarks`](benchmarks/README.md) | `libras-algorithm-benchmarks` | Reproducible search and Hold-dispatch benchmarks behind ADR 0001 |
-| `supabase` | | Local Supabase config and 29 PostgreSQL migrations |
+| `supabase` | | Local Supabase config and 30 PostgreSQL migrations |
 | `docs` | | Architecture Decision Records (`docs/adr/`), deployment guide, verification steps, and benchmark reports |
 
 ## Quick start
@@ -119,7 +119,7 @@ npm run dev -w @libras/web
 | `npm run seed -- --sample-catalog` | Seed the demo Librarian, Loan Policies, and synthetic catalog |
 | `npm run labels -- --title "algorithms"` | Generate printable Code 128 Copy labels (`copy-labels.html`) |
 | `npm run audit:verify -w @libras/api` | Recompute and verify the SHA-256 audit log hash chain |
-| `npm run build:apk -w @libras/mobile` | Build a local Android release APK (`apps/mobile/build/libras.apk`) |
+| `npm run build:apk -w @libras/mobile` | Build a local E2E Android APK (`apps/mobile/build/libras.apk`; use `build:apk:hosted` for the hosted release APK) |
 
 > **Note on private catalog data:** Never commit `.xlsx`, `.xls`, or `.csv` accession lists. `/data/` and spreadsheet extensions are gitignored because the real library workbook contains acquisition costs and staff metadata.
 
@@ -129,7 +129,7 @@ API tests run real HTTP requests against the local Supabase PostgreSQL instance 
 
 ```bash
 npm run check            # typecheck, lint, and all workspace tests (same as CI)
-npm test                 # API, shared, and benchmark tests (Node test runner)
+npm test                 # API, mobile, shared, and benchmark tests (Node test runner)
 npm run test:e2e         # Playwright desk end-to-end tests in Chrome
 npm run typecheck        # TypeScript check across all workspaces
 npm run lint             # ESLint, Stylelint, design token rules, clock rule, and glossary check
@@ -146,7 +146,7 @@ The Android APK is published on GitHub Releases. A release PR on `main` (opened 
 ## Documentation
 
 - **Domain vocabulary:** [`GLOSSARY.md`](GLOSSARY.md) (enforced in code by `scripts/check-glossary.mjs`)
-- **Architecture Decision Records:** [`docs/adr/`](docs/adr/) (14 ADRs covering search and Hold algorithms, React Native, Supabase/Render, Code 128 Digital IDs, SSE phone scanning, Pickup Window expiry, Fines, account deletion, notifications, the Book page queue, and APK releases)
+- **Architecture Decision Records:** [`docs/adr/`](docs/adr/) (15 ADRs covering search and Hold algorithms, React Native, Supabase/Render, Code 128 Digital IDs, SSE phone scanning, Pickup Window expiry, Fines, account deletion, notifications, the Book page queue, and APK releases)
 - **Algorithm benchmarks:** [`docs/algorithm-benchmark-report.md`](docs/algorithm-benchmark-report.md) and [`benchmarks/README.md`](benchmarks/README.md)
 - **Push notifications setup:** [`docs/push-notifications.md`](docs/push-notifications.md)
 - **Deployment guide:** [`docs/deployment.md`](docs/deployment.md)
