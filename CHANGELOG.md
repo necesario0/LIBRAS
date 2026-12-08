@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.5.2](https://github.com/necesario0/LIBRAS/compare/v1.5.1...v1.5.2) (2026-12-08)
+
+
+### Fixes
+
+* **api:** read the latest app version from the release download redirect ([fa3ba10](https://github.com/necesario0/LIBRAS/commit/fa3ba101960fbdfcc95f5fcd739772709759d636))
+* **api:** read the latest app version from the release download redirect ([c257f95](https://github.com/necesario0/LIBRAS/commit/c257f95590b1081c6ed391f813902697576cd3fd))
+
 ## [1.5.1](https://github.com/necesario0/LIBRAS/compare/v1.5.0...v1.5.1) (2026-12-07)
 
 
