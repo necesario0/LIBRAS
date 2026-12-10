@@ -17,12 +17,14 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { localApkE2eFlag } from "./apk-env.mjs";
 import { androidEnv } from "./env.mjs";
+import { parseNativeCacheKeep, pruneNativeBuildCache } from "./native-build-cache.mjs";
 
 const realRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const { env, isWindows } = androidEnv();
 const abis = process.env.LIBRAS_ABIS ?? "arm64-v8a,x86,x86_64";
 
 const nativeBuildDir = process.env.LIBRAS_NATIVE_BUILD_DIR ?? (isWindows ? join(process.env.SystemDrive ?? "C:", "/lb") : undefined);
+const nativeCacheKeep = parseNativeCacheKeep(process.env.LIBRAS_NATIVE_CACHE_KEEP);
 const root = realRoot;
 if (nativeBuildDir) env.LIBRAS_NATIVE_BUILD_DIR = nativeBuildDir;
 env.LIBRAS_CMAKE_VERSION = process.env.LIBRAS_CMAKE_VERSION ?? "3.31.6";
@@ -50,6 +52,15 @@ try {
     join(root, "android", "app", "build", "outputs", "apk", "release", "app-release.apk"),
     join(realRoot, "build", "libras.apk"),
   );
+  if (nativeBuildDir) {
+    const pruned = pruneNativeBuildCache(nativeBuildDir, { keep: nativeCacheKeep });
+    if (pruned.removed.length > 0) {
+      console.log(`Pruned ${pruned.removed.length} stale native build cache folder(s) from ${nativeBuildDir}.`);
+    }
+    if (pruned.errors.length > 0) {
+      console.warn(`Could not prune ${pruned.errors.length} native build cache folder(s) in ${nativeBuildDir}.`);
+    }
+  }
   console.log(`\nAPK ready: ${join(realRoot, "build", "libras.apk")}`);
 } catch (error) {
   console.error(`\n${error instanceof Error ? error.message : error}`);
