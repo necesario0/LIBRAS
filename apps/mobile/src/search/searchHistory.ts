@@ -1,4 +1,4 @@
-import { RECENT_SEARCHES_LIMIT } from "@libras/shared";
+import { RECENT_SEARCHES_LIMIT } from "./recentSearchList";
 
 /** The part of the phone's secure storage the recent searches use (expo-secure-store in the app). */
 export interface SearchStorage {

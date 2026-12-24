@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { policyDocumentKind } from "../src/policies.ts";
+import { policyDocumentKind } from "../src/policies/policies";
 
 describe("policyDocumentKind", () => {
   it("selects privacy when requested and defaults to terms otherwise", () => {

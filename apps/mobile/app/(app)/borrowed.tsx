@@ -3,8 +3,6 @@ import { ActivityIndicator, Animated, Image, Pressable, ScrollView, StyleSheet, 
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   RETURN_AT_DESK_NOTICE,
-  borrowedHeading,
-  borrowedReminder,
   formatLibraryDate,
   formatLibraryTime,
   formatLoanDueAt,
@@ -12,6 +10,7 @@ import {
   libraryDaysBetween,
 } from "@libras/shared";
 import type { Loan } from "@libras/shared";
+import { borrowedHeading, borrowedReminder } from "../../src/loans/deskSessionLoans";
 import badge from "../../assets/images/borrowed-badge.png";
 import { useAddToCalendar } from "../../src/calendar/addToCalendar";
 import { useDeskSessionLoans } from "../../src/circulation/CirculationContext";

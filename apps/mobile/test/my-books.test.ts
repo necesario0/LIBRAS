@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { myBooksAttention, myBooksStartSegment } from "../src/index.ts";
-import type { Hold, HoldStatus, Loan } from "../src/index.ts";
+import type { Hold, HoldStatus, Loan } from "@libras/shared";
+import { myBooksAttention, myBooksStartSegment } from "../src/my-books/myBooksRules";
 
 // 18 Nov 2026, 10:00 in Manila.
 const NOW = new Date("2026-11-18T02:00:00.000Z");

@@ -14,7 +14,7 @@ import type {
   CirculationStore,
   LoansState,
 } from "./circulationStore";
-import type { DeskSessionLoan } from "@libras/shared";
+import type { DeskSessionLoan } from "../loans/deskSessionLoans";
 
 const CirculationContext = createContext<CirculationStore | undefined>(undefined);
 

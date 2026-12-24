@@ -1,11 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { RETURNED_SEARCH_THRESHOLD, availableSavedBooks, returnedHistoryOpensExpanded, searchReturnedLoans } from "../src/index.ts";
-import type { Loan, SavedBook } from "../src/index.ts";
-
-function saved(title: string, availableCopies: number): SavedBook {
-  return { bookId: title, title, authors: [], lcCallNumber: null, availableCopies, totalCopies: 2, savedAt: "2026-11-15T02:00:00.000Z" };
-}
+import type { Loan } from "@libras/shared";
+import { RETURNED_SEARCH_THRESHOLD, returnedHistoryOpensExpanded, searchReturnedLoans } from "../src/my-books/myBooksRules";
 
 function returned(id: string, bookTitle: string, bookAuthors: string[]): Loan {
   return {
@@ -24,20 +20,6 @@ function returned(id: string, bookTitle: string, bookAuthors: string[]): Loan {
     fine: null,
   };
 }
-
-describe("the Available now filter of Saved books", () => {
-  it("keeps the Saved books with a Copy on the shelf, in their order", () => {
-    const books = [saved("A", 1), saved("B", 0), saved("C", 3)];
-    assert.deepEqual(
-      availableSavedBooks(books).map((book) => book.title),
-      ["A", "C"],
-    );
-  });
-
-  it("is empty when no Saved book has a Copy on the shelf", () => {
-    assert.deepEqual(availableSavedBooks([saved("B", 0)]), []);
-  });
-});
 
 describe("the Returned history of My Books", () => {
   it("opens collapsed while the Member has Loans out, expanded when none", () => {

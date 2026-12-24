@@ -1,7 +1,11 @@
-import { DESK_SESSION_MS } from "./digital-id.ts";
-import { formatLibraryDay, formatLibraryTime } from "./library-time.ts";
-import { hasExactDueTime, isCurrentLoan } from "./loans.ts";
-import type { Loan } from "./loans.ts";
+import {
+  DESK_SESSION_MS,
+  formatLibraryDay,
+  formatLibraryTime,
+  hasExactDueTime,
+  isCurrentLoan,
+} from "@libras/shared";
+import type { Loan } from "@libras/shared";
 
 /**
  * Successfully Borrowed across a Desk session: a Member may borrow several

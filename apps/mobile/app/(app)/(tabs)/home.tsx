@@ -2,7 +2,8 @@ import { useIsFocused, useLocalSearchParams, useNavigation, useRouter } from "ex
 import type { NavigationProp } from "expo-router/react-navigation";
 import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { Keyboard, ScrollView, StyleSheet, View } from "react-native";
-import { circulationStrips, memberCollege } from "@libras/shared";
+import { memberCollege } from "@libras/shared";
+import { circulationStrips } from "../../../src/my-books/myBooksRules";
 import { api } from "../../../src/api";
 import { useAuth, useMember } from "../../../src/auth/AuthContext";
 import { useCirculation, useCirculationStore, useRefreshCirculation } from "../../../src/circulation/CirculationContext";

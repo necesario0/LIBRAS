@@ -1,8 +1,5 @@
-import { ACCOUNT_TYPE_LABELS } from "./accounts.ts";
-import { formatPesos } from "./fines.ts";
-import { LIBRARY_HOURS_SUMMARY } from "./library-hours.ts";
-import type { MemberLoanPolicyResponse } from "./loans.ts";
-import { counted } from "./plural.ts";
+import { ACCOUNT_TYPE_LABELS, LIBRARY_HOURS_SUMMARY, counted, formatPesos } from "@libras/shared";
+import type { MemberLoanPolicyResponse } from "@libras/shared";
 
 /** One line of the Loan Policy table of Help and policies. */
 export interface PolicyFact {

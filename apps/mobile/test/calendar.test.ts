@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { holdCalendarEvent, isReadyHold, loanCalendarEvent } from "../src/index.ts";
-import type { CalendarEvent, CalendarEventTime, Hold, Loan, ReadyHold } from "../src/index.ts";
+import { isReadyHold } from "@libras/shared";
+import type { Hold, Loan, ReadyHold } from "@libras/shared";
+import { holdCalendarEvent, loanCalendarEvent } from "../src/calendar/calendarEvents";
+import type { CalendarEvent, CalendarEventTime } from "../src/calendar/calendarEvents";
 
 const HOUR_MS = 3_600_000;
 

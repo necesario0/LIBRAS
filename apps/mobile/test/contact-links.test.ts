@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { contactLink } from "../src/index.ts";
+import { contactLink } from "../src/settings/contactLinks";
 
 describe("the link a Library info contact opens", () => {
   it("opens the mail app for an email address", () => {

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { borrowedHeading, borrowedReminder, deskSessionLoans } from "../src/index.ts";
-import type { Loan } from "../src/index.ts";
+import type { Loan } from "@libras/shared";
+import { borrowedHeading, borrowedReminder, deskSessionLoans } from "../src/loans/deskSessionLoans";
 
 const MINUTE_MS = 60_000;
 // 18 Nov 2026, 10:00 in Manila.

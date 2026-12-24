@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { addRecentSearch, removeRecentSearch } from "@libras/shared";
+import { addRecentSearch, removeRecentSearch } from "../src/search/recentSearchList";
 import { createSearchHistory, type SearchStorage } from "../src/search/searchHistory";
 
 const KEY = "libras.recent-searches";

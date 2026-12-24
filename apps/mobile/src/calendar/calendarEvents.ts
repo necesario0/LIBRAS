@@ -1,9 +1,13 @@
-import { HOUR_MS } from "./durations.ts";
-import type { ReadyHold } from "./holds.ts";
-import { RETURN_AT_DESK_NOTICE, SATURDAY_HOURS, WEEKDAY_HOURS } from "./library-hours.ts";
-import { formatLibraryDateTime, libraryAllDayNoonUtc } from "./library-time.ts";
-import { hasExactDueTime } from "./loans.ts";
-import type { Loan } from "./loans.ts";
+import {
+  HOUR_MS,
+  RETURN_AT_DESK_NOTICE,
+  SATURDAY_HOURS,
+  WEEKDAY_HOURS,
+  formatLibraryDateTime,
+  hasExactDueTime,
+  libraryAllDayNoonUtc,
+} from "@libras/shared";
+import type { Loan, ReadyHold } from "@libras/shared";
 
 /**
  * Add to calendar: the event the app hands to the phone's calendar app for a

@@ -173,7 +173,7 @@ tags:
 - takeScreenshot: search-mode-recent
 
 # A second search goes on top of the first. The 10-search cap and the one entry per search whatever its
-# letter case are unit-tested (recent-searches.test.ts in @libras/shared, search-history.test.ts here).
+# letter case are unit-tested (recent-searches.test.ts and search-history.test.ts here).
 - runFlow:
     file: subflows/search-for.yaml
     env:

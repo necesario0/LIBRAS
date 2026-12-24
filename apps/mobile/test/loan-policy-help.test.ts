@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { loanPolicyHelp } from "../src/index.ts";
-import type { MemberLoanPolicyResponse } from "../src/index.ts";
+import type { MemberLoanPolicyResponse } from "@libras/shared";
+import { loanPolicyHelp } from "../src/settings/loanPolicyHelp";
 
 const student: MemberLoanPolicyResponse = {
   accountType: "umak_student",

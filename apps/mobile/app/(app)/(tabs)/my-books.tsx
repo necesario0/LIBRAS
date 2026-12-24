@@ -2,8 +2,8 @@ import { useFocusEffect, useLocalSearchParams, useNavigation } from "expo-router
 import type { NavigationProp } from "expo-router/react-navigation";
 import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
-import { myBooksStartSegment } from "@libras/shared";
-import type { MyBooksSegment } from "@libras/shared";
+import { myBooksStartSegment } from "../../../src/my-books/myBooksRules";
+import type { MyBooksSegment } from "../../../src/my-books/myBooksRules";
 import { useCirculation, useCirculationStore } from "../../../src/circulation/CirculationContext";
 import { useRefreshControl } from "../../../src/hooks/useRefreshControl";
 import { useScreenTop } from "../../../src/hooks/useScreenTop";

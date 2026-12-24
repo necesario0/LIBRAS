@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { addRecentSearch, removeRecentSearch } from "../src/recent-searches.ts";
+import { addRecentSearch, removeRecentSearch } from "../src/search/recentSearchList";
 
 describe("recent searches", () => {
   it("puts the newest first", () => {

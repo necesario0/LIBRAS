@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { apaCitation, mlaCitation } from "../src/citations.ts";
-import type { CitedBook } from "../src/citations.ts";
+import { apaCitation, mlaCitation } from "../src/book/citations";
+import type { CitedBook } from "../src/book/citations";
 
 const calculus: CitedBook = {
   title: "Calculus",
@@ -132,12 +132,12 @@ describe("citations of crafted metadata", () => {
   const run = (mark: string) => mark.repeat(50_000);
 
   it("cites a title, edition or author with a long run of tabs, spaces or commas inside it quickly", () => {
-    assert.ok(quick(() => apaCitation(book({ title: `A${run("	")}x` }))).endsWith("Cengage Learning."));
+    assert.ok(quick(() => apaCitation(book({ title: `A${run("\t")}x` }))).endsWith("Cengage Learning."));
     assert.ok(quick(() => mlaCitation(book({ edition: `8th${run(" ")}x` }))).includes("x ed."));
     assert.ok(quick(() => mlaCitation(book({ authors: [`Stewart${run(",")}x`] }))).startsWith("Stewart"));
   });
 
   it("still drops trailing marks and a trailing edition word", () => {
-    assert.equal(mlaCitation(book({ title: "Calculus.,	 ", edition: "8th  edition ", authors: ["Stewart, James,,"] })), "Stewart, James. Calculus. 8th ed., Cengage Learning, 2016.");
+    assert.equal(mlaCitation(book({ title: "Calculus.,\t ", edition: "8th  edition ", authors: ["Stewart, James,,"] })), "Stewart, James. Calculus. 8th ed., Cengage Learning, 2016.");
   });
 });

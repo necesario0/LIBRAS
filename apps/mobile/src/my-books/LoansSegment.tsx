@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { ActivityIndicator, StyleSheet, Text, TextInput, View } from "react-native";
-import { RETURNED_SEARCH_THRESHOLD, isCurrentLoan, returnedHistoryOpensExpanded, searchReturnedLoans } from "@libras/shared";
+import { isCurrentLoan } from "@libras/shared";
 import type { Loan } from "@libras/shared";
+import { RETURNED_SEARCH_THRESHOLD, returnedHistoryOpensExpanded, searchReturnedLoans } from "./myBooksRules";
 import { useAddToCalendar } from "../calendar/addToCalendar";
 import { useCirculation, useCirculationStore } from "../circulation/CirculationContext";
 import { Button } from "../components/Button";

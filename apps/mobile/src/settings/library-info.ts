@@ -1,4 +1,5 @@
-import { SATURDAY_HOURS, WEEKDAY_HOURS, contactLink } from "@libras/shared";
+import { SATURDAY_HOURS, WEEKDAY_HOURS } from "@libras/shared";
+import { contactLink } from "./contactLinks";
 
 /**
  * What Library info shows: hours, location and contact, as static text until

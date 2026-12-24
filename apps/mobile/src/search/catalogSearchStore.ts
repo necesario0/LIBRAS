@@ -3,11 +3,9 @@ import {
   CATALOG_SEARCH_MAX_QUERY_LENGTH,
   CATALOG_SUGGEST_MIN_LENGTH,
   DEFAULT_CATALOG_SEARCH_FILTERS,
-  addRecentSearch,
   anyFilterOn,
   catalogSortsFor,
   effectiveCatalogSort,
-  removeRecentSearch,
   subjectFilterOptions,
   subjectSchema,
 } from "@libras/shared";
@@ -22,6 +20,7 @@ import type {
   UmakCollege,
 } from "@libras/shared";
 import { ApiError } from "../api/client";
+import { addRecentSearch, removeRecentSearch } from "./recentSearchList";
 import type { SearchHistory } from "./searchHistory";
 
 /** How long typing must pause before suggestions are fetched. */

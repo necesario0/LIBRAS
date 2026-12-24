@@ -3,7 +3,7 @@
 // italics the styles put on a title cannot travel there. Fields the catalog does
 // not have are left out cleanly. Titles are kept as the library wrote them.
 
-import type { BookDetail } from "./catalog.ts";
+import type { BookDetail } from "@libras/shared";
 
 /** What a citation reads from a Book. Authors are written "Surname, Given" (a name with no comma, such as an organisation, stays whole). */
 export type CitedBook = Pick<BookDetail, "title" | "authors" | "edition" | "publisher" | "publicationYear">;

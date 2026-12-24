@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { bookSheetSnapBounds, clampBookSheetTop, resolveBookSheetRelease } from "../src/book-sheet.ts";
+import { bookSheetSnapBounds, clampBookSheetTop, resolveBookSheetRelease } from "../src/book/bookSheet";
 
 describe("bookSheetSnapBounds", () => {
   it("computes fullscreen, default, and closed top offsets from screen height", () => {

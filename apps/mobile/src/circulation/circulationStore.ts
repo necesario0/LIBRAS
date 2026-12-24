@@ -1,20 +1,16 @@
 import {
   DESK_SESSION_MS,
   SAVED_BOOK_MESSAGES,
-  deskSessionLoans,
   isActiveHold,
   isCurrentLoan,
-  myBooksAttention,
 } from "@libras/shared";
 import type {
   CancelHoldResponse,
   Clearance,
   ClearanceResponse,
-  DeskSessionLoan,
   GoodStanding,
   Hold,
   Loan,
-  MyBooksAttention,
   MyHoldsResponse,
   MyLoansResponse,
   MySavedBooksResponse,
@@ -23,6 +19,10 @@ import type {
   SaveBookResponse,
   SavedBook,
 } from "@libras/shared";
+import { deskSessionLoans } from "../loans/deskSessionLoans";
+import type { DeskSessionLoan } from "../loans/deskSessionLoans";
+import { myBooksAttention } from "../my-books/myBooksRules";
+import type { MyBooksAttention } from "../my-books/myBooksRules";
 import { ApiError } from "../api/client";
 import type { CachedLists, OfflineCache } from "../cache/offlineCache";
 import type { OfflineMark } from "../components/OfflineStrip";
