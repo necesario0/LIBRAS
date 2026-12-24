@@ -1,7 +1,8 @@
-import { DAY_MS, HOUR_MS } from "./durations.ts";
+import { HOUR_MS } from "./durations.ts";
 import type { ReadyHold } from "./holds.ts";
-import { LIBRARY_UTC_OFFSET_HOURS, RETURN_AT_DESK_NOTICE, SATURDAY_HOURS, WEEKDAY_HOURS } from "./library-hours.ts";
-import { formatLibraryDateTime, hasExactDueTime } from "./loans.ts";
+import { RETURN_AT_DESK_NOTICE, SATURDAY_HOURS, WEEKDAY_HOURS } from "./library-hours.ts";
+import { formatLibraryDateTime, libraryAllDayNoonUtc } from "./library-time.ts";
+import { hasExactDueTime } from "./loans.ts";
 import type { Loan } from "./loans.ts";
 
 /**
@@ -11,8 +12,6 @@ import type { Loan } from "./loans.ts";
  * Member saves the event there, so the app needs no calendar permission.
  */
 
-const OFFSET_MS = LIBRARY_UTC_OFFSET_HOURS * HOUR_MS;
-
 /** Where every event takes place. */
 export const LIBRARY_LOCATION = "University of Makati Library";
 
@@ -21,16 +20,6 @@ export type CalendarEventTime = { kind: "all-day"; beginTime: number } | { kind:
 
 /** A calendar event as Android's calendar insert intent takes it: times in milliseconds since the epoch. */
 export type CalendarEvent = { title: string; location: string; description: string } & CalendarEventTime;
-
-/**
- * Noon UTC of the library's calendar day of `iso`. A calendar app reads an
- * all-day event's day from its start in the phone's time zone; noon UTC is that
- * same day on any phone clock from UTC-11 to UTC+11 (8:00 PM in Manila).
- */
-function allDayStart(iso: string): number {
-  const libraryDay = Math.floor((Date.parse(iso) + OFFSET_MS) / DAY_MS);
-  return libraryDay * DAY_MS + 12 * HOUR_MS;
-}
 
 /** The hour that ends at `iso`. */
 function hourEndingAt(iso: string): CalendarEventTime {
@@ -44,7 +33,9 @@ function hourEndingAt(iso: string): CalendarEventTime {
  * in-library Loan, with the accession number of the Copy and the library hours.
  */
 export function loanCalendarEvent(loan: Loan): CalendarEvent {
-  const when: CalendarEventTime = hasExactDueTime(loan.dueAt) ? hourEndingAt(loan.dueAt) : { kind: "all-day", beginTime: allDayStart(loan.dueAt) };
+  const when: CalendarEventTime = hasExactDueTime(loan.dueAt)
+    ? hourEndingAt(loan.dueAt)
+    : { kind: "all-day", beginTime: libraryAllDayNoonUtc(loan.dueAt) };
   return {
     title: `Return "${loan.bookTitle}" to UMak Library`,
     location: LIBRARY_LOCATION,

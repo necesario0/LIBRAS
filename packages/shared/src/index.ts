@@ -62,11 +62,28 @@ export {
   requiresUmakEmail,
 } from "./accounts.ts";
 export {
+  LIBRARY_UTC_OFFSET_HOURS,
+  clockLabel,
+  formatLibraryDate,
+  formatLibraryDateTime,
+  formatLibraryDay,
+  formatLibraryTime,
+  formatLibraryWeekday,
+  libraryAllDayNoonUtc,
+  libraryDayAtHour,
+  libraryDayNumber,
+  libraryDayOf,
+  libraryDayStart,
+  libraryDaysBetween,
+  libraryYear,
+  nextLibraryDay,
+} from "./library-time.ts";
+export type { LibraryDay } from "./library-time.ts";
+export {
   LIBRARY_HOURS_SUMMARY,
   RETURN_AT_DESK_NOTICE,
   SATURDAY_HOURS,
   WEEKDAY_HOURS,
-  clockLabel,
   inLibraryLoanDueAt,
   isWithinLibraryHours,
   libraryHoursOn,
@@ -184,7 +201,6 @@ export {
   catalogSearchQuerySchema,
   catalogSearchQueryString,
   contentsChapters,
-  libraryYear,
   publishedFilterLabel,
   publishedYears,
 } from "./catalog.ts";
@@ -218,7 +234,6 @@ export {
 } from "./holds.ts";
 export type { CancelHoldResponse, Hold, HoldStatus, MyHoldsResponse, PlaceHoldRequest, PlaceHoldResponse, ReadyHold } from "./holds.ts";
 export {
-  LIBRARY_UTC_OFFSET_HOURS,
   LOAN_MESSAGES,
   RENEWAL_MESSAGES,
   RENEWAL_REASONS,
@@ -227,13 +242,8 @@ export {
   confirmLoanRequestSchema,
   copyCodeSchema,
   endDeskSessionRequestSchema,
-  formatLibraryDate,
-  formatLibraryDateTime,
-  formatLibraryDay,
-  formatLibraryTime,
   formatLoanDueAt,
   hasExactDueTime,
-  libraryDaysBetween,
   isCurrentLoan,
   isLoanOverdue,
   loanDueAt,
@@ -295,9 +305,6 @@ export {
   announcementLinkSite,
   formatAnnouncementDay,
   isAnnouncementWebLink,
-  libraryDayOf,
-  libraryDayStart,
-  nextLibraryDay,
 } from "./announcements.ts";
 export type {
   Announcement,
@@ -309,7 +316,6 @@ export type {
   AnnouncementResponse,
   AnnouncementStatus,
   DeskAnnouncementsResponse,
-  LibraryDay,
   MemberAnnouncement,
   ParsedAnnouncementDetails,
 } from "./announcements.ts";

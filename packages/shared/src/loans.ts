@@ -2,9 +2,15 @@ import { z } from "zod";
 import type { AccountType } from "./accounts.ts";
 import { deskSessionTokenSchema } from "./desk.ts";
 import type { DeskMember } from "./desk.ts";
-import { DAY_MS, HOUR_MS } from "./durations.ts";
 import type { LoanFine } from "./fines.ts";
-import { LIBRARY_HOURS_SUMMARY, LIBRARY_UTC_OFFSET_HOURS } from "./library-hours.ts";
+import { LIBRARY_HOURS_SUMMARY } from "./library-hours.ts";
+import {
+  formatLibraryDate,
+  formatLibraryDateTime,
+  libraryClockMinutes,
+  libraryDayEnd,
+  libraryDayNumber,
+} from "./library-time.ts";
 import { SCAN_INPUT_PATTERN } from "./scan.ts";
 import { GOOD_STANDING_REFUSALS } from "./standing.ts";
 import type { GoodStandingRefusal } from "./standing.ts";
@@ -14,19 +20,13 @@ import type { GoodStandingRefusal } from "./standing.ts";
  * and a return time. Only a Librarian confirming it at the desk creates one.
  */
 
-export { LIBRARY_UTC_OFFSET_HOURS };
-
-const OFFSET_MS = LIBRARY_UTC_OFFSET_HOURS * HOUR_MS;
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"] as const;
-
 /**
  * When a Loan confirmed at `checkedOutAt` is due: the last millisecond of the
  * library day that is `loanPeriodDays` days after the checkout day. A Copy lent
  * at any time on 12 Nov for 7 days is due on 19 Nov and is overdue from 20 Nov.
  */
 export function loanDueAt(checkedOutAt: Date, loanPeriodDays: number): Date {
-  const libraryDay = Math.floor((checkedOutAt.getTime() + OFFSET_MS) / DAY_MS);
-  return new Date((libraryDay + loanPeriodDays + 1) * DAY_MS - OFFSET_MS - 1);
+  return libraryDayEnd(libraryDayNumber(checkedOutAt) + loanPeriodDays);
 }
 
 /** Whether a Loan that is still out has passed its due date. */
@@ -34,49 +34,17 @@ export function isLoanOverdue(dueAt: Date, now: Date): boolean {
   return now.getTime() > dueAt.getTime();
 }
 
-/** "Nov 19": the library's calendar day of an ISO 8601 time, without the year. */
-export function formatLibraryDay(iso: string): string {
-  const shifted = new Date(Date.parse(iso) + OFFSET_MS);
-  return `${MONTHS[shifted.getUTCMonth()]} ${shifted.getUTCDate()}`;
-}
-
-/** "Nov 19, 2026": the library's calendar day of an ISO 8601 time, written as the designs write dates. */
-export function formatLibraryDate(iso: string): string {
-  const shifted = new Date(Date.parse(iso) + OFFSET_MS);
-  return `${formatLibraryDay(iso)}, ${shifted.getUTCFullYear()}`;
-}
-
-/** "4:05 PM": the time of day in the library's time zone on a 12-hour clock. */
-export function formatLibraryTime(iso: string): string {
-  const shifted = new Date(Date.parse(iso) + OFFSET_MS);
-  const hours = shifted.getUTCHours();
-  const minutes = String(shifted.getUTCMinutes()).padStart(2, "0");
-  return `${hours % 12 === 0 ? 12 : hours % 12}:${minutes} ${hours < 12 ? "AM" : "PM"}`;
-}
-
-/** "Nov 19, 2026, 4:05 PM": the library's calendar day and time of day of an ISO 8601 time. */
-export function formatLibraryDateTime(iso: string): string {
-  return `${formatLibraryDate(iso)}, ${formatLibraryTime(iso)}`;
-}
-
 /**
  * True when a Loan's due timestamp is a specific closing hour (same-day in-library
  * Loans) rather than the `23:59:59.999` end of day used by multi-day take-home Loans.
  */
 export function hasExactDueTime(dueAtIso: string): boolean {
-  const shifted = new Date(Date.parse(dueAtIso) + OFFSET_MS);
-  return !(shifted.getUTCHours() === 23 && shifted.getUTCMinutes() === 59);
+  return libraryClockMinutes(dueAtIso) !== 23 * 60 + 59;
 }
 
 /** Formats a Loan's due timestamp with its closing hour for in-library Loans or date only for multi-day Loans. */
 export function formatLoanDueAt(dueAtIso: string): string {
   return hasExactDueTime(dueAtIso) ? formatLibraryDateTime(dueAtIso) : formatLibraryDate(dueAtIso);
-}
-
-/** Whole library days from the day of `fromIso` to the day of `toIso`: 7 from a checkout on Nov 12 to a due date of Nov 19. */
-export function libraryDaysBetween(fromIso: string, toIso: string): number {
-  const day = (iso: string) => Math.floor((Date.parse(iso) + OFFSET_MS) / DAY_MS);
-  return day(toIso) - day(fromIso);
 }
 
 /** One of the Member's Loans. */

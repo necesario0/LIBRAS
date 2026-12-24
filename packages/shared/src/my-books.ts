@@ -1,7 +1,7 @@
 import { isReadyHold } from "./holds.ts";
 import type { Hold } from "./holds.ts";
-import { formatLibraryWeekday } from "./library-hours.ts";
-import { formatLibraryTime, hasExactDueTime, isCurrentLoan, isLoanOverdue, libraryDaysBetween } from "./loans.ts";
+import { formatLibraryTime, formatLibraryWeekday, libraryDaysBetween } from "./library-time.ts";
+import { hasExactDueTime, isCurrentLoan, isLoanOverdue } from "./loans.ts";
 import type { Loan } from "./loans.ts";
 import { counted } from "./plural.ts";
 import { tokenize } from "./search/catalog-index.ts";

@@ -1,9 +1,8 @@
 import { z } from "zod";
-import { HOUR_MS } from "./durations.ts";
 import { CATALOG_SORTS } from "./search/editions.ts";
 import type { CatalogSort } from "./search/editions.ts";
 import type { CatalogSuggestion } from "./search/suggestions.ts";
-import { LIBRARY_UTC_OFFSET_HOURS, formatLibraryDay } from "./loans.ts";
+import { formatLibraryDay, libraryYear } from "./library-time.ts";
 import { SUBJECTS } from "./subjects.ts";
 import type { Subject } from "./subjects.ts";
 
@@ -82,11 +81,6 @@ export const DEFAULT_CATALOG_SEARCH_FILTERS: Readonly<CatalogSearchFilters> = {
 /** The earliest and latest year a Published filter can name: four-digit years. */
 export const PUBLISHED_YEAR_MIN = 1000;
 export const PUBLISHED_YEAR_MAX = 9999;
-
-/** The library's calendar year (Manila time) at `now`. */
-export function libraryYear(now: Date): number {
-  return new Date(now.getTime() + LIBRARY_UTC_OFFSET_HOURS * HOUR_MS).getUTCFullYear();
-}
 
 /**
  * The years a Published filter keeps, both ends included; null for an open end.

@@ -1,8 +1,7 @@
-import { RENEWAL_REASONS, formatLibraryDate, formatLoanDueAt, formatPesos } from "@libras/shared";
+import { RENEWAL_REASONS, formatLibraryDate, formatLoanDueAt, formatPesos, libraryDaysBetween } from "@libras/shared";
 import type { LoanRenewal } from "@libras/shared";
 import type { EmailMessage } from "../email.ts";
 import type { FineRate } from "../fines/index.ts";
-import { libraryDayOf } from "./schedule.ts";
 import type { LoanNoticeSlot } from "./schedule.ts";
 
 /** One Loan in a notice email, and the notice it gets. */
@@ -31,7 +30,7 @@ const isOverdue = (loan: NoticeLoan) => loan.slot.kind !== "due_tomorrow";
 
 /** "tomorrow" or "today": a due-tomorrow notice held back by the one-email-a-day rule goes out on the due day. */
 export function dueWhen(loan: Pick<NoticeLoan, "dueAt">, now: Date): "tomorrow" | "today" {
-  return libraryDayOf(loan.dueAt) > libraryDayOf(now) ? "tomorrow" : "today";
+  return libraryDaysBetween(now, loan.dueAt) > 0 ? "tomorrow" : "today";
 }
 
 function subjectOf({ loans, now }: LoanNoticeEmail): string {
@@ -60,7 +59,7 @@ function paragraphOf(loan: NoticeLoan, now: Date): string {
         : `\nIf it is returned late, the Fine is ${formatPesos(loan.fineRate.dailyRateCentavos)} a day, up to ${formatPesos(loan.fineRate.capCentavos)}.`;
     return `${copy} is due ${dueWhen(loan, now)}, ${due}.\n${renew}${rate}`;
   }
-  const days = libraryDayOf(now) - libraryDayOf(loan.dueAt);
+  const days = libraryDaysBetween(loan.dueAt, now);
   const late = loan.slot.kind === "now_overdue" ? "is overdue" : "is still overdue";
   const fine = loan.fineSoFar === null ? "" : `\nThe Fine so far is ${formatPesos(loan.fineSoFar)}.`;
   return `${copy} ${late}: it was due on ${due}, ${days} ${days === 1 ? "day" : "days"} ago.${fine}\nPlease return it to the library desk.`;

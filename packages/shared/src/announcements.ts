@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { BookSearchResult } from "./catalog.ts";
-import { DAY_MS, HOUR_MS } from "./durations.ts";
-import { LIBRARY_UTC_OFFSET_HOURS } from "./loans.ts";
+import { formatLibraryDate, libraryDayStart } from "./library-time.ts";
+import type { LibraryDay } from "./library-time.ts";
 
 /**
  * Announcements: a notice a Librarian publishes to every Member as a poster
@@ -60,31 +60,9 @@ export const ANNOUNCEMENT_MESSAGES = {
   storageFailed: "The poster could not be stored. Nothing was saved. Please try again.",
 } as const;
 
-const OFFSET_MS = LIBRARY_UTC_OFFSET_HOURS * HOUR_MS;
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"] as const;
-
-/** A library calendar day, "2026-11-26". */
-export type LibraryDay = string;
-
-/** The moment a library day starts (00:00 in Manila), for "2026-11-26". */
-export function libraryDayStart(day: LibraryDay): Date {
-  return new Date(Date.parse(`${day}T00:00:00.000Z`) - OFFSET_MS);
-}
-
-/** The library day a moment falls on: "2026-11-26". */
-export function libraryDayOf(moment: Date): LibraryDay {
-  return new Date(moment.getTime() + OFFSET_MS).toISOString().slice(0, 10);
-}
-
-/** The library day after `day`. */
-export function nextLibraryDay(day: LibraryDay): LibraryDay {
-  return new Date(Date.parse(`${day}T00:00:00.000Z`) + DAY_MS).toISOString().slice(0, 10);
-}
-
 /** "Nov 26, 2026": a library day as the desk page and the app write it. */
 export function formatAnnouncementDay(day: LibraryDay): string {
-  const [year, month, date] = day.split("-").map(Number) as [number, number, number];
-  return `${MONTHS[month - 1]} ${date}, ${year}`;
+  return formatLibraryDate(libraryDayStart(day));
 }
 
 /**

@@ -1,5 +1,6 @@
 import { DESK_SESSION_MS } from "./digital-id.ts";
-import { formatLibraryDay, formatLibraryTime, hasExactDueTime, isCurrentLoan } from "./loans.ts";
+import { formatLibraryDay, formatLibraryTime } from "./library-time.ts";
+import { hasExactDueTime, isCurrentLoan } from "./loans.ts";
 import type { Loan } from "./loans.ts";
 
 /**
