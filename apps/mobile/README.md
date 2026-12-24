@@ -104,10 +104,10 @@ The Holds segment of the My Books tab (`app/(app)/(tabs)/my-books.tsx`, `src/my-
 The stops and what each one rings:
 - the Home search bar itself, not its padded row;
 - the first Home shelf: its heading and its row of covers;
-- the My Books tab, with the pill drawn inside the floating tab bar (`targetPad` in `tourSteps.ts`);
+- the My Books tab, with the pill drawn inside the floating tab bar (`targetPad` in `tourController.ts`);
 - the Digital ID tab, drawn the same way.
 
-A screen marks a target with `useOnboardingTourTarget(id)` on the `View` the ring should follow. `spotlightGeometry.ts` turns the measured target into the hole: grown by the step's pad, then kept inside the screen. A row of covers that runs off the right edge is brought in to the same margin as its left side.
+A screen marks a target with `useOnboardingTourTarget(id)` on the `View` the ring should follow. `tourGeometry.ts` turns the measured target into the hole: grown by the step's pad, then kept inside the screen. A row of covers that runs off the right edge is brought in to the same margin as its left side.
 
 The dim is not an SVG mask. It is four screen-sized slabs plus four corner pieces, moved and scaled on the native driver (`scrimPieces`), so the hole glides between targets without any work on the JS thread. The Heron Gold ring fades out while the hole moves and fades back in at the new target. With reduced motion, both jump.
 

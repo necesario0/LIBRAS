@@ -48,6 +48,21 @@ export const durations = {
   sheetExit: 180,
   /** Any opacity crossfade standing in for movement when motion is reduced. */
   reduced: 150,
+  /** Spotlight onboarding tour overlay entrance and exit. */
+  tourEnter: 220,
+  tourExit: 140,
+  /** Spotlight cutout gliding between targets. */
+  tourSpotlight: 280,
+  /** Coachmark card sliding between positions. */
+  tourCardMove: 260,
+  /** Coachmark step copy exiting and entering. */
+  tourCopyOut: 120,
+  tourCopyIn: 160,
+  /** Spotlight ring fading out before glide and back in after layout. */
+  tourRingOut: 120,
+  tourRingIn: 160,
+  /** Quick crossfade standing in for tour movement when motion is reduced. */
+  tourReducedFade: 120,
 } as const;
 
 /**
@@ -195,4 +210,45 @@ export function fillMotion(reduced: boolean): { on: Move; off: Move } {
 /** The grey Home shelves while they wait: they dim to `dimTo` and come back, `half` each way (1: they stay still). */
 export function skeletonPulse(reduced: boolean): { half: Move; dimTo: number } {
   return { half: { duration: durations.skeletonHalf, curve: "standard" }, dimTo: reduced ? 1 : SKELETON_DIM };
+}
+
+/** The spotlight onboarding tour overlay: entrance, exit, spotlight glide, card slide, copy crossfade, and ring fade. */
+export function tourMotion(reduced: boolean): {
+  enter: Move;
+  exit: Move;
+  spotlight: Move;
+  cardMove: Move;
+  copyOut: Move;
+  copyIn: Move;
+  ringOut: Move;
+  ringIn: Move;
+  cardFromScale: number;
+  copySlidePx: number;
+} {
+  if (reduced) {
+    return {
+      enter: arrive(durations.tourReducedFade),
+      exit: leave(durations.tourReducedFade),
+      spotlight: arrive(0),
+      cardMove: arrive(0),
+      copyOut: leave(durations.tourReducedFade),
+      copyIn: arrive(durations.tourReducedFade),
+      ringOut: leave(0),
+      ringIn: arrive(0),
+      cardFromScale: 1,
+      copySlidePx: 0,
+    };
+  }
+  return {
+    enter: arrive(durations.tourEnter),
+    exit: leave(durations.tourExit),
+    spotlight: arrive(durations.tourSpotlight),
+    cardMove: arrive(durations.tourCardMove),
+    copyOut: leave(durations.tourCopyOut),
+    copyIn: arrive(durations.tourCopyIn),
+    ringOut: leave(durations.tourRingOut),
+    ringIn: arrive(durations.tourRingIn),
+    cardFromScale: 0.97,
+    copySlidePx: 6,
+  };
 }

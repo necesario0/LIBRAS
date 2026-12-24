@@ -1,9 +1,7 @@
 import { Tabs } from "expo-router/js-tabs";
-import { useEffect } from "react";
 import { useCirculation, useCirculationStore } from "../../../src/circulation/CirculationContext";
 import { FloatingTabBar } from "../../../src/navigation/FloatingTabBar";
 import { TabBarVisibilityProvider } from "../../../src/navigation/TabBarVisibility";
-import { useOnboardingTourControls } from "../../../src/onboarding/OnboardingTourContext";
 import { BooksTabIcon, DigitalIdTabIcon, HomeTabIcon, ProfileTabIcon, SavedTabIcon } from "../../../src/components/OutlineIcons";
 import { colors } from "../../../src/theme/tokens";
 
@@ -34,14 +32,7 @@ export default function TabsLayout() {
 function AppTabs() {
   const { canBorrow, attention } = useCirculation(["loans", "holds"]);
   const store = useCirculationStore();
-  const { setCanBorrow } = useOnboardingTourControls();
   const saved = canBorrow === false;
-
-  useEffect(() => {
-    if (canBorrow !== undefined) {
-      setCanBorrow(canBorrow);
-    }
-  }, [canBorrow, setCanBorrow]);
 
   return (
     <Tabs

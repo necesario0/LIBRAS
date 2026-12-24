@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { CORNER_BASE, sameRect, scrimPieces, spotlightCutout, toOverlayRect } from "../src/onboarding/spotlightGeometry";
-import type { SpotlightCutout } from "../src/onboarding/spotlightGeometry";
-import { computeCoachmarkLayout, getTourSteps } from "../src/onboarding/tourSteps";
+import { CORNER_BASE, computeCoachmarkLayout, computeScrimPieces, sameRect, scrimPieces, spotlightCutout, toOverlayRect } from "../src/onboarding/tourGeometry";
+import type { ScrimOps, SpotlightCutout } from "../src/onboarding/tourGeometry";
+import { getTourSteps } from "../src/onboarding/tourController";
 
 // The Medium_Phone emulator: 1080 x 2274 px at 2.625, so 411.4 x 866.3 dp, with a 24 dp status bar.
 const PHONE = { width: 411.4, height: 866.3, margin: 4 };
@@ -142,5 +142,22 @@ describe("coachmark placement", () => {
     assert.equal(layout.placement, "below");
     assert.ok(layout.top >= shelf.y + shelf.height);
     assert.ok(layout.top + cardHeight <= PHONE.height);
+  });
+
+  it("builds identical scrim formulas through a symbolic ScrimOps adapter", () => {
+    const ops: ScrimOps<string> = {
+      add: (a, b) => `(${a}+${b})`,
+      sub: (a, b) => `(${a}-${b})`,
+      scale: (a, factor) => `(${a}*${factor})`,
+      offset: (a, delta) => `(${a}${delta >= 0 ? "+" : ""}${delta})`,
+    };
+    const pieces = computeScrimPieces({ x: "x", y: "y", width: "w", height: "h", radius: "r" }, { width: 400, height: 800 }, ops);
+    assert.equal(pieces.above.translateY, "(y-800)");
+    assert.equal(pieces.below.translateY, "(y+h)");
+    assert.equal(pieces.left.translateX, "(x-400)");
+    assert.equal(pieces.right.translateX, "(x+w)");
+    assert.equal(pieces.topRight.translateX, "((x+w)-r)");
+    assert.equal(pieces.bottomRight.translateY, "((y+h)-r)");
+    assert.equal(pieces.topLeft.scale, `(r*${1 / CORNER_BASE})`);
   });
 });

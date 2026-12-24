@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 import { useAuth } from "../src/auth/AuthContext";
 import { E2E_SIGN_IN_ENABLED, e2eSignInCredentials, e2eSignInShowsTour } from "../src/auth/e2eSignIn";
-import { skipTourForNextSignIn, takeTourSkip } from "../src/onboarding/tourSkip";
+import { onboardingTour } from "../src/onboarding/OnboardingTourContext";
 import { colors, spacing, typography } from "../src/theme/tokens";
 
 /**
@@ -36,9 +36,9 @@ export default function E2eSignInScreen() {
   useEffect(() => {
     if (credentials === undefined || started.current) return;
     started.current = true;
-    if (!showTour) skipTourForNextSignIn();
+    if (!showTour) onboardingTour.skipNextSignIn();
     signIn(credentials).catch((error: unknown) => {
-      takeTourSkip();
+      onboardingTour.cancelSkipNextSignIn();
       setFailure(error instanceof Error ? error.message : "Sign-in failed.");
     });
   }, [credentials, signIn, showTour]);
