@@ -1,14 +1,14 @@
 import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { LIBRARY_HOURS_SUMMARY, canBorrow, isInLibraryOnlyAccount } from "@libras/shared";
-import type { AccountType, BookDetail, GoodStanding } from "@libras/shared";
+import type { AccountType, BookDetail } from "@libras/shared";
+import { useCirculation } from "../circulation/CirculationContext";
+import { currentLoans } from "../circulation/circulationStore";
 import { CallToAction } from "../components/CallToAction";
 import { StandingNotice } from "../standing/StandingNotice";
 import { colors, fontFamily, fontSize, lineHeightFor } from "../theme/tokens";
 import { BorrowSheet } from "./BorrowSheet";
-import { CurrentLoanNotice, currentLoanOf } from "./CurrentLoanNotice";
-import { currentLoans } from "./useLoans";
-import type { LoansState } from "./useLoans";
+import { CurrentLoanNotice } from "./CurrentLoanNotice";
 
 /**
  * The Borrow action of the Book page (Figma 609:1066). It appears when the
@@ -17,31 +17,26 @@ import type { LoansState } from "./useLoans";
  * at the desk" records nothing: it opens the Borrow sheet over the Book
  * (`BorrowSheet`), with the shelf to take it from and the Digital ID to show,
  * and the Loan exists only once the Librarian confirms it at the desk. A
- * Member at their loan limit, or not in Good standing (`goodStanding`, from
- * the API; undefined until it loads), is told so instead of being sent to the
- * desk for nothing: the second with the red `StandingNotice`. A Member who
- * already has a Copy of this Book out reads that first (`CurrentLoanNotice`),
- * above the `StandingNotice` too; in Good standing they may still borrow
- * another Copy. `loans` is the Member's Loans and Loan Policy, read by the Book
- * page (kept on the phone, so the notice still shows offline).
+ * Member at their loan limit, or not in Good standing, is told so instead of
+ * being sent to the desk for nothing: the second with the red `StandingNotice`.
+ * A Member who already has a Copy of this Book out reads that first
+ * (`CurrentLoanNotice`), above the `StandingNotice` too; in Good standing they
+ * may still borrow another Copy.
  */
 export function BorrowAction({
   book,
   accountType,
-  goodStanding,
-  loans: state,
 }: {
   book: BookDetail;
   accountType: AccountType;
-  goodStanding: GoodStanding | undefined;
-  loans: LoansState;
 }) {
+  const { loans: state, goodStanding, currentLoanFor } = useCirculation(["loans", "clearance"]);
   const [sheetOpen, setSheetOpen] = useState(false);
 
   if (!canBorrow(accountType) || book.availableCopies === 0) return null;
 
   const policy = state.status === "loaded" ? state : undefined;
-  const currentLoan = currentLoanOf(policy?.loans, book.id);
+  const currentLoan = currentLoanFor(book.id);
   const notice = currentLoan === undefined ? null : <CurrentLoanNotice loan={currentLoan} />;
 
   if (goodStanding && !goodStanding.inGoodStanding) {

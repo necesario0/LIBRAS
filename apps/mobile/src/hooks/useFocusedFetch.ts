@@ -18,7 +18,7 @@ export type FetchState<T extends object> =
   | ({ status: "loaded"; offline?: OfflineMark } & T)
   | { status: "error"; message: string };
 
-/** Where a fetch keeps its last answer for when the library service cannot be reached (`useOfflineList`). */
+/** Where a fetch keeps its last answer for when the library service cannot be reached. */
 export interface OfflineSource<T> {
   save(answer: T): Promise<void>;
   read(): Promise<Cached<T> | undefined>;

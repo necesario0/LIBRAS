@@ -1,14 +1,12 @@
 import { useIsFocused, useRouter } from "expo-router";
 import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { ACCOUNT_TYPE_LABELS, memberFullName } from "@libras/shared";
-import { useAuth, useMember } from "../../../src/auth/AuthContext";
-import { useClearance } from "../../../src/clearance/useClearance";
+import { useMember } from "../../../src/auth/AuthContext";
+import { useCirculation, useNewLoan, useRefreshCirculation } from "../../../src/circulation/CirculationContext";
 import { SunIcon } from "../../../src/components/OutlineIcons";
 import { DigitalIdTicket, TICKET_INSET } from "../../../src/digital-id/DigitalIdTicket";
 import { useBrightScreen } from "../../../src/digital-id/useBrightScreen";
 import { useScreenTop } from "../../../src/hooks/useScreenTop";
-import { useNewLoan } from "../../../src/loans/useLoans";
-import { useMyBooks } from "../../../src/my-books/MyBooksContext";
 import { useTabBarSpace } from "../../../src/navigation/FloatingTabBar";
 import { StandingNotice } from "../../../src/standing/StandingNotice";
 import { colors, contentColumn, fontFamily, fontSize, radii, spacing } from "../../../src/theme/tokens";
@@ -47,16 +45,14 @@ export default function DigitalIdTab() {
 function DigitalId() {
   const router = useRouter();
   const member = useMember();
-  const { request } = useAuth();
-  const { canBorrow, inLibraryOnly } = useMyBooks();
-  const { state: clearance } = useClearance(request);
-  const standing = clearance.status === "loaded" ? clearance.goodStanding : undefined;
+  useRefreshCirculation("clearance");
+  const { canBorrow, inLibraryOnly, goodStanding: standing } = useCirculation(["loans", "clearance"]);
   const blocked = standing !== undefined && !standing.inGoodStanding ? standing : undefined;
   const { width } = useWindowDimensions();
   const screenTop = useScreenTop();
   const tabBarSpace = useTabBarSpace();
   useBrightScreen();
-  useNewLoan(request, (loan) => router.push({ pathname: "/borrowed", params: { loanId: loan.id } }));
+  useNewLoan((loan) => router.push({ pathname: "/borrowed", params: { loanId: loan.id } }));
 
   return (
     <ScrollView

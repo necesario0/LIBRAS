@@ -2,56 +2,49 @@ import { useRouter } from "expo-router";
 import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { HOLD_STATUS_LABELS, canPlaceHold, formatLibraryDateTime } from "@libras/shared";
-import type { AccountType, BookDetail, GoodStanding } from "@libras/shared";
-import { useAuth } from "../auth/AuthContext";
+import type { AccountType, BookDetail } from "@libras/shared";
+import { useCirculation, useCirculationStore } from "../circulation/CirculationContext";
 import { Button } from "../components/Button";
-import { CurrentLoanNotice, currentLoanOf } from "../loans/CurrentLoanNotice";
-import type { LoansState } from "../loans/useLoans";
+import { CurrentLoanNotice } from "../loans/CurrentLoanNotice";
 import { StandingNotice } from "../standing/StandingNotice";
 import { colors, fontFamily, fontSize, radii, spacing } from "../theme/tokens";
-import { activeHolds, holdFailureMessage, placeHold, useHolds } from "./useHolds";
 
 /**
  * The Hold action of the Book page. It appears only for a Member who can
  * borrow and only when the Book has no available Copy. With a Hold already
  * active it shows where the Member stands instead of a second button: for a
  * ready Hold, until when the Copy is set aside and the way to the Digital ID.
- * A Member who is not in Good standing (`goodStanding`, from the API; undefined
- * until it loads) gets the red `StandingNotice` in place of the button, as the
- * Borrow action, Home and the Digital ID do.
+ * A Member who is not in Good standing gets the red `StandingNotice` in place
+ * of the button, as the Borrow action, Home and the Digital ID do.
  *
- * A Member who already has a Copy of this Book out (from `loans`, read by the
- * Book page) cannot hold it (the API refuses): they read `CurrentLoanNotice` in
- * place of "Place a hold". So does a Visitor or Alumni Member with a same-day
- * Loan of it, who has no Holds at all. Nothing shows until both the Holds and
- * the Loans are known, so the button never flashes before the notice.
+ * A Member who already has a Copy of this Book out cannot hold it (the API
+ * refuses): they read `CurrentLoanNotice` in place of "Place a hold". So does
+ * a Visitor or Alumni Member with a same-day Loan of it, who has no Holds at
+ * all. Nothing shows until both the Holds and the Loans are known, so the
+ * button never flashes before the notice.
  */
 export function HoldAction({
   book,
   accountType,
-  goodStanding,
-  loans,
   onPlaced,
 }: {
   book: BookDetail;
   accountType: AccountType;
-  goodStanding: GoodStanding | undefined;
-  loans: LoansState;
   /** Called once a Hold is placed, so the Book page can read its queue again. */
   onPlaced: () => void;
 }) {
   const router = useRouter();
-  const { request } = useAuth();
-  const { state, reload } = useHolds(request);
+  const { loans, holds: state, goodStanding, currentLoanFor, activeHoldFor } = useCirculation(["loans", "holds", "clearance"]);
+  const store = useCirculationStore();
   const [placing, setPlacing] = useState(false);
   const [failure, setFailure] = useState<string | undefined>(undefined);
 
   if (book.availableCopies > 0 || loans.status === "loading") return null;
-  const currentLoan = currentLoanOf(loans.status === "loaded" ? loans.loans : undefined, book.id);
+  const currentLoan = currentLoanFor(book.id);
   if (!canPlaceHold(accountType)) return currentLoan ? <CurrentLoanNotice loan={currentLoan} /> : null;
   if (state.status === "loading") return null;
 
-  const existing = state.status === "loaded" ? activeHolds(state.holds).find((hold) => hold.bookId === book.id) : undefined;
+  const existing = activeHoldFor(book.id);
 
   if (existing) {
     return (
@@ -84,11 +77,10 @@ export function HoldAction({
     setPlacing(true);
     setFailure(undefined);
     try {
-      await placeHold(request, book.id);
-      await reload();
+      await store.placeHold(book.id);
       onPlaced();
     } catch (error) {
-      setFailure(holdFailureMessage(error, "Your hold could not be placed. Please try again."));
+      setFailure(error instanceof Error ? error.message : "Your hold could not be placed. Please try again.");
     } finally {
       setPlacing(false);
     }

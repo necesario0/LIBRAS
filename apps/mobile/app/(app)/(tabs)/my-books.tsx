@@ -1,18 +1,15 @@
 import { useFocusEffect, useLocalSearchParams, useNavigation } from "expo-router";
 import type { NavigationProp } from "expo-router/react-navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
 import { myBooksStartSegment } from "@libras/shared";
 import type { MyBooksSegment } from "@libras/shared";
-import { useAuth } from "../../../src/auth/AuthContext";
-import { useClearance } from "../../../src/clearance/useClearance";
+import { useCirculation, useCirculationStore } from "../../../src/circulation/CirculationContext";
 import { useRefreshControl } from "../../../src/hooks/useRefreshControl";
 import { useScreenTop } from "../../../src/hooks/useScreenTop";
 import { HoldsSegment } from "../../../src/my-books/HoldsSegment";
 import { LoansSegment } from "../../../src/my-books/LoansSegment";
 import { SavedSegment } from "../../../src/my-books/SavedSegment";
-import type { SavedSegmentHandle } from "../../../src/my-books/SavedSegment";
-import { useMyBooks } from "../../../src/my-books/MyBooksContext";
 import { SegmentControl } from "../../../src/my-books/SegmentControl";
 import type { Segment } from "../../../src/my-books/SegmentControl";
 import { useTabBarSpace } from "../../../src/navigation/FloatingTabBar";
@@ -42,21 +39,16 @@ function segmentParam(value: string | string[] | undefined): MyBooksSegment | un
 export default function MyBooksScreen() {
   const navigation = useNavigation<NavigationProp<{ "my-books": { segment?: string } }>>();
   const params = useLocalSearchParams<{ segment?: string }>();
-  const { loans, holds, canBorrow, inLibraryOnly, attention, reload } = useMyBooks();
-  const { request } = useAuth();
-  const { state: clearance, reload: reloadClearance } = useClearance(request);
-  const goodStanding = clearance.status === "loaded" ? clearance.goodStanding : undefined;
+  const { holds, canBorrow, inLibraryOnly, attention } = useCirculation(["loans", "holds"]);
+  const store = useCirculationStore();
   const screenTop = useScreenTop();
   const tabBarSpace = useTabBarSpace();
   const [chosen, setChosen] = useState<MyBooksSegment | undefined>(undefined);
   // The Loans and Holds fetched on this visit have arrived: the segment to open on is decided from them, then kept.
   const [fresh, setFresh] = useState(false);
   const linked = segmentParam(params.segment);
-  const savedSegment = useRef<SavedSegmentHandle>(null);
-  const reloadSaved = useCallback(async () => {
-    await savedSegment.current?.reload();
-  }, []);
-  const refreshControl = useRefreshControl([reload, reloadClearance, reloadSaved], screenTop);
+  const reload = useCallback(() => store.refresh(), [store]);
+  const refreshControl = useRefreshControl([reload], screenTop);
 
   // A link that names a segment wins once.
   useEffect(() => {
@@ -76,11 +68,12 @@ export default function MyBooksScreen() {
     return unsubscribe;
   }, [navigation]);
 
-  // Each visit fetches again and, once that is back, opens on what is urgent; leaving to another tab forgets the choice.
+  // Each visit fetches again and, once Loans and Holds are back, opens on what is urgent; leaving to another tab forgets the choice.
   useFocusEffect(
     useCallback(() => {
       let visiting = true;
-      void reload().finally(() => {
+      void store.refresh("clearance");
+      void store.refresh("loans", "holds").finally(() => {
         if (visiting) setFresh(true);
       });
       return () => {
@@ -90,7 +83,7 @@ export default function MyBooksScreen() {
         const active = state?.routes[state.index]?.name;
         if (active !== "my-books") setChosen(undefined);
       };
-    }, [navigation, reload]),
+    }, [navigation, store]),
   );
 
   const saved = canBorrow === false;
@@ -128,7 +121,7 @@ export default function MyBooksScreen() {
         </Text>
 
         {saved ? (
-          <SavedSegment ref={savedSegment} />
+          <SavedSegment />
         ) : (
           <>
             <View style={styles.segments}>
@@ -136,9 +129,9 @@ export default function MyBooksScreen() {
             </View>
             {selected === undefined ? <ActivityIndicator color={colors.primary} style={styles.spinner} testID="my-books-loading" /> : null}
             {/* Each segment fades its content in as it is chosen (Motion: reveal). */}
-            {selected === "loans" ? <LoansSegment state={loans} reload={reload} /> : null}
-            {selected === "holds" ? <HoldsSegment state={holds} reload={reload} goodStanding={goodStanding} /> : null}
-            {selected === "saved" ? <SavedSegment ref={savedSegment} /> : null}
+            {selected === "loans" ? <LoansSegment /> : null}
+            {selected === "holds" ? <HoldsSegment /> : null}
+            {selected === "saved" ? <SavedSegment /> : null}
           </>
         )}
       </ScrollView>

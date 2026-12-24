@@ -6,11 +6,10 @@ import type { CatalogSearchRow } from "@libras/shared";
 import { useAuth, useMember } from "../../../src/auth/AuthContext";
 import { api } from "../../../src/api";
 import { useCatalogSearch } from "../../../src/catalog/useCatalogSearch";
-import { useClearance } from "../../../src/clearance/useClearance";
+import { useCirculation, useCirculationStore, useRefreshCirculation } from "../../../src/circulation/CirculationContext";
 import { useFetch, useFocusedFetch } from "../../../src/hooks/useFocusedFetch";
 import { useRefreshControl } from "../../../src/hooks/useRefreshControl";
 import { useScreenBottom, useScreenTop } from "../../../src/hooks/useScreenTop";
-import { useMyBooks } from "../../../src/my-books/MyBooksContext";
 import { useHideTabBar } from "../../../src/navigation/TabBarVisibility";
 import { useTabBarSpace } from "../../../src/navigation/FloatingTabBar";
 import { useOpenBook } from "../../../src/navigation/useOpenBook";
@@ -131,13 +130,17 @@ export default function HomeScreen() {
   const subjects = useFetch({ request, fetch: api.getSubjects, failure: "The subjects could not be loaded. Close the filters and try again." });
   const { unread, refresh: refreshUnread } = useUnreadNotifications();
   // Read with the shelves, so a Member who is not in Good standing learns it on Home, before the desk.
-  const { state: clearance, reload: reloadClearance } = useClearance(request);
-  const standing = clearance.status === "loaded" ? clearance.goodStanding : undefined;
-  const myBooks = useMyBooks();
-  const refreshControl = useRefreshControl([home.reload, reloadClearance, refreshUnread, myBooks.reload]);
+  useRefreshCirculation("clearance");
+  const { loans, holds, goodStanding: standing } = useCirculation(["loans", "holds", "clearance"]);
+  const circulation = useCirculationStore();
+  const refreshControl = useRefreshControl([
+    home.reload,
+    refreshUnread,
+    () => circulation.refresh("loans", "holds", "clearance"),
+  ]);
   const strips = circulationStrips({
-    loans: myBooks.loans.status === "loaded" ? myBooks.loans.loans : [],
-    holds: myBooks.holds.status === "loaded" ? myBooks.holds.holds : [],
+    loans: loans.status === "loaded" ? loans.loans : [],
+    holds: holds.status === "loaded" ? holds.holds : [],
     now: new Date(),
   });
 

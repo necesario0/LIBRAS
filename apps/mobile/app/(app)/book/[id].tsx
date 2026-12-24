@@ -11,7 +11,7 @@ import { OfflineBookSummary } from "../../../src/book/OfflineBookSummary";
 import { OtherEditions } from "../../../src/book/OtherEditions";
 import { useCopy } from "../../../src/book/useCopy";
 import { useBook } from "../../../src/catalog/useBook";
-import { useClearance } from "../../../src/clearance/useClearance";
+import { useRefreshCirculation } from "../../../src/circulation/CirculationContext";
 import { Button } from "../../../src/components/Button";
 import { Reveal } from "../../../src/components/Reveal";
 import { useReducedMotion } from "../../../src/hooks/useReducedMotion";
@@ -21,7 +21,6 @@ import { CloseIcon } from "../../../src/components/icons";
 import { useGoBack } from "../../../src/hooks/useGoBack";
 import { HoldAction } from "../../../src/holds/HoldAction";
 import { BorrowAction } from "../../../src/loans/BorrowAction";
-import { useLoans } from "../../../src/loans/useLoans";
 import { SaveAction } from "../../../src/saved-books/SaveAction";
 import { colors, contentMaxWidth, fontFamily, fontSize, radii, spacing } from "../../../src/theme/tokens";
 import { DimPressable } from "../../../src/components/DimPressable";
@@ -57,11 +56,8 @@ export default function BookScreen() {
   const { height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const { state, retry, refresh } = useBook(request, id, member.id);
-  // Whether the Member may borrow or place a Hold now; until it loads (or if it fails) the actions show as usual.
-  const { state: standing } = useClearance(request);
-  const goodStanding = standing.status === "loaded" ? standing.goodStanding : undefined;
-  // The Member's Loans and Loan Policy, for Borrow and Hold (and whether this Book is already out with them).
-  const { state: loans } = useLoans(request);
+  // Refresh shared Loans, Holds and Good standing without subscribing this sheet screen to re-renders.
+  useRefreshCirculation("loans", "holds", "clearance", "savedBooks");
   const close = useGoBack();
   const router = useRouter();
   const { showToast } = useToast();
@@ -256,8 +252,8 @@ export default function BookScreen() {
                       onSubject={(subject) => leaveToSearch({ subject })}
                       onCopyCitation={() => setCiting(true)}
                     />
-                    <BorrowAction book={state.book} accountType={member.accountType} goodStanding={goodStanding} loans={loans} />
-                    <HoldAction book={state.book} accountType={member.accountType} goodStanding={goodStanding} loans={loans} onPlaced={() => void refresh()} />
+                    <BorrowAction book={state.book} accountType={member.accountType} />
+                    <HoldAction book={state.book} accountType={member.accountType} onPlaced={() => void refresh()} />
                     <OtherEditions editions={state.book.otherEditions} onOpen={(other) => router.replace({ pathname: "/book/[id]", params: { id: other } })} />
                   </Reveal>
                   <CitationSheet

@@ -2,15 +2,14 @@ import { useRouter } from "expo-router";
 import type { ReactNode } from "react";
 import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import type { BookDetail } from "@libras/shared";
-import { useAuth } from "../auth/AuthContext";
 import { CallNumber } from "../book/CallNumber";
+import { useNewLoan } from "../circulation/CirculationContext";
 import { BottomSheet } from "../components/BottomSheet";
 import { Button } from "../components/Button";
 import { SunIcon } from "../components/OutlineIcons";
 import { DigitalIdTicket, TICKET_INSET } from "../digital-id/DigitalIdTicket";
 import { useBrightScreen } from "../digital-id/useBrightScreen";
 import { colors, fontFamily, fontSize, lineHeightFor, radii, spacing } from "../theme/tokens";
-import { useNewLoan } from "./useLoans";
 
 /** The sheet's side padding (`BottomSheet`), taken from the width the barcode may use. */
 const SHEET_GUTTER = 22;
@@ -38,11 +37,10 @@ function Step({ n, title, children }: { n: number; title: string; children: Reac
  */
 function BorrowSteps({ book, due, onClose }: { book: BookDetail; due: string; onClose: () => void }) {
   const router = useRouter();
-  const { request } = useAuth();
   const { width } = useWindowDimensions();
   useBrightScreen();
   // The Librarian confirmed the Loan at the desk: the Book page gives way to Successfully Borrowed.
-  useNewLoan(request, (loan) => {
+  useNewLoan((loan) => {
     onClose();
     router.replace({ pathname: "/borrowed", params: { loanId: loan.id } });
   });
