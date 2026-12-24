@@ -2,13 +2,8 @@ import { StyleSheet, Text } from "react-native";
 import { DimPressable } from "../components/DimPressable";
 import { colors, fontFamily, fontSize, lineHeightFor, primaryButtonHeight, radii, spacing } from "../theme/tokens";
 
-/**
- * What the closing button of a search sheet knows about the results:
- * - `no-search`: nothing is shown yet (the bar is empty or being typed in), so a change only takes effect on the next search;
- * - `counting`: the search is running again with the change (or failed);
- * - `counted`: how many results the search now has.
- */
-export type ResultsCount = { kind: "no-search" } | { kind: "counting" } | { kind: "counted"; total: number };
+import type { ResultsCount } from "./catalogSearchStore";
+export type { ResultsCount };
 
 /** "Done" before any search, then "Show 12 results", "Show 1 result", or "Show results" while it counts. */
 export function showResultsLabel(results: ResultsCount): string {

@@ -2,7 +2,7 @@ import { StyleSheet, Text, View } from "react-native";
 import { Button } from "../components/Button";
 import { MagnifierIcon } from "../components/OutlineIcons";
 import { RowAction } from "../components/RowConfirmation";
-import type { LoadMoreState } from "../catalog/useCatalogSearch";
+import type { LoadMoreState } from "../search/catalogSearchStore";
 import { colors, fontFamily, fontSize, lineHeightFor, radii, spacing } from "../theme/tokens";
 
 /**
