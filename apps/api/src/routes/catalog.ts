@@ -11,7 +11,7 @@ import {
 import type { BookDetailResponse, CatalogSearchResponse, CatalogSubjectsResponse, CatalogSuggestionsResponse } from "@libras/shared";
 import type { AppDeps } from "../app.ts";
 import { identityOf, requireMember } from "../auth/guards.ts";
-import type { CatalogSearch } from "../catalog/catalog-search.ts";
+import type { Catalog } from "../catalog/index.ts";
 import { AppError } from "../errors.ts";
 import { isBookSaved } from "../saved-books/index.ts";
 
@@ -22,7 +22,7 @@ import { isBookSaved } from "../saved-books/index.ts";
  * `requireMember` guard below (`auth/guards.ts`). Member sign-in (#9) changes
  * what that guard accepts without touching this file.
  */
-export function catalogRouter(deps: AppDeps, catalog: CatalogSearch): Router {
+export function catalogRouter(deps: AppDeps, catalog: Catalog): Router {
   const router = Router();
   router.use("/catalog", ...requireMember(deps));
 

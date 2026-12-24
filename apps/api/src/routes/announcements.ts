@@ -12,7 +12,7 @@ import {
 } from "../announcements/index.ts";
 import { imageRefusals } from "../announcements/images.ts";
 import { identityOf, requireLibrarian } from "../auth/guards.ts";
-import type { CatalogSearch } from "../catalog/catalog-search.ts";
+import type { Catalog } from "../catalog/index.ts";
 import { AppError } from "../errors.ts";
 
 /** How many Books the link picker offers at once. */
@@ -81,7 +81,7 @@ async function parseForm(req: Request): Promise<AnnouncementForm> {
  * poster upload), edit, end the running one now, and delete a scheduled one.
  * Past ones are read-only. Every change is in the audit log with the Librarian.
  */
-export function announcementsRouter(deps: AppDeps, catalog: CatalogSearch): Router {
+export function announcementsRouter(deps: AppDeps, catalog: Catalog): Router {
   const router = Router();
   router.use("/desk/announcements", ...requireLibrarian(deps));
 

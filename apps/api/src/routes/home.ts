@@ -3,17 +3,17 @@ import type { Announcement, HomeResponse, MemberAnnouncement } from "@libras/sha
 import type { AppDeps } from "../app.ts";
 import { homeAnnouncements } from "../announcements/index.ts";
 import { memberOf, requireMember } from "../auth/guards.ts";
-import { homeShelves } from "../home/shelves.ts";
+import type { Catalog } from "../catalog/index.ts";
 
 /**
  * Home, for the signed-in Member: what the app shows besides the search bar. One call, so Home loads
  * in one go. It holds the Announcements carousel (running first, then recent past) and the shelves.
  */
-export function homeRouter(deps: AppDeps): Router {
+export function homeRouter(deps: AppDeps, catalog: Catalog): Router {
   const router = Router();
 
   router.get("/home", ...requireMember(deps), async (_req, res) => {
-    const [announcements, shelves] = await Promise.all([homeAnnouncements(deps, deps.clock.now()), homeShelves(deps, memberOf(res))]);
+    const [announcements, shelves] = await Promise.all([homeAnnouncements(deps, deps.clock.now()), catalog.homeShelves(memberOf(res))]);
     const members = announcements.map(toMemberAnnouncement);
     const body: HomeResponse = { announcements: members, announcement: members.find((one) => one.status === "running") ?? null, shelves };
     // The shelves depend on the signed-in Member and on live availability.
