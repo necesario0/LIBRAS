@@ -18,6 +18,7 @@ export {
   tabBarMotion,
   tabFocusMotion,
   toastMotion,
+  tourMotion,
 } from "./motionPlan";
 export type { Curve, Move } from "./motionPlan";
 

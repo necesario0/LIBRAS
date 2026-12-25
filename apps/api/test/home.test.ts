@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { randomInt, randomUUID } from "node:crypto";
 import { after, before, describe, it } from "node:test";
 import { HOME_SHELF_LENGTH, subjectFor } from "@libras/shared";
-import type { CopyStatus, HomeResponse, HomeShelf } from "@libras/shared";
+import type { CatalogSearchResponse, CopyStatus, HomeResponse, HomeShelf } from "@libras/shared";
 import { createTestAccount, createTestMember, createTestMemberOfType, signInDirect, startTestApi } from "../src/testing/index.ts";
 import type { TestApi, TestMember } from "../src/testing/index.ts";
 
@@ -276,5 +276,28 @@ describe("GET /home", () => {
     const lonely = await student("IOPsy");
     const kinds = (await home(lonely)).shelves.map((candidate) => candidate.kind);
     assert.deepEqual(kinds, ["new_arrivals", "available_now"]);
+  });
+
+  it("shares its snapshot with catalog search so a newly added Book seen on Home is immediately searchable", async () => {
+    const member = await student("CCIS");
+    const token = randomUUID().replaceAll("-", "").replace(/[0-9]/g, (digit) => "abcdefghij"[Number(digit)] ?? "a").slice(0, 12);
+    // Prime search before inserting so its snapshot already exists at the earlier revision.
+    const before = await fetch(`${api.baseUrl}/catalog/search?q=${encodeURIComponent(token)}`, {
+      headers: { authorization: `Bearer ${member.accessToken}` },
+    });
+    assert.equal(before.status, 200);
+    assert.deepEqual(((await before.json()) as CatalogSearchResponse).results, []);
+
+    const title = `SharedSnapshot ${token}`;
+    const id = await addBook(title, ["available"]);
+    const found = await shelf(member, "new_arrivals");
+    assert.equal(found?.books[0]?.id, id);
+
+    const response = await fetch(`${api.baseUrl}/catalog/search?q=${encodeURIComponent(token)}`, {
+      headers: { authorization: `Bearer ${member.accessToken}` },
+    });
+    assert.equal(response.status, 200);
+    const body = (await response.json()) as CatalogSearchResponse;
+    assert.deepEqual(body.results.map((book) => book.id), [id]);
   });
 });

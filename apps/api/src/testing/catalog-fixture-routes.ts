@@ -1,6 +1,6 @@
 import type { Router } from "express";
 import type { AppDeps } from "../app.ts";
-import type { CatalogSearch } from "../catalog/catalog-search.ts";
+import type { Catalog } from "../catalog/index.ts";
 
 interface BookFixture {
   title: string;
@@ -43,7 +43,7 @@ function isBookFixture(value: unknown): value is BookFixture {
  *   POST /e2e/books { title, authors, availableCopies, onLoanCopies, edition?, publicationYear?, isbn?, lcCallNumber?, publisher?, summary?, contents? } -> 201 { id }
  *   (answers once search can find the Book)
  */
-export function catalogFixtureRoutes(router: Router, deps: AppDeps, catalog: CatalogSearch): void {
+export function catalogFixtureRoutes(router: Router, deps: AppDeps, catalog: Catalog): void {
   router.post("/e2e/books", async (req, res) => {
     if (!isBookFixture(req.body)) {
       res.status(400).json({ error: { code: "invalid_request", message: "Not a Book fixture." } });

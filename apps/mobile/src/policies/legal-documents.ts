@@ -1,4 +1,4 @@
-import type { PolicyDocumentKind } from "@libras/shared";
+import type { PolicyDocumentKind } from "./policies";
 
 export interface PolicyBullet {
   lead?: string;

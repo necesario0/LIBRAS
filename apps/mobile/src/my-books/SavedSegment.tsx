@@ -1,18 +1,14 @@
 import { useFocusEffect } from "expo-router";
-import { useCallback, useImperativeHandle, useState } from "react";
-import type { Ref } from "react";
+import { useCallback, useState } from "react";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
-import { SAVED_BOOK_MESSAGES, availableSavedBooks } from "@libras/shared";
+import { availableSavedBooks } from "@libras/shared";
 import type { SavedBook } from "@libras/shared";
-import { api } from "../api";
-import { useAuth } from "../auth/AuthContext";
-import { useOfflineList } from "../cache/useOfflineList";
+import { useCirculation, useCirculationStore, useRefreshCirculation } from "../circulation/CirculationContext";
 import { Button } from "../components/Button";
 import { Chip } from "../components/Chip";
 import { OfflineStrip } from "../components/OfflineStrip";
 import { CheckIcon, SavedTabIcon } from "../components/OutlineIcons";
 import { useToast } from "../components/ToastProvider";
-import { useFocusedFetch } from "../hooks/useFocusedFetch";
 import { useTabBarSpace } from "../navigation/FloatingTabBar";
 import { useOpenBook } from "../navigation/useOpenBook";
 import { colors, radii, spacing } from "../theme/tokens";
@@ -21,36 +17,22 @@ import { panelStyles as styles } from "./panelStyles";
 import { SavedBookRow } from "./SavedBookRow";
 import { Reveal } from "../components/Reveal";
 
-/** What My Books holds on to, to read the Saved books again when the Member pulls the screen down. */
-export interface SavedSegmentHandle {
-  reload: () => Promise<void>;
-}
-
-interface SavedSegmentProps {
-  ref?: Ref<SavedSegmentHandle>;
-}
-
 /**
  * The Saved segment of My Books (approved Tier 3 preview): the Member's Saved
- * books, newest first, each with its availability pill. The bookmark removes a
- * Book at once and offers Undo in a toast at the foot of My Books, which saves
- * it again. A Member who cannot borrow sees only this, under the Saved tab.
+ * books, newest first, each with its availability pill. Removing a Book updates
+ * the list at once while online and offers Undo in a toast at the foot of My
+ * Books, which saves it again. A Member who cannot borrow sees only this, under
+ * the Saved tab.
  *
  * Above the list, the Available now chip keeps only the Saved books with a
  * Copy on the shelf. When none has one, the segment says so and Show all turns
  * the filter off.
  */
-export function SavedSegment({ ref }: SavedSegmentProps) {
-  const { request } = useAuth();
-  const { state, reload } = useFocusedFetch({
-    request,
-    fetch: api.getSavedBooks,
-    failure: "Your saved books could not be loaded. Please try again.",
-    offline: useOfflineList("savedBooks"),
-  });
-  useImperativeHandle(ref, () => ({ reload }), [reload]);
-  // Books removed on this screen: hidden at once, shown again if the removal fails or is undone.
-  const [removed, setRemoved] = useState<readonly string[]>([]);
+export function SavedSegment() {
+  useRefreshCirculation("savedBooks");
+  const { savedBooks: state } = useCirculation(["savedBooks"]);
+  const store = useCirculationStore();
+  const reload = () => store.refresh("savedBooks");
   const [availableOnly, setAvailableOnly] = useState(false);
   const { showToast, hideToast } = useToast();
   const tabBarSpace = useTabBarSpace();
@@ -68,40 +50,26 @@ export function SavedSegment({ ref }: SavedSegmentProps) {
   // Leaving My Books (another tab, or a Book opened over it) takes the message down; so does leaving the segment (unmounting).
   useFocusEffect(useCallback(() => hideToast, [hideToast]));
 
-  const unhide = (bookId: string) => setRemoved((ids) => ids.filter((id) => id !== bookId));
-
   const undo = useCallback(
     async (book: SavedBook) => {
-      try {
-        await request((token) => api.saveBook(token, book.bookId));
-        await reload();
-        unhide(book.bookId);
-      } catch {
-        showMessage(SAVED_BOOK_MESSAGES.saveFailed);
-      }
+      const result = await store.setSaved(book.bookId, true);
+      if (result.status === "failed") showMessage(result.message);
     },
-    [request, reload, showMessage],
+    [store, showMessage],
   );
 
-  // Shown from the phone's offline cache: a removal changes nothing on screen until the library service has taken it.
-  const offline = state.status === "loaded" && state.offline !== undefined;
   const remove = async (book: SavedBook) => {
-    if (!offline) setRemoved((ids) => [...ids, book.bookId]);
-    try {
-      await request((token) => api.unsaveBook(token, book.bookId));
-      setRemoved((ids) => (ids.includes(book.bookId) ? ids : [...ids, book.bookId]));
-      showMessage("Removed from Saved", () => void undo(book));
-      // Read the list again, so the copy kept for offline use no longer has the Book.
-      void reload();
-    } catch {
-      unhide(book.bookId);
-      showMessage(SAVED_BOOK_MESSAGES.removeFailed);
+    const result = await store.setSaved(book.bookId, false);
+    if (result.status === "failed") {
+      showMessage(result.message);
+      return;
     }
+    if (result.status === "removed") showMessage("Removed from Saved", () => void undo(book));
   };
 
   const openBook = useOpenBook();
   const open = (book: SavedBook) => openBook(book.bookId);
-  const kept = state.status === "loaded" ? state.savedBooks.filter((book) => !removed.includes(book.bookId)) : [];
+  const kept = state.status === "loaded" ? state.savedBooks : [];
   const shown = availableOnly ? availableSavedBooks(kept) : kept;
 
   // Already loaded when the segment is chosen: the list is there at once; it fades in only after its spinner.

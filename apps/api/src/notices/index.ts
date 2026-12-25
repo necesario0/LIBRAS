@@ -8,10 +8,10 @@ import { booksWithWaitingHolds, renewalOf } from "../loans/renewability.ts";
 import { goodStandingRefusal } from "../standing/index.ts";
 import { loanNoticeEmail } from "./email.ts";
 import type { NoticeLoan } from "./email.ts";
-import { recordLoanNotifications } from "./notifications.ts";
-import { pushLoanNotices } from "./push.ts";
-import type { NotifiedLoan } from "./push.ts";
-import { libraryDate, libraryDayOf, noticeDue, noticeWindow } from "./schedule.ts";
+import { notifyLoanNotices } from "../notifications/index.ts";
+import type { NotifiedLoan } from "../notifications/index.ts";
+import { libraryDayOf } from "@libras/shared";
+import { noticeDue, noticeWindow } from "./schedule.ts";
 import type { LoanNoticeSlot } from "./schedule.ts";
 
 /** A current Loan whose due date can have a notice due, and the notices already sent for that due date. */
@@ -55,7 +55,7 @@ async function candidates(
                          where e.member_id = l.member_id and e.library_day = $3::date
                            and e.id is distinct from $5::uuid)
       order by l.member_id, l.due_at, b.title, l.id`,
-    [earliest, latest, libraryDate(libraryDayOf(now)), only?.memberId ?? null, only?.emailId ?? null],
+    [earliest, latest, libraryDayOf(now), only?.memberId ?? null, only?.emailId ?? null],
   );
   return rows;
 }
@@ -97,7 +97,7 @@ async function notifyMember(deps: AppDeps, memberId: string): Promise<NotifiedLo
       `insert into public.loan_notice_emails (member_id, library_day, sent_at) values ($1, $2::date, $3)
        on conflict (member_id, library_day) do nothing
        returning id`,
-      [memberId, libraryDate(libraryDayOf(now)), now],
+      [memberId, libraryDayOf(now), now],
     );
     const emailId = email.rows[0]?.id;
     if (emailId === undefined) return [];
@@ -176,9 +176,8 @@ class NothingToSend extends Error {}
  * one whose email has an unknown outcome is tried again on the next library day.
  *
  * Once a Member's email went out they get its Notifications in the app's
- * inbox (`recordLoanNotifications`) and its push notifications
- * (`pushLoanNotices`). Neither ever throws: a failed one changes nothing about
- * the email or the other.
+ * inbox and its push notifications (`notifyLoanNotices`). Neither ever throws:
+ * a failed one changes nothing about the email or the other.
  */
 export async function sendLoanNotices(deps: AppDeps): Promise<number> {
   const now = deps.clock.now();
@@ -194,8 +193,7 @@ export async function sendLoanNotices(deps: AppDeps): Promise<number> {
     }
     if (notified.length === 0) continue;
     sent += 1;
-    await recordLoanNotifications(deps, memberId, notified);
-    await pushLoanNotices(deps, memberId, notified);
+    await notifyLoanNotices(deps, memberId, notified);
   }
   return sent;
 }

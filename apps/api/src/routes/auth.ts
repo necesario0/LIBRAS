@@ -3,7 +3,7 @@ import { refreshSessionRequestSchema, signOutRequestSchema } from "@libras/share
 import type { RefreshSessionResponse } from "@libras/shared";
 import type { AppDeps } from "../app.ts";
 import { bearerToken, notSignedIn } from "../auth/guards.ts";
-import { forgetPushDevice } from "../push/index.ts";
+import { forgetPushDevice } from "../notifications/index.ts";
 import { parseBody } from "../validation.ts";
 
 /** Session upkeep shared by every signed-in client: staff now, Members later. */

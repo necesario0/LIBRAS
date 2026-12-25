@@ -5,6 +5,7 @@ import { useState } from "react";
 import { api } from "../api";
 import { ApiError } from "../api/client";
 import { useAuth } from "../auth/AuthContext";
+import { useCirculationStore } from "../circulation/CirculationContext";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { TrashIcon } from "../components/OutlineIcons";
 import { PasswordField } from "../password/PasswordField";
@@ -39,6 +40,7 @@ const SOMETHING_WRONG = "Something went wrong. Please try again.";
 export function DeleteAccountSection({ onMessage }: { onMessage: (message: string) => void }) {
   const router = useRouter();
   const { request, signOut } = useAuth();
+  const store = useCirculationStore();
   const [open, setOpen] = useState<Open>("none");
   const [inTheWay, setInTheWay] = useState<InTheWay>({ notice: { title: "", message: "" }, loansOut: false });
   const [password, setPassword] = useState("");
@@ -51,7 +53,7 @@ export function DeleteAccountSection({ onMessage }: { onMessage: (message: strin
   async function start() {
     setOpen("checking");
     try {
-      const { clearance } = await request((accessToken) => api.getClearance(accessToken));
+      const clearance = await store.checkClearance();
       if (clearance.cleared) {
         setPassword("");
         setPasswordError(undefined);
@@ -63,7 +65,7 @@ export function DeleteAccountSection({ onMessage }: { onMessage: (message: strin
       }
     } catch (failure) {
       setOpen("none");
-      onMessage(failure instanceof ApiError ? failure.message : SOMETHING_WRONG);
+      onMessage(failure instanceof Error ? failure.message : SOMETHING_WRONG);
     }
   }
 

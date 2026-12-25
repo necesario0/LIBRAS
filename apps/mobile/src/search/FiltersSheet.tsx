@@ -9,14 +9,10 @@ import { TextLink } from "../components/TextLink";
 import { Toggle } from "../components/Toggle";
 import { useChipPressFeedback } from "../hooks/usePressFeedback";
 import { ShowResultsButton } from "./ShowResultsButton";
-import type { ResultsCount } from "./ShowResultsButton";
+import type { ResultsCount, SubjectOptions } from "./catalogSearchStore";
 import { colors, fontFamily, fontSize, lineHeightFor, minTouchTarget, radii, spacing } from "../theme/tokens";
 
-/** What the Subject part of the sheet lists: still loading, failed, or the options (the college's first). */
-export type SubjectOptions =
-  | { status: "loading" }
-  | { status: "error"; message: string }
-  | { status: "loaded"; college: Subject[]; others: Subject[] };
+export type { SubjectOptions };
 
 /** Strips verbose "(not ...)" exclusion clauses for compact mobile chips without changing shared Subject data. */
 function compactLcClasses(covers: string): string {

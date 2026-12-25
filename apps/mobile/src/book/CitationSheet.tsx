@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { CITATION_STYLES, CITATION_STYLE_LABELS, citation } from "@libras/shared";
-import type { CitationStyle, CitedBook } from "@libras/shared";
+import { CITATION_STYLES, CITATION_STYLE_LABELS, citation } from "./citations";
+import type { CitationStyle, CitedBook } from "./citations";
 import { BottomSheet } from "../components/BottomSheet";
 import { colors, fontFamily, fontSize, lineHeightFor, radii, spacing } from "../theme/tokens";
 

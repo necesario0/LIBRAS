@@ -1,4 +1,4 @@
-import { LIBRARY_UTC_OFFSET_HOURS } from "@libras/shared";
+import { DAY_MS, libraryDayAtHour, libraryDayNumber } from "@libras/shared";
 
 /**
  * When each Loan notice is due (ADR 0009). Every due date is the last
@@ -32,33 +32,14 @@ export const STILL_OVERDUE_EVERY_DAYS = 7;
 /** How many still-overdue notices follow the now-overdue one. */
 export const STILL_OVERDUE_REPEATS = 4;
 
-const HOUR_MS = 3_600_000;
-const DAY_MS = 24 * HOUR_MS;
-const OFFSET_MS = LIBRARY_UTC_OFFSET_HOURS * HOUR_MS;
-
-/** The library day of a moment, as a count of days since 1 Jan 1970 in library time. */
-export function libraryDayOf(moment: Date): number {
-  return Math.floor((moment.getTime() + OFFSET_MS) / DAY_MS);
-}
-
-/** The library day as an ISO date, "2026-11-18". */
-export function libraryDate(day: number): string {
-  return new Date(day * DAY_MS).toISOString().slice(0, 10);
-}
-
-/** The moment `hour`:00 of a library day. */
-function atHour(day: number, hour: number): number {
-  return day * DAY_MS - OFFSET_MS + hour * HOUR_MS;
-}
-
 /** The notice a Loan that is still out, due at `dueAt`, should have had sent by `now`, or null when none is due. */
 export function noticeDue(dueAt: Date, now: Date): LoanNoticeSlot | null {
-  const dueDay = libraryDayOf(dueAt);
+  const dueDay = libraryDayNumber(dueAt);
   const time = now.getTime();
   if (time <= dueAt.getTime()) {
-    return time >= atHour(dueDay - 1, NOTICE_HOUR) ? { kind: "due_tomorrow", repeat: 0 } : null;
+    return time >= libraryDayAtHour(dueDay - 1, NOTICE_HOUR) ? { kind: "due_tomorrow", repeat: 0 } : null;
   }
-  const sinceFirstOverdue = time - atHour(dueDay + 1, NOTICE_HOUR);
+  const sinceFirstOverdue = time - libraryDayAtHour(dueDay + 1, NOTICE_HOUR);
   if (sinceFirstOverdue < 0) return null;
   const week = Math.floor(sinceFirstOverdue / (STILL_OVERDUE_EVERY_DAYS * DAY_MS));
   if (week > STILL_OVERDUE_REPEATS) return null;

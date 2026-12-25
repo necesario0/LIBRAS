@@ -2,8 +2,9 @@ import { useFocusEffect } from "expo-router";
 import { startActivityAsync } from "expo-intent-launcher";
 import { useCallback, useMemo } from "react";
 import { Platform } from "react-native";
-import { holdCalendarEvent, loanCalendarEvent } from "@libras/shared";
-import type { CalendarEvent, Loan, ReadyHold } from "@libras/shared";
+import type { Loan, ReadyHold } from "@libras/shared";
+import { holdCalendarEvent, loanCalendarEvent } from "./calendarEvents";
+import type { CalendarEvent } from "./calendarEvents";
 import { useToast } from "../components/ToastProvider";
 
 /** Android's calendar insert intent (`Intent.ACTION_INSERT` on `CalendarContract.Events.CONTENT_URI`). */

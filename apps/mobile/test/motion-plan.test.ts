@@ -16,6 +16,7 @@ import {
   tabBarMotion,
   tabFocusMotion,
   toastMotion,
+  tourMotion,
 } from "../src/theme/motionPlan";
 
 describe("the Motion Thesis, with full motion", () => {
@@ -191,5 +192,31 @@ describe("the Motion Thesis, when the Member asked to reduce motion", () => {
     const press = chipPressMotion(true);
     assert.equal(press.scale, 1);
     assert.equal(press.overlay, 0.08);
+  });
+
+  it("runs the onboarding tour with full motion or jumps/crossfades when reduced", () => {
+    const full = tourMotion(false);
+    assert.deepEqual(full.enter, { duration: 220, curve: "decelerate" });
+    assert.deepEqual(full.exit, { duration: 140, curve: "accelerate" });
+    assert.deepEqual(full.spotlight, { duration: 280, curve: "decelerate" });
+    assert.deepEqual(full.cardMove, { duration: 260, curve: "decelerate" });
+    assert.deepEqual(full.copyOut, { duration: 120, curve: "accelerate" });
+    assert.deepEqual(full.copyIn, { duration: 160, curve: "decelerate" });
+    assert.deepEqual(full.ringOut, { duration: 120, curve: "accelerate" });
+    assert.deepEqual(full.ringIn, { duration: 160, curve: "decelerate" });
+    assert.equal(full.cardFromScale, 0.97);
+    assert.equal(full.copySlidePx, 6);
+
+    const reduced = tourMotion(true);
+    assert.deepEqual(reduced.enter, { duration: 120, curve: "decelerate" });
+    assert.deepEqual(reduced.exit, { duration: 120, curve: "accelerate" });
+    assert.deepEqual(reduced.spotlight, { duration: 0, curve: "decelerate" });
+    assert.deepEqual(reduced.cardMove, { duration: 0, curve: "decelerate" });
+    assert.deepEqual(reduced.copyOut, { duration: 120, curve: "accelerate" });
+    assert.deepEqual(reduced.copyIn, { duration: 120, curve: "decelerate" });
+    assert.deepEqual(reduced.ringOut, { duration: 0, curve: "accelerate" });
+    assert.deepEqual(reduced.ringIn, { duration: 0, curve: "decelerate" });
+    assert.equal(reduced.cardFromScale, 1);
+    assert.equal(reduced.copySlidePx, 0);
   });
 });

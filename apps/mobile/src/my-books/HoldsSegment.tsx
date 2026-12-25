@@ -2,15 +2,13 @@ import { useState } from "react";
 import { useRouter } from "expo-router";
 import { ActivityIndicator, Text, View } from "react-native";
 import { isActiveHold } from "@libras/shared";
-import type { GoodStanding, Hold } from "@libras/shared";
-import { useAuth } from "../auth/AuthContext";
+import type { Hold } from "@libras/shared";
 import { useAddToCalendar } from "../calendar/addToCalendar";
+import { useCirculation, useCirculationStore } from "../circulation/CirculationContext";
 import { Button } from "../components/Button";
 import { OfflineStrip } from "../components/OfflineStrip";
 import { ClockIcon } from "../components/OutlineIcons";
 import { HoldRow } from "../holds/HoldRow";
-import { cancelHold, holdFailureMessage } from "../holds/useHolds";
-import type { HoldsState } from "../holds/useHolds";
 import { useTabBarSpace } from "../navigation/FloatingTabBar";
 import { useOpenBook } from "../navigation/useOpenBook";
 import { StandingNotice } from "../standing/StandingNotice";
@@ -25,27 +23,14 @@ import { Reveal } from "../components/Reveal";
  * expired, cancelled). A ready Hold shows the end of its Pickup Window and the
  * way to the Digital ID and Add to calendar; a waiting or ready Hold can be cancelled.
  */
-export function HoldsSegment({
-  state,
-  reload,
-  goodStanding,
-}: {
-  state: HoldsState;
-  reload: () => Promise<void>;
-  goodStanding?: GoodStanding | undefined;
-}) {
+export function HoldsSegment() {
   const router = useRouter();
-  const { request } = useAuth();
+  const { holds: state, goodStanding } = useCirculation(["holds", "clearance"]);
+  const store = useCirculationStore();
+  const reload = () => store.refresh("holds");
 
   const cancel = async (hold: Hold) => {
-    try {
-      await cancelHold(request, hold.id);
-    } catch (error) {
-      // The Hold may have changed since the list was loaded: show the refusal, then the truth.
-      void reload();
-      throw new Error(holdFailureMessage(error, "Your hold could not be cancelled. Please try again."), { cause: error });
-    }
-    await reload();
+    await store.cancelHold(hold.id);
   };
   const showDigitalId = () => router.navigate("/digital-id");
   const openBook = useOpenBook();

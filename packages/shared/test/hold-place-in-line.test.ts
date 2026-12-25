@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { holdPlaceInLine } from "../src/holds.ts";
+import { holdPlaceInLine, isReadyHold } from "../src/holds.ts";
+import type { Hold } from "../src/holds.ts";
 
 describe("holdPlaceInLine", () => {
   it("says next for the first place and an ordinal after that", () => {
@@ -24,5 +25,25 @@ describe("holdPlaceInLine", () => {
         "You are 111th in line",
       ],
     );
+  });
+});
+
+describe("isReadyHold", () => {
+  const base: Hold = {
+    id: "hold-1",
+    bookId: "book-1",
+    bookTitle: "Introduction to Algorithms",
+    bookAuthors: ["Cormen, Thomas H."],
+    lcCallNumber: null,
+    status: "ready",
+    placedAt: "2026-11-15T02:00:00.000Z",
+    pickupEndsAt: "2026-11-19T09:00:00.000Z",
+    queuePosition: null,
+  };
+
+  it("is true only for a Hold ready for pickup with a Pickup Window", () => {
+    assert.equal(isReadyHold(base), true);
+    assert.equal(isReadyHold({ ...base, status: "waiting", pickupEndsAt: null }), false);
+    assert.equal(isReadyHold({ ...base, pickupEndsAt: null }), false);
   });
 });

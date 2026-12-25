@@ -5,7 +5,7 @@ import { DimPressable } from "../components/DimPressable";
 import { StatusPill } from "../components/StatusPill";
 import type { PillTone } from "../components/StatusPill";
 import { colors, fontFamily, fontSize, lineHeightFor, menuRowShadow, minTouchTarget, radii, spacing } from "../theme/tokens";
-import type { ClearanceState } from "./useClearance";
+import type { ClearanceState } from "../circulation/circulationStore";
 import { Reveal } from "../components/Reveal";
 
 /** The drawn height of the Try again button. */

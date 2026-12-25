@@ -1,8 +1,6 @@
-import { useEffect } from "react";
 import type { AccountType } from "@libras/shared";
-import { useAuth } from "../auth/AuthContext";
+import { useCirculation, useCirculationStore } from "../circulation/CirculationContext";
 import { SaveButton } from "./SaveButton";
-import { useSaveToggle } from "./useSaveToggle";
 
 interface SaveActionProps {
   bookId: string;
@@ -24,17 +22,18 @@ export function savedMessage(saved: boolean, _accountType: AccountType): string 
 
 /** The Save button of the Book page and what it does: toggles the Book in the Member's Saved books. */
 export function SaveAction({ bookId, accountType, initiallySaved, onMessage, onSaved, offline = false }: SaveActionProps) {
-  const { request } = useAuth();
-  const { saved, failure, toggle } = useSaveToggle(request, bookId, initiallySaved, offline);
-
-  useEffect(() => {
-    if (failure !== undefined) onMessage(failure);
-  }, [failure, onMessage]);
+  const { isSaved } = useCirculation(["savedBooks"]);
+  const store = useCirculationStore();
+  const saved = isSaved(bookId, initiallySaved);
 
   const press = async () => {
-    const result = await toggle();
-    if (result === undefined) return;
-    onMessage(savedMessage(result, accountType));
+    const result = await store.setSaved(bookId, !saved, { offline });
+    if (result.status === "busy") return;
+    if (result.status === "failed") {
+      onMessage(result.message);
+      return;
+    }
+    onMessage(savedMessage(result.status === "saved", accountType));
     onSaved?.();
   };
 

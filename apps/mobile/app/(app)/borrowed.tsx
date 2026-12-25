@@ -3,8 +3,6 @@ import { ActivityIndicator, Animated, Image, Pressable, ScrollView, StyleSheet, 
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   RETURN_AT_DESK_NOTICE,
-  borrowedHeading,
-  borrowedReminder,
   formatLibraryDate,
   formatLibraryTime,
   formatLoanDueAt,
@@ -12,15 +10,15 @@ import {
   libraryDaysBetween,
 } from "@libras/shared";
 import type { Loan } from "@libras/shared";
+import { borrowedHeading, borrowedReminder } from "../../src/loans/deskSessionLoans";
 import badge from "../../assets/images/borrowed-badge.png";
-import { useAuth } from "../../src/auth/AuthContext";
 import { useAddToCalendar } from "../../src/calendar/addToCalendar";
+import { useDeskSessionLoans } from "../../src/circulation/CirculationContext";
 import { BookCover } from "../../src/components/BookCover";
 import { Reveal } from "../../src/components/Reveal";
 import { RowAction } from "../../src/components/RowConfirmation";
 import { usePressFeedback } from "../../src/hooks/usePressFeedback";
 import { useScreenTop } from "../../src/hooks/useScreenTop";
-import { useDeskSessionLoans } from "../../src/loans/useLoans";
 import { cardShadow, colors, fontFamily, fontSize, lineHeightFor, primaryButtonHeight, radii, spacing } from "../../src/theme/tokens";
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
@@ -93,8 +91,7 @@ export default function BorrowedScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const screenTop = useScreenTop();
-  const { request } = useAuth();
-  const { state, session } = useDeskSessionLoans(request, loanId);
+  const { state, session } = useDeskSessionLoans(loanId);
   const calendar = useAddToCalendar();
   // View My Books is the filled button of the screen: a press dims and shrinks it.
   const viewBooksPress = usePressFeedback({ shrink: true, enabled: true });

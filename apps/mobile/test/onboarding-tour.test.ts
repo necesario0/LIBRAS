@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { computeCoachmarkLayout, getTourSteps } from "../src/onboarding/tourSteps";
-import { createTourStore, onboardingKey, type TourStorage } from "../src/onboarding/tourStore";
+import { createTourController, getTourSteps, onboardingKey, type TourStorage } from "../src/onboarding/tourController";
+import { computeCoachmarkLayout } from "../src/onboarding/tourGeometry";
 
 function memoryTourStorage(): { storage: TourStorage; entries: Map<string, string> } {
   const entries = new Map<string, string>();
@@ -22,16 +22,16 @@ function memoryTourStorage(): { storage: TourStorage; entries: Map<string, strin
 describe("post-signup onboarding spotlight tour", () => {
   it("persists completion per Member using onboarding-completed:v1:<memberId>", async () => {
     const { storage, entries } = memoryTourStorage();
-    const store = createTourStore(storage);
+    const controller = createTourController(storage);
 
-    assert.equal(await store.isCompleted("m1"), false);
-    await store.markCompleted("m1");
+    assert.equal(await controller.isCompleted("m1"), false);
+    await controller.markCompleted("m1");
     assert.equal(entries.get(onboardingKey("m1")), "true");
-    assert.equal(await store.isCompleted("m1"), true);
-    assert.equal(await store.isCompleted("m2"), false);
+    assert.equal(await controller.isCompleted("m1"), true);
+    assert.equal(await controller.isCompleted("m2"), false);
 
-    await store.resetCompleted("m1");
-    assert.equal(await store.isCompleted("m1"), false);
+    await controller.resetCompleted("m1");
+    assert.equal(await controller.isCompleted("m1"), false);
   });
 
   it("handles storage failures gracefully without throwing", async () => {
@@ -46,10 +46,102 @@ describe("post-signup onboarding spotlight tour", () => {
         throw new Error("delete failed");
       },
     };
-    const store = createTourStore(failing);
-    assert.equal(await store.isCompleted("m1"), false);
-    await store.markCompleted("m1");
-    await store.resetCompleted("m1");
+    const controller = createTourController(failing);
+    assert.equal(await controller.isCompleted("m1"), false);
+    await controller.markCompleted("m1");
+    await controller.resetCompleted("m1");
+  });
+
+  it("drives the full tour lifecycle: auto-start, step navigation, completion, replay, and setCanBorrow", async () => {
+    const { storage } = memoryTourStorage();
+    const controller = createTourController(storage);
+
+    await controller.startForMember("m1", true);
+    assert.equal(controller.get().active, true);
+    assert.equal(controller.get().stepIndex, 0);
+
+    controller.prevStep();
+    assert.equal(controller.get().stepIndex, 0);
+
+    controller.nextStep();
+    assert.equal(controller.get().stepIndex, 1);
+
+    controller.setCanBorrow(false);
+    assert.equal(controller.get().canBorrow, false);
+    assert.match(controller.get().steps[1]?.title ?? "", /Check Copies and save Books/);
+
+    controller.nextStep();
+    controller.nextStep();
+    controller.nextStep(); // finishes last step -> inactive + persisted
+    assert.equal(controller.get().active, false);
+    assert.equal(await controller.isCompleted("m1"), true);
+
+    await controller.startForMember("m1", true);
+    assert.equal(controller.get().active, false);
+
+    controller.replayTour();
+    assert.equal(controller.get().active, true);
+    assert.equal(controller.get().stepIndex, 0);
+
+    controller.skipTour();
+    assert.equal(controller.get().active, false);
+  });
+
+  it("honors skipNextSignIn once and clears on cancelSkipNextSignIn", async () => {
+    const { storage } = memoryTourStorage();
+    const controller = createTourController(storage);
+
+    controller.skipNextSignIn();
+    controller.cancelSkipNextSignIn();
+    await controller.startForMember("m-show", true);
+    assert.equal(controller.get().active, true);
+
+    controller.skipNextSignIn();
+    await controller.startForMember("m-skip", true);
+    assert.equal(controller.get().active, false);
+    assert.equal(await controller.isCompleted("m-skip"), true);
+
+    await controller.startForMember("m-next", true);
+    assert.equal(controller.get().active, true);
+  });
+
+  it("ignores stale storage reads after dispose (StrictMode-safe)", async () => {
+    let resolveRead!: (value: string | null) => void;
+    const storage: TourStorage = {
+      getItem: () => new Promise<string | null>((resolve) => (resolveRead = resolve)),
+      setItem: async () => undefined,
+      removeItem: async () => undefined,
+    };
+    const controller = createTourController(storage);
+
+    const pending = controller.startForMember("m1", true);
+    controller.dispose();
+    resolveRead(null);
+    await pending;
+    assert.equal(controller.get().active, false);
+  });
+
+  it("keeps skipNextSignIn effective across StrictMode double startForMember and resets active on dispose", async () => {
+    let resolveWrite!: () => void;
+    const storage: TourStorage = {
+      getItem: async () => null,
+      setItem: () => new Promise<void>((resolve) => (resolveWrite = resolve)),
+      removeItem: async () => undefined,
+    };
+    const controller = createTourController(storage);
+
+    controller.skipNextSignIn();
+    const first = controller.startForMember("m-strict", true);
+    controller.dispose();
+    await controller.startForMember("m-strict", true);
+    assert.equal(controller.get().active, false);
+    resolveWrite();
+    await first;
+
+    controller.replayTour();
+    assert.equal(controller.get().active, true);
+    controller.dispose();
+    assert.equal(controller.get().active, false);
   });
 
   it("returns 4 adapted stops for borrowing Members and Visitor/Alumni Members", () => {

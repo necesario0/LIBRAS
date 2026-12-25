@@ -34,6 +34,25 @@ export function codeMatches(code: string, salt: string, hash: string): boolean {
   return actual.length === expected.length && timingSafeEqual(actual, expected);
 }
 
+/** The outcome of checking a submitted verification code against a stored challenge. */
+export type VerificationCodeCheck = "matched" | "too_many_attempts" | "expired" | "mismatch";
+
+/**
+ * Evaluates a submitted code against a stored challenge in priority order:
+ * attempt limit, expiry, then constant-time hash match. Null salt/hash rows
+ * (used as non-leaking Forgot password placeholders) always yield `mismatch`.
+ */
+export function checkVerificationCode(
+  stored: { salt: string | null; hash: string | null; expiresAt: Date; failedAttempts: number },
+  code: string,
+  now: Date,
+): VerificationCodeCheck {
+  if (stored.failedAttempts >= MAX_FAILED_ATTEMPTS) return "too_many_attempts";
+  if (now.getTime() >= stored.expiresAt.getTime()) return "expired";
+  if (stored.salt === null || stored.hash === null || !codeMatches(code, stored.salt, stored.hash)) return "mismatch";
+  return "matched";
+}
+
 export function verificationEmail(code: string): { subject: string; text: string } {
   const minutes = CODE_LIFETIME_MS / 60_000;
   return {

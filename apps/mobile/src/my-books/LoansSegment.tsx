@@ -1,15 +1,14 @@
 import { useState } from "react";
 import { ActivityIndicator, StyleSheet, Text, TextInput, View } from "react-native";
-import { RETURNED_SEARCH_THRESHOLD, isCurrentLoan, returnedHistoryOpensExpanded, searchReturnedLoans } from "@libras/shared";
+import { isCurrentLoan } from "@libras/shared";
 import type { Loan } from "@libras/shared";
-import { useAuth } from "../auth/AuthContext";
+import { RETURNED_SEARCH_THRESHOLD, returnedHistoryOpensExpanded, searchReturnedLoans } from "./myBooksRules";
 import { useAddToCalendar } from "../calendar/addToCalendar";
+import { useCirculation, useCirculationStore } from "../circulation/CirculationContext";
 import { Button } from "../components/Button";
 import { OfflineStrip } from "../components/OfflineStrip";
 import { BookOutlineIcon, ChevronDownIcon, ClearFieldIcon, MagnifierIcon } from "../components/OutlineIcons";
 import { LoanRow } from "../loans/LoanRow";
-import { loanFailureMessage, renewLoan } from "../loans/useLoans";
-import type { LoansState } from "../loans/useLoans";
 import { useTabBarSpace } from "../navigation/FloatingTabBar";
 import { useOpenBook } from "../navigation/useOpenBook";
 import { colors, controlHeight, fontFamily, fontSize, lineHeightFor, minTouchTarget, radii, spacing } from "../theme/tokens";
@@ -31,8 +30,10 @@ import { DimPressable } from "../components/DimPressable";
  * with more than five returned Loans, it has a search by words of the Book or
  * an author, on the phone.
  */
-export function LoansSegment({ state, reload }: { state: LoansState; reload: () => Promise<void> }) {
-  const { request } = useAuth();
+export function LoansSegment() {
+  const { loans: state } = useCirculation(["loans"]);
+  const store = useCirculationStore();
+  const reload = () => store.refresh("loans");
   const openBook = useOpenBook();
   const calendar = useAddToCalendar(useTabBarSpace());
   // Undefined until the Member folds or opens the Returned history: until then it follows whether Loans are out.
@@ -40,14 +41,7 @@ export function LoansSegment({ state, reload }: { state: LoansState; reload: () 
   const [returnedQuery, setReturnedQuery] = useState("");
 
   const renew = async (loan: Loan) => {
-    try {
-      await renewLoan(request, loan.id);
-    } catch (error) {
-      // The Loan may have changed since the list was loaded: show the refusal, then the fresh reason in the row.
-      void reload();
-      throw new Error(loanFailureMessage(error, "This book could not be renewed. Please try again."), { cause: error });
-    }
-    await reload();
+    await store.renewLoan(loan.id);
   };
 
   const current = state.status === "loaded" ? state.loans.filter(isCurrentLoan) : [];

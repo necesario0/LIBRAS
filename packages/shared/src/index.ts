@@ -62,24 +62,36 @@ export {
   requiresUmakEmail,
 } from "./accounts.ts";
 export {
+  LIBRARY_UTC_OFFSET_HOURS,
+  clockLabel,
+  formatLibraryDate,
+  formatLibraryDateTime,
+  formatLibraryDay,
+  formatLibraryTime,
+  formatLibraryWeekday,
+  libraryAllDayNoonUtc,
+  libraryDayAtHour,
+  libraryDayNumber,
+  libraryDayOf,
+  libraryDayStart,
+  libraryDaysBetween,
+  libraryYear,
+  nextLibraryDay,
+} from "./library-time.ts";
+export type { LibraryDay } from "./library-time.ts";
+export {
   LIBRARY_HOURS_SUMMARY,
   RETURN_AT_DESK_NOTICE,
   SATURDAY_HOURS,
   WEEKDAY_HOURS,
-  clockLabel,
   inLibraryLoanDueAt,
   isWithinLibraryHours,
   libraryHoursOn,
   libraryStatusAt,
 } from "./library-hours.ts";
 export type { DailySchedule, LibraryHoursWindow, LibraryStatus } from "./library-hours.ts";
-export { contactLink } from "./contact-links.ts";
-export { CITATION_STYLES, CITATION_STYLE_LABELS, apaCitation, citation, mlaCitation } from "./citations.ts";
-export type { CitationStyle, CitedBook } from "./citations.ts";
 export type { AccountType } from "./accounts.ts";
 export { memberCollege, memberFullName } from "./members.ts";
-export { loanPolicyHelp } from "./loan-policy-help.ts";
-export type { LoanPolicyHelp, PolicyFact } from "./loan-policy-help.ts";
 export type {
   MemberMeResponse,
   MemberProfile,
@@ -184,7 +196,6 @@ export {
   catalogSearchQuerySchema,
   catalogSearchQueryString,
   contentsChapters,
-  libraryYear,
   publishedFilterLabel,
   publishedYears,
 } from "./catalog.ts";
@@ -218,7 +229,6 @@ export {
 } from "./holds.ts";
 export type { CancelHoldResponse, Hold, HoldStatus, MyHoldsResponse, PlaceHoldRequest, PlaceHoldResponse, ReadyHold } from "./holds.ts";
 export {
-  LIBRARY_UTC_OFFSET_HOURS,
   LOAN_MESSAGES,
   RENEWAL_MESSAGES,
   RENEWAL_REASONS,
@@ -227,13 +237,8 @@ export {
   confirmLoanRequestSchema,
   copyCodeSchema,
   endDeskSessionRequestSchema,
-  formatLibraryDate,
-  formatLibraryDateTime,
-  formatLibraryDay,
-  formatLibraryTime,
   formatLoanDueAt,
   hasExactDueTime,
-  libraryDaysBetween,
   isCurrentLoan,
   isLoanOverdue,
   loanDueAt,
@@ -257,15 +262,6 @@ export type {
 } from "./loans.ts";
 export { SAVED_BOOK_MESSAGES, availableSavedBooks } from "./saved-books.ts";
 export type { MySavedBooksResponse, SaveBookResponse, SavedBook } from "./saved-books.ts";
-export {
-  RETURNED_SEARCH_THRESHOLD,
-  circulationStrips,
-  myBooksAttention,
-  myBooksStartSegment,
-  returnedHistoryOpensExpanded,
-  searchReturnedLoans,
-} from "./my-books.ts";
-export type { CirculationSegment, CirculationStrip, MyBooksAttention, MyBooksSegment } from "./my-books.ts";
 export { FINE_MESSAGES, FINE_OUTCOMES, SETTLE_AT_RETURN_MINUTES, formatPesos, settleFineRequestSchema } from "./fines.ts";
 export type { FineOutcome, FineSettlement, LoanFine, SettleFineRequest, SettleFineResponse } from "./fines.ts";
 export { readEventStream } from "./event-stream.ts";
@@ -295,9 +291,6 @@ export {
   announcementLinkSite,
   formatAnnouncementDay,
   isAnnouncementWebLink,
-  libraryDayOf,
-  libraryDayStart,
-  nextLibraryDay,
 } from "./announcements.ts";
 export type {
   Announcement,
@@ -309,13 +302,11 @@ export type {
   AnnouncementResponse,
   AnnouncementStatus,
   DeskAnnouncementsResponse,
-  LibraryDay,
   MemberAnnouncement,
   ParsedAnnouncementDetails,
 } from "./announcements.ts";
 export { pickSuggestions } from "./search/suggestions.ts";
 export type { CatalogSuggestion, SuggestionSource } from "./search/suggestions.ts";
-export { RECENT_SEARCHES_LIMIT, addRecentSearch, removeRecentSearch } from "./recent-searches.ts";
 export {
   CATALOG_SUGGEST_LIMIT,
   CATALOG_SUGGEST_MESSAGES,
@@ -345,15 +336,6 @@ export type {
   SignOutRequest,
 } from "./push.ts";
 export {
-  BOOK_SHEET_TOP_RATIO,
-  bookSheetSnapBounds,
-  clampBookSheetTop,
-  resolveBookSheetRelease,
-} from "./book-sheet.ts";
-export type { BookSheetPosition, BookSheetSnapBounds } from "./book-sheet.ts";
-export { POLICY_DOCUMENTS, policyDocumentKind } from "./policies.ts";
-export type { PolicyDocumentKind } from "./policies.ts";
-export {
   NOTIFICATIONS_PAGE_SIZE,
   NOTIFICATION_MESSAGES,
   UNREAD_BADGE_MAX,
@@ -371,10 +353,6 @@ export type {
   NotificationSubject,
   NotificationsUnreadResponse,
 } from "./notifications.ts";
-export { LIBRARY_LOCATION, holdCalendarEvent, loanCalendarEvent } from "./calendar.ts";
-export type { CalendarEvent, CalendarEventTime } from "./calendar.ts";
-export { borrowedHeading, borrowedReminder, deskSessionLoans } from "./desk-session-loans.ts";
-export type { DeskSessionLoan } from "./desk-session-loans.ts";
 export {
   DEFAULT_APP_DOWNLOAD_URL,
   appVersionResponseSchema,

@@ -3,6 +3,7 @@ import type { HoldStatus, MemberProfile } from "@libras/shared";
 import type { AppDeps } from "../app.ts";
 import { createAuditLog } from "../audit/index.ts";
 import type { AuditEvent } from "../audit/index.ts";
+import type { AttemptLimiter } from "../auth/attempt-limit.ts";
 import { lockCopy } from "../copies/index.ts";
 import type { CopyRow } from "../copies/index.ts";
 import { retryOnConflict, withTransaction } from "../db.ts";
@@ -12,30 +13,15 @@ import { announceDispatch, dispatchCopy } from "../holds/dispatch.ts";
 import type { HoldDispatch } from "../holds/dispatch.ts";
 import { expireDueHolds } from "../holds/expiry.ts";
 import { lockMember } from "../loans/policy.ts";
-import { forgetPushDevicesOf } from "../push/index.ts";
-import { forgetNotificationsOf } from "../notifications/index.ts";
+import { forgetMemberNotifications } from "../notifications/index.ts";
 import { clearanceOf, readStanding } from "../standing/index.ts";
-import { accountDeletedEmail } from "./account-emails.ts";
-import { auditClientAddress, recordPasswordEvent } from "./password-audit.ts";
-import { isCurrentPassword } from "./password-check.ts";
+import { accountDeletedEmail, auditClientAddress, verifyMemberPassword } from "./account-security.ts";
 
 /** A signed-in Member asking to delete their account. */
 export interface AccountDeletionRequest {
   member: MemberProfile;
   password: string;
   clientAddress: string | undefined;
-}
-
-/**
- * Checks the password the Member confirmed with (`isCurrentPassword`). Throws
- * 403 `password_incorrect` for a wrong one and records it in the audit log. The
- * route puts this, and only this, behind the sign-in limiter, which counts 401
- * and 403 refusals: a 403 also keeps the app from reading it as a session that ended.
- */
-export async function verifyDeletionPassword(deps: AppDeps, request: AccountDeletionRequest): Promise<void> {
-  if (await isCurrentPassword(deps, request.member, request.password)) return;
-  await recordPasswordEvent(deps, { type: "account_deletion_failed", memberId: request.member.id, clientAddress: request.clientAddress });
-  throw new AppError(403, "password_incorrect", ACCOUNT_DELETION_MESSAGES.passwordIncorrect);
 }
 
 /** Thrown inside the transaction when the Member's Holds changed between reading and locking them: start again. */
@@ -60,7 +46,9 @@ const sameHolds = (seen: readonly ActiveHoldRow[], locked: readonly ActiveHoldRo
   seen.every((hold, index) => hold.id === locked[index]?.id && hold.status === locked[index]?.status && hold.copy_id === locked[index]?.copy_id);
 
 /**
- * Deletes the account of a cleared Member (ADR 0011), after `verifyDeletionPassword`.
+ * Confirms the Member's password behind `limiter`, then deletes the account of
+ * a cleared Member (ADR 0011) outside the limiter so a `not_cleared` refusal
+ * (409) never counts as a guessed password.
  *
  * In one transaction: the Member's row is locked first (as every writer does, so
  * no Loan, return or settle of theirs is half done), Clearance is read under it
@@ -82,7 +70,15 @@ const sameHolds = (seen: readonly ActiveHoldRow[], locked: readonly ActiveHoldRo
  * After the commit, the Members whose Holds became ready and the deleted
  * Member are emailed. A failed email is logged, never thrown: the account is gone.
  */
-export async function deleteMemberAccount(deps: AppDeps, request: AccountDeletionRequest): Promise<void> {
+export async function deleteMemberAccount(deps: AppDeps, limiter: AttemptLimiter, request: AccountDeletionRequest): Promise<void> {
+  await verifyMemberPassword(deps, limiter, {
+    member: request.member,
+    password: request.password,
+    clientAddress: request.clientAddress,
+    failureEvent: "account_deletion_failed",
+    // 403 rather than 401 so the app does not mistake a wrong password for a lost session.
+    error: () => new AppError(403, "password_incorrect", ACCOUNT_DELETION_MESSAGES.passwordIncorrect),
+  });
   await expireDueHolds(deps, { memberId: request.member.id });
   const dispatches = await retryOnConflict(
     {
@@ -122,8 +118,7 @@ async function deleteOnce(deps: AppDeps, tx: Tx, { member, clientAddress }: Acco
     now,
   ]);
   await tx.query("delete from public.saved_books where member_id = $1", [member.id]);
-  await forgetPushDevicesOf(tx, member.id);
-  await forgetNotificationsOf(tx, member.id);
+  await forgetMemberNotifications(tx, member.id);
   await tx.query("delete from public.digital_id_secrets where member_id = $1", [member.id]);
   await tx.query("delete from public.digital_id_uses where member_id = $1", [member.id]);
   await tx.query("delete from public.desk_sessions where member_id = $1", [member.id]);

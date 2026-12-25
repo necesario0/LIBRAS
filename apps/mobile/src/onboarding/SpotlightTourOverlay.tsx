@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ComponentRef } from "react";
-import { AccessibilityInfo, Animated, BackHandler, Easing, Modal, Pressable, StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import { Animated, BackHandler, Modal, Pressable, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import type { ViewStyle } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useReducedMotion } from "../hooks/useReducedMotion";
+import { animate, tourMotion } from "../theme/motion";
 import { colors, fontFamily, fontSize, lineHeightFor, minTouchTarget, radii, spacing, tourCardShadow, tourScrimOpacity } from "../theme/tokens";
 import { useOnboardingTour } from "./OnboardingTourContext";
-import { CORNER_BASE, sameRect, spotlightCutout, toOverlayRect } from "./spotlightGeometry";
-import type { SpotlightCutout } from "./spotlightGeometry";
-import { computeCoachmarkLayout } from "./tourSteps";
-import type { SpotlightRect } from "./tourSteps";
+import { CORNER_BASE, computeCoachmarkLayout, computeScrimPieces, sameRect, spotlightCutout, toOverlayRect } from "./tourGeometry";
+import type { ScrimOps, SpotlightCutout, SpotlightRect } from "./tourGeometry";
 
 const RING_STROKE = 3;
 /** The hole and its ring keep this far from the overlay's edges. */
@@ -17,17 +17,12 @@ const DEFAULT_CARD_HEIGHT = 210;
 /** How far each corner piece of the scrim reaches over the slabs beside it, before scaling (see `ScrimCorner`). */
 const CORNER_BLEED = 6;
 
-const EASE_STANDARD = Easing.bezier(0.2, 0, 0, 1);
-const SPOTLIGHT_DURATION_MS = 280;
-const CARD_MOVE_DURATION_MS = 260;
-const ENTRANCE_DURATION_MS = 220;
-const EXIT_DURATION_MS = 140;
-const COPY_OUT_DURATION_MS = 120;
-const COPY_IN_DURATION_MS = 160;
-const RING_OUT_DURATION_MS = 120;
-const RING_IN_DURATION_MS = 160;
-const REDUCED_FADE_DURATION_MS = 120;
-const COPY_SLIDE_PX = 6;
+const ANIMATED_SCRIM_OPS: ScrimOps<Animated.AnimatedInterpolation<number> | Animated.Value> = {
+  add: (a, b) => Animated.add(a, b),
+  sub: (a, b) => Animated.subtract(a, b),
+  scale: (a, factor) => Animated.multiply(a, factor),
+  offset: (a, delta) => Animated.add(a, delta),
+};
 
 /** A target is read again this often while the tour is up, so the ring follows it if anything moves it. */
 const REMEASURE_INTERVAL_MS = 300;
@@ -70,7 +65,8 @@ export function SpotlightTourOverlay() {
   const [rootSize, setRootSize] = useState<{ width: number; height: number } | null>(null);
   const [target, setTarget] = useState<{ stepIndex: number; rect: SpotlightRect | null } | null>(null);
   const [cardHeight, setCardHeight] = useState(DEFAULT_CARD_HEIGHT);
-  const [reduceMotion, setReduceMotion] = useState(false);
+  const reduceMotion = useReducedMotion();
+  const motion = useMemo(() => tourMotion(reduceMotion), [reduceMotion]);
   const [mounted, setMounted] = useState(active);
   const [displayedStepIndex, setDisplayedStepIndex] = useState(stepIndex);
   const [ring, setRing] = useState<SpotlightCutout | null>(null);
@@ -105,20 +101,6 @@ export function SpotlightTourOverlay() {
 
   const step = steps[stepIndex];
   const bounds = rootSize ?? window;
-
-  useEffect(() => {
-    let isMounted = true;
-    AccessibilityInfo.isReduceMotionEnabled()
-      .then((enabled) => {
-        if (isMounted) setReduceMotion(enabled);
-      })
-      .catch(() => {});
-    const sub = AccessibilityInfo.addEventListener("reduceMotionChanged", setReduceMotion);
-    return () => {
-      isMounted = false;
-      sub.remove();
-    };
-  }, []);
 
   /** One reading of the current step's target in the overlay's coordinates, or null when it is not on screen. */
   const readTarget = useCallback(async (): Promise<SpotlightRect | null> => {
@@ -195,30 +177,15 @@ export function SpotlightTourOverlay() {
       setTarget(null);
 
       if (reduceMotion) {
-        cardScale.setValue(1);
-        const anim = Animated.timing(overlayOpacity, {
-          toValue: 1,
-          duration: REDUCED_FADE_DURATION_MS,
-          easing: EASE_STANDARD,
-          useNativeDriver: true,
-        });
+        cardScale.setValue(motion.cardFromScale);
+        const anim = animate(overlayOpacity, 1, motion.enter);
         overlayAnimRef.current = anim;
         anim.start();
       } else {
-        cardScale.setValue(0.97);
+        cardScale.setValue(motion.cardFromScale);
         const anim = Animated.parallel([
-          Animated.timing(overlayOpacity, {
-            toValue: 1,
-            duration: ENTRANCE_DURATION_MS,
-            easing: EASE_STANDARD,
-            useNativeDriver: true,
-          }),
-          Animated.timing(cardScale, {
-            toValue: 1,
-            duration: ENTRANCE_DURATION_MS,
-            easing: EASE_STANDARD,
-            useNativeDriver: true,
-          }),
+          animate(overlayOpacity, 1, motion.enter),
+          animate(cardScale, 1, motion.enter),
         ]);
         overlayAnimRef.current = anim;
         anim.start();
@@ -233,12 +200,7 @@ export function SpotlightTourOverlay() {
       cardPosAnimRef.current?.stop();
       copyAnimRef.current?.stop();
 
-      const anim = Animated.timing(overlayOpacity, {
-        toValue: 0,
-        duration: reduceMotion ? REDUCED_FADE_DURATION_MS : EXIT_DURATION_MS,
-        easing: EASE_STANDARD,
-        useNativeDriver: true,
-      });
+      const anim = animate(overlayOpacity, 0, motion.exit);
       overlayAnimRef.current = anim;
       anim.start(({ finished }) => {
         if (finished) {
@@ -261,54 +223,29 @@ export function SpotlightTourOverlay() {
       copyTranslateX.setValue(0);
       setDisplayedStepIndex(stepIndex);
       copyOpacity.setValue(0);
-      const anim = Animated.timing(copyOpacity, {
-        toValue: 1,
-        duration: REDUCED_FADE_DURATION_MS,
-        easing: EASE_STANDARD,
-        useNativeDriver: true,
-      });
+      const anim = animate(copyOpacity, 1, motion.copyIn);
       copyAnimRef.current = anim;
       anim.start();
       return;
     }
 
     const outAnim = Animated.parallel([
-      Animated.timing(copyOpacity, {
-        toValue: 0,
-        duration: COPY_OUT_DURATION_MS,
-        easing: EASE_STANDARD,
-        useNativeDriver: true,
-      }),
-      Animated.timing(copyTranslateX, {
-        toValue: -COPY_SLIDE_PX * direction,
-        duration: COPY_OUT_DURATION_MS,
-        easing: EASE_STANDARD,
-        useNativeDriver: true,
-      }),
+      animate(copyOpacity, 0, motion.copyOut),
+      animate(copyTranslateX, -motion.copySlidePx * direction, motion.copyOut),
     ]);
     copyAnimRef.current = outAnim;
     outAnim.start(({ finished }) => {
       if (!finished || transitionId !== copyTransitionIdRef.current) return;
       setDisplayedStepIndex(stepIndex);
-      copyTranslateX.setValue(COPY_SLIDE_PX * direction);
+      copyTranslateX.setValue(motion.copySlidePx * direction);
       const inAnim = Animated.parallel([
-        Animated.timing(copyOpacity, {
-          toValue: 1,
-          duration: COPY_IN_DURATION_MS,
-          easing: EASE_STANDARD,
-          useNativeDriver: true,
-        }),
-        Animated.timing(copyTranslateX, {
-          toValue: 0,
-          duration: COPY_IN_DURATION_MS,
-          easing: EASE_STANDARD,
-          useNativeDriver: true,
-        }),
+        animate(copyOpacity, 1, motion.copyIn),
+        animate(copyTranslateX, 0, motion.copyIn),
       ]);
       copyAnimRef.current = inAnim;
       inAnim.start();
     });
-  }, [active, stepIndex, reduceMotion, copyOpacity, copyTranslateX]);
+  }, [active, stepIndex, reduceMotion, copyOpacity, copyTranslateX, motion.copyIn, motion.copyOut, motion.copySlidePx]);
 
   // The step's target as measured, once it belongs to the step on screen; until then the last hole stays put.
   const targetRect = target !== null && target.stepIndex === stepIndex ? target.rect : undefined;
@@ -350,15 +287,13 @@ export function SpotlightTourOverlay() {
       return;
     }
 
-    const glide = (value: Animated.Value, toValue: number) =>
-      Animated.timing(value, { toValue, duration: SPOTLIGHT_DURATION_MS, easing: EASE_STANDARD, useNativeDriver: true });
     const anim = Animated.parallel([
-      glide(holeX, hole.x),
-      glide(holeY, hole.y),
-      glide(holeW, hole.width),
-      glide(holeH, hole.height),
-      glide(holeR, hole.radius),
-      Animated.timing(ringOpacity, { toValue: 0, duration: RING_OUT_DURATION_MS, easing: EASE_STANDARD, useNativeDriver: true }),
+      animate(holeX, hole.x, motion.spotlight),
+      animate(holeY, hole.y, motion.spotlight),
+      animate(holeW, hole.width, motion.spotlight),
+      animate(holeH, hole.height, motion.spotlight),
+      animate(holeR, hole.radius, motion.spotlight),
+      animate(ringOpacity, 0, motion.ringOut),
     ]);
     spotlightAnimRef.current = anim;
     anim.start(({ finished }) => {
@@ -367,19 +302,19 @@ export function SpotlightTourOverlay() {
       ringFadeInRef.current = cutout !== null;
       setRing(cutout);
     });
-  }, [active, stepIndex, cutout, reduceMotion, bounds.width, bounds.height, holeX, holeY, holeW, holeH, holeR, ringOpacity]);
+  }, [active, stepIndex, cutout, reduceMotion, bounds.width, bounds.height, holeX, holeY, holeW, holeH, holeR, ringOpacity, motion.spotlight, motion.ringOut]);
 
   useEffect(() => {
     if (!ringFadeInRef.current) return undefined;
     ringFadeInRef.current = false;
     // A frame after the new layout is committed, so the fade runs on the ring at its new place.
     const frame = requestAnimationFrame(() => {
-      const anim = Animated.timing(ringOpacity, { toValue: 1, duration: RING_IN_DURATION_MS, easing: EASE_STANDARD, useNativeDriver: true });
+      const anim = animate(ringOpacity, 1, motion.ringIn);
       ringAnimRef.current = anim;
       anim.start();
     });
     return () => cancelAnimationFrame(frame);
-  }, [ring, ringOpacity]);
+  }, [ring, ringOpacity, motion.ringIn]);
 
   const layout = computeCoachmarkLayout(cutout ?? null, bounds, cardHeight, { top: insets.top, bottom: insets.bottom });
 
@@ -393,30 +328,23 @@ export function SpotlightTourOverlay() {
       return;
     }
 
-    const anim = Animated.timing(cardTranslateY, {
-      toValue: layout.top,
-      duration: CARD_MOVE_DURATION_MS,
-      easing: EASE_STANDARD,
-      useNativeDriver: true,
-    });
+    const anim = animate(cardTranslateY, layout.top, motion.cardMove);
     cardPosAnimRef.current = anim;
     anim.start();
-  }, [active, cutout, layout.top, reduceMotion, cardTranslateY]);
+  }, [active, cutout, layout.top, reduceMotion, cardTranslateY, motion.cardMove]);
 
-  // The scrim's pieces, driven by the hole's values with the sums of `scrimPieces`.
+  // The scrim's pieces, driven by the exact formulas in `tourGeometry.computeScrimPieces`.
   const pieces = useMemo(() => {
-    const scale = Animated.multiply(holeR, 1 / CORNER_BASE);
-    const right = Animated.add(holeX, holeW);
-    const bottom = Animated.add(holeY, holeH);
+    const p = computeScrimPieces({ x: holeX, y: holeY, width: holeW, height: holeH, radius: holeR }, bounds, ANIMATED_SCRIM_OPS);
     return {
-      above: [{ translateY: Animated.add(holeY, -bounds.height) }],
-      below: [{ translateY: bottom }],
-      left: [{ translateX: Animated.add(holeX, -bounds.width) }],
-      right: [{ translateX: right }],
-      topLeft: [{ translateX: holeX }, { translateY: holeY }, { scale }],
-      topRight: [{ translateX: Animated.subtract(right, holeR) }, { translateY: holeY }, { scale }],
-      bottomLeft: [{ translateX: holeX }, { translateY: Animated.subtract(bottom, holeR) }, { scale }],
-      bottomRight: [{ translateX: Animated.subtract(right, holeR) }, { translateY: Animated.subtract(bottom, holeR) }, { scale }],
+      above: [{ translateY: p.above.translateY }],
+      below: [{ translateY: p.below.translateY }],
+      left: [{ translateX: p.left.translateX }],
+      right: [{ translateX: p.right.translateX }],
+      topLeft: [{ translateX: p.topLeft.translateX }, { translateY: p.topLeft.translateY }, { scale: p.topLeft.scale }],
+      topRight: [{ translateX: p.topRight.translateX }, { translateY: p.topRight.translateY }, { scale: p.topRight.scale }],
+      bottomLeft: [{ translateX: p.bottomLeft.translateX }, { translateY: p.bottomLeft.translateY }, { scale: p.bottomLeft.scale }],
+      bottomRight: [{ translateX: p.bottomRight.translateX }, { translateY: p.bottomRight.translateY }, { scale: p.bottomRight.scale }],
     };
   }, [holeX, holeY, holeW, holeH, holeR, bounds.width, bounds.height]);
 

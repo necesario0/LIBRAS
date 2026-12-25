@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { e2eSignInCredentials, e2eSignInShowsTour, e2eSignInEnabled } from "../src/auth/e2eSignIn";
-import { skipTourForNextSignIn, takeTourSkip } from "../src/onboarding/tourSkip";
+import { createTourController, type TourStorage } from "../src/onboarding/tourController";
 
 describe("the end-to-end test sign-in link (libras://e2e-sign-in)", () => {
   it("is on in an end-to-end test build against a local http API", () => {
@@ -50,10 +50,22 @@ describe("the end-to-end test sign-in link (libras://e2e-sign-in)", () => {
     assert.equal(e2eSignInShowsTour({ tour: ["1", "0"] }), true);
   });
 
-  it("hands the tour skip to the next sign-in only, once", () => {
-    assert.equal(takeTourSkip(), false);
-    skipTourForNextSignIn();
-    assert.equal(takeTourSkip(), true);
-    assert.equal(takeTourSkip(), false);
+  it("hands the tour skip to the next sign-in only, once", async () => {
+    const entries = new Map<string, string>();
+    const storage: TourStorage = {
+      getItem: async (k) => entries.get(k) ?? null,
+      setItem: async (k, v) => {
+        entries.set(k, v);
+      },
+      removeItem: async (k) => {
+        entries.delete(k);
+      },
+    };
+    const tour = createTourController(storage);
+    tour.skipNextSignIn();
+    await tour.startForMember("e2e-1", true);
+    assert.equal(tour.get().active, false);
+    await tour.startForMember("e2e-2", true);
+    assert.equal(tour.get().active, true);
   });
 });

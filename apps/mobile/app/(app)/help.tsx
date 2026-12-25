@@ -1,6 +1,6 @@
 import { useRouter } from "expo-router";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
-import { loanPolicyHelp } from "@libras/shared";
+import { loanPolicyHelp } from "../../src/settings/loanPolicyHelp";
 import { useAuth } from "../../src/auth/AuthContext";
 import { DocumentIcon, HelpIcon, ShieldIcon } from "../../src/components/OutlineIcons";
 import { TextLink } from "../../src/components/TextLink";

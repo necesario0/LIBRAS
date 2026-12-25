@@ -20,7 +20,7 @@ import { notificationsRouter } from "./routes/notifications.ts";
 import { announcementsRouter } from "./routes/announcements.ts";
 import { createErrorHandler, notFoundHandler } from "./errors.ts";
 import type { Logger } from "./logger.ts";
-import { CatalogSearch } from "./catalog/catalog-search.ts";
+import { Catalog } from "./catalog/index.ts";
 import { authRouter } from "./routes/auth.ts";
 import { ScannerHub } from "./scanner/hub.ts";
 import type { ScannerOptions } from "./scanner/hub.ts";
@@ -94,7 +94,7 @@ export interface AppOptions {
    * Adds routes after the real ones and before the error handling. For tests
    * that need a route the product does not have, such as one that throws.
    */
-  extraRoutes?: (router: Router, deps: AppDeps, services: { catalog: CatalogSearch }) => void;
+  extraRoutes?: (router: Router, deps: AppDeps, services: { catalog: Catalog }) => void;
 }
 
 /** A wrong pairing code five times in five minutes blocks the address for the rest of the window. */
@@ -152,10 +152,10 @@ export function createApp(deps: AppDeps, options: AppOptions = {}): LibrasApp {
   app.use(loansRouter(deps));
   app.use(finesRouter(deps));
   if (options.sweepSecret) app.use(sweepsRouter(deps, options.sweepSecret));
-  const catalog = new CatalogSearch(deps.db, deps.logger, deps.clock);
+  const catalog = new Catalog(deps.db, deps.logger, deps.clock);
   app.use(scannerRouter(deps, scannerHub, pairingLimiter));
   app.use(catalogRouter(deps, catalog));
-  app.use(homeRouter(deps));
+  app.use(homeRouter(deps, catalog));
   app.use(announcementsRouter(deps, catalog));
   if (options.warmCatalog) void catalog.warm();
 

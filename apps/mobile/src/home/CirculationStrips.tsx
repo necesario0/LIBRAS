@@ -1,5 +1,5 @@
 import { StyleSheet, Pressable, Text, View } from "react-native";
-import type { CirculationSegment, CirculationStrip } from "@libras/shared";
+import type { CirculationSegment, CirculationStrip } from "../my-books/myBooksRules";
 import { BookOutlineIcon, ChevronRightIcon, ClockIcon } from "../components/OutlineIcons";
 import { colors, fontFamily, fontSize, lineHeightFor, minTouchTarget, radii, spacing } from "../theme/tokens";
 

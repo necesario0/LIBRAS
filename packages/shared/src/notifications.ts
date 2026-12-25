@@ -1,7 +1,6 @@
 import { z } from "zod";
-import { libraryDayOf } from "./announcements.ts";
 import { DAY_MS, HOUR_MS, MINUTE_MS } from "./durations.ts";
-import { formatLibraryDate } from "./loans.ts";
+import { formatLibraryDate, libraryDaysBetween } from "./library-time.ts";
 import { counted } from "./plural.ts";
 import { pushDestination } from "./push.ts";
 import type { PushDestination, PushKind } from "./push.ts";
@@ -102,7 +101,7 @@ export function notificationAge(atIso: string, now: Date): string {
   if (elapsed < MINUTE_MS) return "Just now";
   if (elapsed < HOUR_MS) return `${counted(Math.floor(elapsed / MINUTE_MS), "minute")} ago`;
   if (elapsed < DAY_MS) return `${counted(Math.floor(elapsed / HOUR_MS), "hour")} ago`;
-  const days = Math.round((Date.parse(libraryDayOf(now)) - Date.parse(libraryDayOf(at))) / DAY_MS);
+  const days = libraryDaysBetween(at, now);
   if (days <= 1) return "Yesterday";
   if (days < WEEK_DAYS) return `${days} days ago`;
   return formatLibraryDate(atIso);

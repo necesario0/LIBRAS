@@ -4,6 +4,7 @@ import { useRouter } from "expo-router";
 import { useEffect, useRef } from "react";
 import { api } from "../api";
 import { useAuth } from "../auth/AuthContext";
+import { openNotificationDestination } from "../notifications/destination";
 import { pushAvailable, pushTokenOfThisPhone } from "./push-device";
 
 /**
@@ -54,8 +55,6 @@ export function usePushNotifications(): void {
     // Handled once: a later start, or a return to this screen, does not open it again.
     Notifications.clearLastNotificationResponse();
     if (destination === undefined) return;
-    if (destination.screen === "announcement") router.push({ pathname: "/announcement", params: destination.announcementId === undefined ? {} : { id: destination.announcementId } });
-    else if (destination.segment === "holds") router.navigate("/my-books?segment=holds");
-    else router.navigate("/my-books?segment=loans");
+    openNotificationDestination(router, destination);
   }, [lastResponse, router]);
 }
