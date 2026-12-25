@@ -7,9 +7,8 @@ import { memberFromRow, MEMBER_COLUMNS } from "./profile.ts";
 import type { MemberRow } from "./profile.ts";
 import {
   CODE_LIFETIME_MS,
-  MAX_FAILED_ATTEMPTS,
   RESEND_COOLDOWN_MS,
-  codeMatches,
+  checkVerificationCode,
   issueCode,
   verificationEmail,
 } from "./verification-code.ts";
@@ -198,9 +197,19 @@ export async function verifySignUp(deps: SignUpDeps, email: string, code: string
   const outcome = await withTransaction(db, async (client): Promise<VerifyOutcome> => {
     const pending = await lockPending(client, email);
 
-    if (pending.failed_attempts >= MAX_FAILED_ATTEMPTS) return { refusal: errors.tooManyWrongCodes() };
-    if (now.getTime() >= pending.code_expires_at.getTime()) return { refusal: errors.codeExpired() };
-    if (!codeMatches(code, pending.code_salt, pending.code_hash)) {
+    const check = checkVerificationCode(
+      {
+        salt: pending.code_salt,
+        hash: pending.code_hash,
+        expiresAt: pending.code_expires_at,
+        failedAttempts: pending.failed_attempts,
+      },
+      code,
+      now,
+    );
+    if (check === "too_many_attempts") return { refusal: errors.tooManyWrongCodes() };
+    if (check === "expired") return { refusal: errors.codeExpired() };
+    if (check === "mismatch") {
       await client.query("update public.signup_requests set failed_attempts = failed_attempts + 1 where user_id = $1", [
         pending.user_id,
       ]);

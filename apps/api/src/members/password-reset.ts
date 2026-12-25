@@ -7,9 +7,8 @@ import { tooManyAttempts } from "../auth/sliding-window.ts";
 import type { Tx } from "../db.ts";
 import { withTransaction } from "../db.ts";
 import { AppError } from "../errors.ts";
-import { recordPasswordEvent } from "./password-audit.ts";
-import { passwordChangedEmail, passwordResetCodeEmail } from "./password-emails.ts";
-import { CODE_LIFETIME_MS, MAX_FAILED_ATTEMPTS, codeMatches, issueCode } from "./verification-code.ts";
+import { passwordChangedEmail, passwordResetCodeEmail, recordSecurityEvent } from "./account-security.ts";
+import { CODE_LIFETIME_MS, checkVerificationCode, issueCode } from "./verification-code.ts";
 
 export interface PasswordResetLimit {
   /** Code requests from one client address, whatever the email. In memory (`routes/password-reset.ts`). */
@@ -178,9 +177,19 @@ async function matchCode(deps: ResetDeps, attempt: { email: string; code: string
     const { maxFailures, windowMinutes } = deps.limit.wrongCodesPerEmail;
     const wait = await waitForAttempt(client, { email, kind: "wrong_code", max: maxFailures, windowMinutes, now });
     if (wait !== undefined) return { refusal: errors.tooManyWrongCodesForEmail(wait) };
-    if (row.failed_attempts >= MAX_FAILED_ATTEMPTS) return { refusal: errors.tooManyWrongCodes() };
-    if (now.getTime() >= row.code_expires_at.getTime()) return { refusal: errors.codeExpired() };
-    if (row.user_id === null || row.code_salt === null || row.code_hash === null || !codeMatches(code, row.code_salt, row.code_hash)) {
+    const check = checkVerificationCode(
+      {
+        salt: row.code_salt,
+        hash: row.code_hash,
+        expiresAt: row.code_expires_at,
+        failedAttempts: row.failed_attempts,
+      },
+      code,
+      now,
+    );
+    if (check === "too_many_attempts") return { refusal: errors.tooManyWrongCodes() };
+    if (check === "expired") return { refusal: errors.codeExpired() };
+    if (check === "mismatch" || row.user_id === null) {
       await client.query("update public.password_resets set failed_attempts = failed_attempts + 1 where email = $1", [email]);
       await countAttempt(client, { email, kind: "wrong_code", now });
       return { refusal: errors.invalidCode() };
@@ -207,7 +216,7 @@ export async function checkPasswordResetCode(deps: ResetDeps, email: string, cod
  * its password, so whoever was signed in is signed out, and the Member is not
  * signed in either: they sign in with the new password. Once Supabase Auth has
  * the new password the reset reports success, as Change password does: the
- * audit write (`recordPasswordEvent`) and the "password changed" email are each
+ * audit write (`recordSecurityEvent`) and the "password changed" email are each
  * tried, and a failure of either is only logged.
  */
 export async function completePasswordReset(
@@ -223,7 +232,7 @@ export async function completePasswordReset(
     throw errors.resetUnfinished(error);
   }
 
-  await recordPasswordEvent(deps, { type: "password_reset", memberId: userId, clientAddress: request.clientAddress });
+  await recordSecurityEvent(deps, { type: "password_reset", memberId: userId, clientAddress: request.clientAddress });
   try {
     await deps.email.send({ to: email, ...passwordChangedEmail("reset", deps.clock.now()) });
   } catch (error) {
