@@ -3,7 +3,7 @@ import { pushDeviceRequestSchema, pushSettingsChangeSchema } from "@libras/share
 import type { PushSettingsResponse } from "@libras/shared";
 import type { AppDeps } from "../app.ts";
 import { memberOf, requireMember } from "../auth/guards.ts";
-import { changePushSettings, pushSettingsOf, registerPushDevice } from "../push/index.ts";
+import { changePushSettings, pushSettingsOf, registerPushDevice } from "../notifications/index.ts";
 import { parseBody } from "../validation.ts";
 
 /**

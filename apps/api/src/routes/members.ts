@@ -25,7 +25,7 @@ import { recordPasswordEvent } from "../members/password-audit.ts";
 import { signInMember } from "../members/sign-in.ts";
 import { resendSignUpCode, startSignUp, verifySignUp } from "../members/sign-up.ts";
 import { clearanceOf, goodStandingOf, readStanding } from "../standing/index.ts";
-import { forgetPushDevicesOf } from "../push/index.ts";
+import { forgetPushDevicesOf } from "../notifications/index.ts";
 import { parseBody, passwordRuleRefusal } from "../validation.ts";
 
 const KNOWN_MESSAGES: ReadonlySet<string> = new Set(Object.values(SIGN_UP_MESSAGES));

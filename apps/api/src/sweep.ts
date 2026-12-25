@@ -1,7 +1,7 @@
 import type { AppDeps } from "./app.ts";
 import { expireDueHolds } from "./holds/expiry.ts";
 import { sendLoanNotices } from "./notices/index.ts";
-import { checkPushReceipts, pushRunningAnnouncement } from "./push/index.ts";
+import { checkPushReceipts, pushRunningAnnouncement } from "./notifications/index.ts";
 
 /** What one tick of the sweep did: Holds whose Pickup Window it ended, Loan notice emails it sent. */
 export interface SweepResult {

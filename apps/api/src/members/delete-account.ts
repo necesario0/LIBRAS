@@ -12,8 +12,7 @@ import { announceDispatch, dispatchCopy } from "../holds/dispatch.ts";
 import type { HoldDispatch } from "../holds/dispatch.ts";
 import { expireDueHolds } from "../holds/expiry.ts";
 import { lockMember } from "../loans/policy.ts";
-import { forgetPushDevicesOf } from "../push/index.ts";
-import { forgetNotificationsOf } from "../notifications/index.ts";
+import { forgetMemberNotifications } from "../notifications/index.ts";
 import { clearanceOf, readStanding } from "../standing/index.ts";
 import { accountDeletedEmail } from "./account-emails.ts";
 import { auditClientAddress, recordPasswordEvent } from "./password-audit.ts";
@@ -122,8 +121,7 @@ async function deleteOnce(deps: AppDeps, tx: Tx, { member, clientAddress }: Acco
     now,
   ]);
   await tx.query("delete from public.saved_books where member_id = $1", [member.id]);
-  await forgetPushDevicesOf(tx, member.id);
-  await forgetNotificationsOf(tx, member.id);
+  await forgetMemberNotifications(tx, member.id);
   await tx.query("delete from public.digital_id_secrets where member_id = $1", [member.id]);
   await tx.query("delete from public.digital_id_uses where member_id = $1", [member.id]);
   await tx.query("delete from public.desk_sessions where member_id = $1", [member.id]);

@@ -6,9 +6,7 @@ import type { CopyRow } from "../copies/index.ts";
 import type { Tx } from "../db.ts";
 import type { EmailMessage } from "../email.ts";
 import { MEMBER_NAME_SQL } from "../members/profile.ts";
-import { recordNotifications } from "../notifications/index.ts";
-import { pushEvents } from "../push/index.ts";
-import type { PushContent } from "../push/index.ts";
+import { notifyHoldReady } from "../notifications/index.ts";
 
 /** What dispatch needs to know about the Copy it places. */
 export type DispatchableCopy = Omit<CopyRow, "status">;
@@ -158,14 +156,6 @@ export function holdReadyEmail(dispatch: Pick<HoldDispatch, "bookTitle" | "picku
   };
 }
 
-/** The push notification a Member gets when their Hold is ready, and the words of its Notification. */
-export function holdReadyPush(dispatch: Pick<HoldDispatch, "bookTitle" | "pickupEndsAt">): PushContent {
-  return {
-    title: "Your Hold is ready",
-    body: `"${dispatch.bookTitle}" is set aside for you at the library desk until ${formatLibraryDateTime(dispatch.pickupEndsAt.toISOString())}.`,
-  };
-}
-
 /**
  * Tells the Member their Hold is ready: an email, a Notification in the app's
  * inbox, and a push notification to each of their phones when they have it
@@ -185,7 +175,5 @@ export async function announceDispatch(
   } catch (error) {
     deps.logger.error(`The Hold-ready email for Hold ${dispatch.holdId} could not be sent`, error);
   }
-  const words = holdReadyPush(dispatch);
-  await recordNotifications(deps, "holdReady", [{ memberId: dispatch.memberId, occasion: dispatch.holdId, ...words, about: { holdId: dispatch.holdId } }]);
-  await pushEvents(deps, "holdReady", [{ memberId: dispatch.memberId, occasion: dispatch.holdId }], () => words);
+  await notifyHoldReady(deps, dispatch);
 }

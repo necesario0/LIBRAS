@@ -1,6 +1,6 @@
 import type { Router } from "express";
 import type { AppDeps } from "../app.ts";
-import { recordLoanNotifications } from "../notices/notifications.ts";
+import { notifyLoanNotices } from "../notifications/index.ts";
 
 /**
  * A route that lets an end-to-end test on another process give a Member the
@@ -37,14 +37,19 @@ export function notificationFixtureRoutes(router: Router, deps: AppDeps): void {
       res.status(404).json({ error: { code: "not_found", message: "The Member has no open Loan of a Copy of that Book." } });
       return;
     }
-    await recordLoanNotifications(deps, loan.member_id, [
-      {
-        id: loan.id,
-        title: loan.title,
-        dueAt: loan.due_at,
-        slot: { kind: notice === "dueTomorrow" ? "due_tomorrow" : "now_overdue", repeat: 0 },
-      },
-    ]);
+    await notifyLoanNotices(
+      deps,
+      loan.member_id,
+      [
+        {
+          id: loan.id,
+          title: loan.title,
+          dueAt: loan.due_at,
+          slot: { kind: notice === "dueTomorrow" ? "due_tomorrow" : "now_overdue", repeat: 0 },
+        },
+      ],
+      { push: false },
+    );
     res.status(201).json({ loanId: loan.id });
   });
 }
