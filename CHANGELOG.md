@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.5.3](https://github.com/necesario0/LIBRAS/compare/v1.5.2...v1.5.3) (2026-12-25)
+
+
+### Fixes
+
+* **ci:** reserve Supabase ports against Linux ephemeral port collisions ([ec5bc3b](https://github.com/necesario0/LIBRAS/commit/ec5bc3b374aec2b6f3ef768942ce8891aecbc546))
+* **ci:** reserve Supabase ports against Linux ephemeral port collisions ([8163d01](https://github.com/necesario0/LIBRAS/commit/8163d015ac4aa05ffbc274a4a05f5fb601b0744d))
+
 ## [1.5.2](https://github.com/necesario0/LIBRAS/compare/v1.5.1...v1.5.2) (2026-12-08)
 
 
